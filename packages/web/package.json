@@ -1,0 +1,8 @@
+{
+  "name": "@metaframe/web",
+  "version": "0.1.0",
+  "description": "metaframe 프론트 — 데이터 그리드·화면 엔진(grid/master-detail)·앱 셸·빌더·필드타입 레지스트리·디자인 토큰. TS 소스 배포(소비 앱이 transpilePackages 로 컴파일)",
+  "license": "UNLICENSED",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}
