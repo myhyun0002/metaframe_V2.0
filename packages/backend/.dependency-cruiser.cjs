@@ -14,6 +14,14 @@
 module.exports = {
   forbidden: [
     {
+      name: 'framework-knows-no-service',
+      comment:
+        '프레임워크(L1)는 서비스(L2)를 모른다 — apps/ 쪽 코드를 어떤 경로로도 import 금지(§8.1).',
+      severity: 'error',
+      from: { path: '^src/' },
+      to: { path: 'apps/' },
+    },
+    {
       name: 'no-cross-module-internal',
       comment:
         '다른 모듈의 domain/adapter 내부를 직접 import 금지. ' +
