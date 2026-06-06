@@ -1,0 +1,65 @@
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { pgUserMessage } from '../../../shared/persistence/pg-user-message';
+import { applyGridQuery, GridPage, GridQuery } from '../../../shared/query/grid-query';
+import { ENTITY_DEF_GRID_OPTIONS, EntityDef } from '../domain/model/entity-def';
+import {
+  ENTITY_DEF_REPOSITORY,
+  EntityColumnChanges,
+  EntityDefChanges,
+  EntityDefRepository,
+} from '../domain/port/out/entity-def-repository';
+import {
+  EntityDefDetail,
+  ManageEntityDefsUseCase,
+} from './port/in/manage-entity-defs.use-case';
+
+/**
+ * 엔티티 메타 관리 유스케이스 — 관리 화면(/settings/entities)의 읽기 grid 와 bulk 쓰기를 처리한다.
+ *
+ * 역할: 목록은 전체를 읽어 메모리에서 필터·정렬·페이징(공통코드 동형·어드민 규모), 쓰기는 저장소의
+ *       단일 트랜잭션 bulk 에 위임한다. 메타 변경은 DB 에만 반영된다 — 실제 테이블·런타임 등록 반영은
+ *       [엔티티 생성/적용](DDL 게이트)이 재등록으로 가져간다(저장≠적용 분리).
+ * 운영: 관리 화면에서만 호출되는 저빈도 경로. 캐시 없음(엔티티 메타는 요청마다 DB 읽기).
+ */
+@Injectable()
+export class ManageEntityDefsService implements ManageEntityDefsUseCase {
+  private readonly logger = new Logger(ManageEntityDefsService.name);
+
+  constructor(
+    @Inject(ENTITY_DEF_REPOSITORY) private readonly defs: EntityDefRepository,
+  ) {}
+
+  async listPage(query: GridQuery): Promise<GridPage<EntityDef>> {
+    const all = await this.defs.findAll();
+    return applyGridQuery(all, query, ENTITY_DEF_GRID_OPTIONS);
+  }
+
+  async getDetail(id: string): Promise<EntityDefDetail | null> {
+    const def = await this.defs.findById(id);
+    if (!def) return null;
+    const columns = await this.defs.findColumns(id);
+    return { ...def, columns };
+  }
+
+  async saveEntities(changes: EntityDefChanges): Promise<void> {
+    await this.guarded(() => this.defs.applyEntityChanges(changes));
+  }
+
+  async saveColumns(entityId: string, changes: EntityColumnChanges): Promise<boolean> {
+    const def = await this.defs.findById(entityId);
+    if (!def) return false;
+    await this.guarded(() => this.defs.applyColumnChanges(entityId, changes));
+    return true;
+  }
+
+  /** DB 거부(중복 이름 등)를 raw 500 대신 사용자 안내(4xx)로 바꿔 던진다(§7.6 — 공유 헬퍼). */
+  private async guarded<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await work();
+    } catch (error) {
+      const userMessage = pgUserMessage(error);
+      if (userMessage) throw new BadRequestException(userMessage);
+      throw error;
+    }
+  }
+}

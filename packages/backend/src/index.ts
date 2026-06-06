@@ -1,5 +1,36 @@
 /**
  * @metaframe/backend 공개 진입점(core) — L2 서비스가 import 하는 유일한 계약 표면.
- * S2(백엔드 L1 이동)에서 platform·dynamic-entity·credential 모듈과 공유 인프라·시드 헬퍼가 여기로 export 된다.
+ * 여기 export 된 것만 공개 API 다. 그 외(컨트롤러·서비스·리포지토리·매퍼·ORM 엔티티)는 internal —
+ * ORM 엔티티는 각 모듈의 forFeature + 소비 앱의 autoLoadEntities 로 DB 연결에 합류하므로 노출이 필요 없다.
  */
-export {};
+
+// NestJS 모듈 — 소비 앱의 컴포지션 루트가 imports 에 올린다.
+export { PlatformModule } from './platform/adapter/platform.module';
+export { DynamicEntityModule } from './platform/dynamic-entity/adapter/dynamic-entity.module';
+export { CredentialModule } from './credential/adapter/credential.module';
+
+// credential — 외부 API 키 보관소 포트(값은 런타임에만 읽는다).
+export { CREDENTIAL_STORE } from './credential/domain/port/out/credential-store';
+export type { CredentialStore } from './credential/domain/port/out/credential-store';
+export { Credential } from './credential/domain/model/credential';
+export type { CredentialMeta } from './credential/domain/model/credential';
+
+// 공유 영속 인프라 — 감사 컬럼 베이스·bigint 변환·DataSource 빌더·PG 오류 사용자 안내.
+export { BaseOrmEntity } from './shared/persistence/base-orm-entity';
+export { bigintNumberTransformer } from './shared/persistence/bigint-number.transformer';
+export { buildDataSourceOptions } from './shared/persistence/data-source-options';
+export { pgErrorCode, pgUserMessage } from './shared/persistence/pg-user-message';
+
+// 그리드 서버 쿼리 엔진 — 검색/정렬/페이징 화이트리스트 해석.
+export * from './shared/query/grid-query';
+
+// 시드 헬퍼 — 멱등 화면/공통코드/동적 엔티티 시드. 서비스 시드 스크립트가 조립해 호출한다.
+export {
+  GRID_BUTTONS,
+  cleanupRetiredScreens,
+  seedCommonCodes,
+  seedDynamicEntities,
+  seedScreen,
+  seedSettingsScreens,
+} from './platform/platform-seed';
+export type { ButtonSpec, CodeGroupSpec, ColumnSpec, DetailSpec, MenuSpec } from './platform/platform-seed';

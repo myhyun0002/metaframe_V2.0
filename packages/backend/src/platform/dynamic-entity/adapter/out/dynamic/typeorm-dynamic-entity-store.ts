@@ -1,0 +1,299 @@
+import { randomUUID } from 'crypto';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import {
+  ColumnType,
+  DataSource,
+  EntitySchema,
+  EntitySchemaColumnOptions,
+  In,
+  ValueTransformer,
+} from 'typeorm';
+import { buildDataSourceOptions } from '../../../../../shared/persistence/data-source-options';
+import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
+import { TenantContext } from '../../../../domain/port/out/tenant-context';
+import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
+import {
+  composeColumnSpecs,
+  composeUniqueGroups,
+  DynamicColumnSpec,
+} from '../../../domain/model/dynamic-schema';
+import {
+  DynamicBulkChanges,
+  DynamicEntityStore,
+  RegisteredDynamicEntity,
+} from '../../../domain/port/out/dynamic-entity-store';
+
+// numeric 컬럼을 number 로 읽는 transformer — pg 드라이버가 numeric 을 string 으로 돌려주므로
+// 읽기 경계에서 정규화한다(col_type=number 와이어 계약 유지).
+const numericNumberTransformer: ValueTransformer = {
+  to: (value: number | null | undefined) => value,
+  from: (value: string | number | null) => (value == null ? value : Number(value)),
+};
+
+/** 합성 명세 1개 → EntitySchema 컬럼 옵션 — 종류별 PK·자동시각·transformer 를 여기서만 붙인다. */
+function toSchemaColumn(spec: DynamicColumnSpec): EntitySchemaColumnOptions {
+  switch (spec.kind) {
+    case 'id-uuid':
+      // 앱이 randomUUID 로 생성해 넣는다(DB uuid 확장 의존 없음 — 기존 메타 테이블 컨벤션).
+      return { type: 'uuid', primary: true };
+    case 'id-bigint':
+      return { type: 'bigint', primary: true, generated: 'increment', transformer: bigintNumberTransformer };
+    case 'domain':
+      return { type: 'bigint', nullable: false, transformer: bigintNumberTransformer };
+    case 'create-date':
+      return { type: 'timestamptz', createDate: true };
+    case 'update-date':
+      return { type: 'timestamptz', updateDate: true };
+    case 'audit':
+      return { type: 'uuid', nullable: true };
+    case 'business':
+      return {
+        type: spec.pgType as ColumnType,
+        ...(spec.length !== undefined ? { length: spec.length } : {}),
+        nullable: spec.nullable,
+        ...(spec.pgType === 'numeric' ? { transformer: numericNumberTransformer } : {}),
+      };
+  }
+}
+
+/**
+ * 동적 엔티티 저장소 포트의 TypeORM 구현 — 전용 DataSource 위의 런타임 등록·DDL 계획·제네릭 CRUD.
+ *
+ * 무엇: EntitySchema 를 런타임에 만들어 setOptions+buildMetadatas 로 핫 등록하고(재초기화 없음),
+ *       schemaBuilder().log() 로 DDL 계획을 뽑고, getRepository(이름) 로 행을 읽고 쓴다.
+ * 역할: private API(buildMetadatas) 호출과 전용 DataSource 는 이 파일에만 존재한다(격리 지점 1곳) —
+ *       TypeORM 버전업으로 깨지면 여기만 수선한다. 메인 DataSource(정적 18테이블)와 풀이 분리돼
+ *       메타 재빌드가 운영 쿼리에 영향을 주지 않는다.
+ * 운영: 부팅 시 자체 커넥션 풀(기본 소형)을 연다. 등록은 메모리 상태라 재시작이면 부트스트랩이 복원.
+ *       테이블에 domain_id 가 있으면 모든 읽기/쓰기를 현재 테넌트로 스코프하고, 쓰기 시 표준
+ *       컬럼(id·테넌트·감사)을 서버 권위로 채운다(클라이언트 값은 이미 유스케이스가 버렸다).
+ */
+@Injectable()
+export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(TypeOrmDynamicEntityStore.name);
+  private dataSource!: DataSource;
+  // 등록된 동적 엔티티들 — EntitySchema 와 매핑 상태를 이름으로 찾는다(프로세스 메모리 상태).
+  private readonly schemas = new Map<string, EntitySchema>();
+  private readonly registry = new Map<string, RegisteredDynamicEntity>();
+
+  constructor(
+    private readonly poolSize: number,
+    private readonly tenant: TenantContext,
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    // 같은 PG DB·분리 풀 — 동적 메타 재빌드(전역)가 메인 DataSource 와 경합하지 않게 격리한다.
+    // DDL 은 게이트(runDdl)로만 실행하므로 synchronize 는 환경과 무관하게 항상 끈다.
+    this.dataSource = new DataSource({
+      ...buildDataSourceOptions([]),
+      synchronize: false,
+      extra: { max: this.poolSize },
+    });
+    await this.dataSource.initialize();
+    this.logger.log(`동적 엔티티 전용 DataSource 연결 (pool=${this.poolSize})`);
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.dataSource?.isInitialized) await this.dataSource.destroy();
+  }
+
+  async register(def: EntityDef, columns: EntityColumnDef[]): Promise<void> {
+    // private API 가 버전업으로 사라지면 등록 자체가 또렷이 실패한다(조용한 오동작 금지).
+    const rebuild = (this.dataSource as unknown as { buildMetadatas?: () => Promise<void> })
+      .buildMetadatas;
+    if (typeof rebuild !== 'function') {
+      throw new Error(
+        'TypeORM private API buildMetadatas() 가 없어요 — 버전업으로 내부가 바뀌었습니다. typeorm-dynamic-entity-store 를 수선하세요.',
+      );
+    }
+
+    // 기존 테이블(편입·재부팅 재등록) 판별 — 표준 컬럼은 실제 존재하는 것만 매핑한다(강제 부착 없음).
+    const shape = await this.existingTableShape(def.tableName);
+    const specs = composeColumnSpecs(def, columns, shape?.columnNames);
+
+    const schemaColumns: Record<string, EntitySchemaColumnOptions> = {};
+    for (const spec of specs) schemaColumns[spec.name] = toSchemaColumn(spec);
+
+    // 기존 테이블의 unique 제약·인덱스는 실제 이름 그대로 미러링한다 — 스키마 빌더가 "메타에 없는
+    // 인덱스"를 drop 으로 계획하는 것을 막는다(편입 DDL 0·재부팅 무변경). 단 매핑 안 된 컬럼(메타에서
+    // 빠진 컬럼)을 참조하는 제약은 미러링할 수 없다 — 빼면 그 제약·컬럼이 drop 계획으로 드러난다(정상).
+    const mappedNames = new Set(specs.map((spec) => spec.name));
+    const mirrorable = <T extends { columns: string[] }>(items: T[]) =>
+      items.filter((item) => item.columns.every((column) => mappedNames.has(column)));
+    const mirroredUniques = shape ? mirrorable(shape.uniques) : [];
+    const mirroredIndices = shape ? mirrorable(shape.indices) : [];
+    const mirroredSets = [
+      ...mirroredUniques,
+      ...mirroredIndices.filter((index) => index.unique),
+    ].map((u) => u.columns);
+    const sameSet = (a: string[], b: string[]) =>
+      a.length === b.length && [...a].sort().join(',') === [...b].sort().join(',');
+    const freshGroups = composeUniqueGroups(columns).filter(
+      (group) => !mirroredSets.some((set) => sameSet(set, group)),
+    );
+    const schema = new EntitySchema({
+      name: def.name,
+      tableName: def.tableName,
+      columns: schemaColumns,
+      uniques: [
+        ...mirroredUniques.map((u) => ({ name: u.name, columns: u.columns })),
+        ...freshGroups.map((group) => ({ columns: group })),
+      ],
+      indices: mirroredIndices.map((index) => ({
+        name: index.name,
+        columns: index.columns,
+        unique: index.unique,
+      })),
+    });
+
+    // 같은 이름은 교체(재등록) — setOptions 는 메타를 다시 안 만들므로 buildMetadatas 를 명시 호출.
+    this.schemas.set(def.name, schema);
+    this.dataSource.setOptions({ entities: [...this.schemas.values()] });
+    await rebuild.call(this.dataSource);
+    this.registry.set(def.name, {
+      def,
+      columns,
+      mappedColumnNames: specs.map((spec) => spec.name),
+    });
+  }
+
+  registered(name: string): RegisteredDynamicEntity | null {
+    return this.registry.get(name) ?? null;
+  }
+
+  async planDdl(): Promise<string[]> {
+    // 계획만 뽑는다(미실행) — 전용 DataSource 에는 동적 엔티티만 있어 정적 테이블이 안 나온다.
+    const planned = await this.dataSource.driver.createSchemaBuilder().log();
+    return planned.upQueries.map((query) => query.query);
+  }
+
+  async runDdl(statements: string[]): Promise<void> {
+    // 한 트랜잭션으로 실행 — PG DDL 은 트랜잭션이 가능해 부분 실행 잔재가 없다.
+    await this.dataSource.transaction(async (em) => {
+      for (const sql of statements) await em.query(sql);
+    });
+    this.logger.log(`동적 DDL 실행 (문장 ${statements.length})`);
+  }
+
+  async countRows(tableName: string): Promise<number> {
+    try {
+      // 식별자는 등록 시 검증된 안전 패턴만 들어온다(따옴표 주입 불가).
+      const [row] = await this.dataSource.query(
+        `SELECT count(*)::int AS n FROM "${tableName}"`,
+      );
+      return row.n as number;
+    } catch {
+      return 0; // 테이블이 아직 없으면 소실 추정 0.
+    }
+  }
+
+  async findAll(entityName: string): Promise<Record<string, unknown>[]> {
+    const entry = this.require(entityName);
+    return this.dataSource
+      .getRepository<Record<string, unknown>>(entityName)
+      .find({ where: this.tenantScope(entry) });
+  }
+
+  async findById(entityName: string, id: string | number): Promise<Record<string, unknown> | null> {
+    const entry = this.require(entityName);
+    return this.dataSource
+      .getRepository<Record<string, unknown>>(entityName)
+      .findOne({ where: { [entry.def.idField]: id, ...this.tenantScope(entry) } });
+  }
+
+  async applyBulk(entityName: string, changes: DynamicBulkChanges): Promise<void> {
+    const entry = this.require(entityName);
+    const scope = this.tenantScope(entry);
+    const mapped = new Set(entry.mappedColumnNames);
+    // created/updated/deleted 를 한 트랜잭션으로 — 부분 성공이 데이터를 어중간하게 남기지 않는다.
+    await this.dataSource.transaction(async (em) => {
+      const repo = em.getRepository<Record<string, unknown>>(entityName);
+      if (changes.deleted.length > 0) {
+        await repo.delete({ [entry.def.idField]: In(changes.deleted), ...scope });
+      }
+      for (const { id, values } of changes.updated) {
+        // 감사 컬럼은 서버 권위 — 인증(H) 도입 전엔 null 로 덮는다(존재할 때만). updated_at 은 자동.
+        const audited = mapped.has('updater_id') ? { ...values, updater_id: null } : values;
+        await repo.update({ [entry.def.idField]: id, ...scope }, audited);
+      }
+      if (changes.created.length > 0) {
+        // 생성분은 표준 컬럼을 서버 값으로 채워 모아서 한 번에 insert 한다(batch).
+        const rows = changes.created.map((values) => ({
+          ...values,
+          // uuid 는 앱 생성·bigint 는 DB 자동증가라 키를 아예 안 넣는다.
+          ...(entry.def.idType === 'uuid' && mapped.has('id') ? { id: randomUUID() } : {}),
+          ...(mapped.has('domain_id') ? { domain_id: this.tenant.domainId() } : {}),
+          ...(mapped.has('creator_id') ? { creator_id: null } : {}),
+          ...(mapped.has('updater_id') ? { updater_id: null } : {}),
+        }));
+        await repo.save(rows);
+      }
+    });
+  }
+
+  /** 등록 안 된 이름 접근은 코드 결함(유스케이스가 등록을 보장) — 즉시 던져 드러낸다. */
+  private require(entityName: string): RegisteredDynamicEntity {
+    const entry = this.registry.get(entityName);
+    if (!entry) {
+      throw new Error(`동적 엔티티 '${entityName}' 가 등록돼 있지 않아요 — register 가 먼저 호출돼야 합니다.`);
+    }
+    return entry;
+  }
+
+  /** domain_id 컬럼이 매핑돼 있으면 현재 테넌트 스코프 조건을 만든다(없으면 빈 조건 — 편입 무해). */
+  private tenantScope(entry: RegisteredDynamicEntity): Record<string, number> {
+    return entry.mappedColumnNames.includes('domain_id')
+      ? { domain_id: this.tenant.domainId() }
+      : {};
+  }
+
+  /**
+   * 실 테이블의 형상(컬럼 이름·unique 제약·인덱스) — 테이블이 없으면 undefined(생성 케이스).
+   * 등록 시 1회만 도는 카탈로그 조회다(요청 경로 아님).
+   */
+  private async existingTableShape(tableName: string): Promise<
+    | {
+        columnNames: string[];
+        uniques: { name: string; columns: string[] }[];
+        indices: { name: string; columns: string[]; unique: boolean }[];
+      }
+    | undefined
+  > {
+    const columns: { column_name: string }[] = await this.dataSource.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = $1`,
+      [tableName],
+    );
+    if (columns.length === 0) return undefined;
+
+    // unique 제약(uniques 옵션으로 만든 것) — 이름 그대로 미러링해야 drop 계획이 안 나온다.
+    const uniques: { name: string; columns: string[] }[] = await this.dataSource.query(
+      `SELECT c.conname AS name, array_agg(a.attname::text ORDER BY x.ord) AS columns
+         FROM pg_constraint c
+         JOIN pg_class t ON t.oid = c.conrelid
+         JOIN pg_namespace n ON n.oid = t.relnamespace
+         JOIN unnest(c.conkey) WITH ORDINALITY AS x(attnum, ord) ON true
+         JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = x.attnum
+        WHERE c.contype = 'u' AND t.relname = $1 AND n.nspname = current_schema()
+        GROUP BY c.conname`,
+      [tableName],
+    );
+    // 인덱스(@Index 류) — PK·제약 동반 인덱스는 제외하고 unique 여부와 함께 미러링한다.
+    const indices: { name: string; columns: string[]; unique: boolean }[] =
+      await this.dataSource.query(
+        `SELECT i.relname AS name, ix.indisunique AS "unique", array_agg(a.attname::text ORDER BY x.ord) AS columns
+           FROM pg_index ix
+           JOIN pg_class t ON t.oid = ix.indrelid
+           JOIN pg_class i ON i.oid = ix.indexrelid
+           JOIN pg_namespace n ON n.oid = t.relnamespace
+           JOIN unnest(ix.indkey) WITH ORDINALITY AS x(attnum, ord) ON true
+           JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = x.attnum
+          WHERE t.relname = $1 AND n.nspname = current_schema()
+            AND NOT ix.indisprimary
+            AND ix.indexrelid NOT IN (SELECT conindid FROM pg_constraint WHERE conrelid = t.oid)
+          GROUP BY i.relname, ix.indisunique`,
+        [tableName],
+      );
+    return { columnNames: columns.map((row) => row.column_name), uniques, indices };
+  }
+}

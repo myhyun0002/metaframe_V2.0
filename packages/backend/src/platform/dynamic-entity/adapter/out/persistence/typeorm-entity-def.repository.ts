@@ -1,0 +1,124 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
+import { In, Repository } from 'typeorm';
+import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
+import {
+  EntityColumnChanges,
+  EntityDefChanges,
+  EntityDefRepository,
+} from '../../../domain/port/out/entity-def-repository';
+import {
+  TENANT_CONTEXT,
+  TenantContext,
+} from '../../../../domain/port/out/tenant-context';
+import { EntityChildDefOrmEntity } from './entity-child-def.orm-entity';
+import { EntityColumnDefOrmEntity } from './entity-column-def.orm-entity';
+import { EntityDefMapper } from './entity-def.mapper';
+import { EntityDefOrmEntity } from './entity-def.orm-entity';
+
+/** 객체에서 undefined 값 키를 떼어낸다 — 부분 수정(update)이 안 보낸 컬럼을 건드리지 않게. */
+function pruneUndefined<T extends object>(patch: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
+}
+
+/**
+ * 동적 엔티티 메타 저장소 포트의 TypeORM(Postgres) 구현 — entities/entity_columns 읽기·쓰기(메인 DataSource).
+ *
+ * 역할: 부팅 부트스트랩·DDL 게이트·제네릭 CRUD 에 정의를 공급하고, 관리 화면(/settings/entities)의
+ *       bulk 저장을 단일 트랜잭션으로 반영한다.
+ * 운영: 모든 조회·쓰기는 TenantContext 의 domainId 로 스코프된다(다른 테넌트 정의는 안 보인다).
+ *       엔티티 삭제는 컬럼·자식 관계 정의를 동반 삭제한다(고아 행 방지 — 동적 테이블·데이터는 보존).
+ */
+@Injectable()
+export class TypeOrmEntityDefRepository implements EntityDefRepository {
+  private readonly logger = new Logger(TypeOrmEntityDefRepository.name);
+
+  constructor(
+    @InjectRepository(EntityDefOrmEntity)
+    private readonly defs: Repository<EntityDefOrmEntity>,
+    @InjectRepository(EntityColumnDefOrmEntity)
+    private readonly columns: Repository<EntityColumnDefOrmEntity>,
+    @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
+  ) {}
+
+  async findAll(): Promise<EntityDef[]> {
+    const rows = await this.defs.find({
+      where: { domainId: this.tenant.domainId() },
+      order: { name: 'ASC' },
+    });
+    return rows.map((row) => EntityDefMapper.toDef(row));
+  }
+
+  async findById(id: string): Promise<EntityDef | null> {
+    const row = await this.defs.findOne({ where: { id, domainId: this.tenant.domainId() } });
+    return row ? EntityDefMapper.toDef(row) : null;
+  }
+
+  async findByName(name: string): Promise<EntityDef | null> {
+    const row = await this.defs.findOne({ where: { name, domainId: this.tenant.domainId() } });
+    return row ? EntityDefMapper.toDef(row) : null;
+  }
+
+  async findColumns(entityId: string): Promise<EntityColumnDef[]> {
+    const rows = await this.columns.find({
+      where: { entityId, domainId: this.tenant.domainId() },
+      order: { rank: 'ASC' },
+    });
+    return rows.map((row) => EntityDefMapper.toColumn(row));
+  }
+
+  async applyEntityChanges(changes: EntityDefChanges): Promise<void> {
+    const domainId = this.tenant.domainId();
+    // created/updated/deleted 를 한 트랜잭션으로 — 부분 성공이 메타를 어중간하게 남기지 않는다.
+    await this.defs.manager.transaction(async (em) => {
+      if (changes.deleted.length > 0) {
+        // 삭제 엔티티의 컬럼·자식 관계 정의를 먼저 지운다(고아 행 방지) — 동적 테이블·데이터는 보존(졸업 동형).
+        await em.delete(EntityColumnDefOrmEntity, { entityId: In(changes.deleted), domainId });
+        await em.delete(EntityChildDefOrmEntity, { entityId: In(changes.deleted), domainId });
+        await em.delete(EntityChildDefOrmEntity, { childEntityId: In(changes.deleted), domainId });
+        await em.delete(EntityDefOrmEntity, { id: In(changes.deleted), domainId });
+      }
+      for (const { id, patch } of changes.updated) {
+        await em.update(
+          EntityDefOrmEntity,
+          { id, domainId },
+          pruneUndefined(patch) as QueryDeepPartialEntity<EntityDefOrmEntity>,
+        );
+      }
+      if (changes.created.length > 0) {
+        // 생성분은 모아서 한 번에 insert 한다(batch).
+        await em.save(changes.created.map((input) => EntityDefMapper.fromNewDef(input, domainId)));
+      }
+    });
+    this.logger.log(
+      `엔티티 정의 bulk 반영 (+${changes.created.length} ~${changes.updated.length} -${changes.deleted.length})`,
+    );
+  }
+
+  async applyColumnChanges(entityId: string, changes: EntityColumnChanges): Promise<void> {
+    const domainId = this.tenant.domainId();
+    await this.columns.manager.transaction(async (em) => {
+      if (changes.deleted.length > 0) {
+        await em.delete(EntityColumnDefOrmEntity, { id: In(changes.deleted), entityId, domainId });
+      }
+      for (const { id, patch } of changes.updated) {
+        await em.update(
+          EntityColumnDefOrmEntity,
+          { id, entityId, domainId },
+          pruneUndefined(patch) as QueryDeepPartialEntity<EntityColumnDefOrmEntity>,
+        );
+      }
+      if (changes.created.length > 0) {
+        await em.save(
+          changes.created.map((input) => EntityDefMapper.fromNewColumn(input, entityId, domainId)),
+        );
+      }
+    });
+    this.logger.log(
+      `엔티티 컬럼 bulk 반영 (entityId=${entityId}, +${changes.created.length} ~${changes.updated.length} -${changes.deleted.length})`,
+    );
+  }
+}
