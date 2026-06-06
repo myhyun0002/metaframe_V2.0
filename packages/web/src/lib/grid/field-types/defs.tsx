@@ -1,0 +1,733 @@
+import * as React from 'react';
+import { CalendarIcon, Search } from 'lucide-react';
+import { Badge } from '@metaframe/web/components/ui/badge';
+import { DynamicIcon, useLucideCatalog } from '@metaframe/web/components/ui/dynamic-icon';
+import { IconPicker } from '@metaframe/web/components/ui/icon-picker';
+import { Calendar } from '@metaframe/web/components/ui/calendar';
+import { Checkbox } from '@metaframe/web/components/ui/checkbox';
+import { Input } from '@metaframe/web/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@metaframe/web/components/ui/popover';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@metaframe/web/components/ui/select';
+import { messages } from '@metaframe/web/lib/messages';
+import { cn } from '@metaframe/web/lib/utils';
+import {
+  registerFieldType,
+  urlKeysByOp,
+  type DisplayCtx,
+  type EditRenderProps,
+  type FieldTypeDef,
+  type Option,
+  type SearchRenderProps,
+} from './registry';
+import { deserializeByColType } from '@metaframe/web/lib/grid/types';
+
+/**
+ * 내장 필드 타입 정의·등록 — 모든 타입의 표시·편집·붙여넣기·검색 동작이 모이는 한 곳.
+ *
+ * 역할: 파일 하단 registerFieldType 목록이 곧 지원 타입 전부다. 새 타입 추가 = 여기 등록 1회 —
+ *  읽기 그리드(표시)·편집 그리드(편집/붙여넣기)·검색폼(위젯)·빌더(드롭다운)에 자동으로 나타난다.
+ * 운영: 이 모듈이 로드될 때 전 타입이 레지스트리에 등록된다 — field-types(index.ts)를 통해
+ *  소비하면 등록이 보장된다.
+ */
+
+// 셀 편집 위젯 공통 룩 — 편집 모드 input/select/date 한 벌(셀을 꽉 채우는 in-place 컨트롤).
+// 떠 있는 흰 박스가 아니라 셀 안에서 그대로 편집되는 모양: 테두리·배경·라운드를 셀에 녹이고(투명),
+// "지금 편집 중" 표시는 셀(td)의 활성 링(cell-state)이 담당한다. 높이·패딩은 여기 한 곳에서만 정한다.
+// text-foreground 명시: 상태색 셀(틴트 등) 위에서도 입력 글자가 항상 또렷이 보이게 한다.
+const cellControl =
+  'h-full min-h-9 w-full flex-1 rounded-none border-0 bg-transparent px-2 py-0 text-sm text-foreground shadow-none ' +
+  'outline-none focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60';
+
+// 검증 위반 셀의 편집 위젯 표시 — 테두리·포커스 링을 위험색으로.
+const invalidRing = 'border-destructive focus-visible:ring-destructive';
+
+// Radix Select 가 빈 문자열 value 를 금지하므로, "전체"(검색 안 함=빈값/필터 없음)를 표현하는 센티널.
+// 화면(트리거 value)↔실제 값(URL/onChange) 경계에서 ''(빈값)와 이 값을 양방향 매핑한다.
+const ALL_VALUE = '__all__';
+
+// boolean 붙여넣기에서 true 로 받는 값(엑셀 TRUE·1·y·예 계열). 그 외는 false.
+const TRUTHY_RE = /^(true|1|y|yes|예)$/i;
+
+// 저장·URL 값 형식. 위젯은 이 문자열을 Date 로 풀고 다시 이 형식으로 직렬화한다(값 계약 = YYYY-MM-DD).
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// datetime 셀 붙여넣기 허용 형식 — 날짜(YYYY-MM-DD) 또는 날짜+시각(ISO 'T'·공백 구분 모두). 값은 문자열 그대로 보관.
+const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+// 캘린더 년/월 드롭다운이 훑을 연도 범위 — 도매·발행 도메인에서 다룰 날짜를 넉넉히 덮는 고정 상수.
+const CAL_START = new Date(2000, 0, 1);
+const CAL_END = new Date(2035, 11, 31);
+
+/** YYYY-MM-DD 문자열 → 로컬 자정 Date(시간대 밀림 없이). 형식 불일치·빈 값은 undefined(미선택). */
+function isoToDate(iso: string): Date | undefined {
+  if (!ISO_DATE_RE.test(iso)) return undefined;
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d); // 로컬 자정 — UTC 파싱의 하루 밀림 회피
+}
+
+/** Date → YYYY-MM-DD(로컬 기준). 캘린더가 고른 날짜를 저장·URL 계약 형식으로 되돌린다. */
+function dateToIso(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** 텍스트성 표시 — null/undefined=빈칸, read 모드의 gridFormat 'number'=천단위, 그 외 원값 문자열. */
+function formattedText(value: unknown, ctx: DisplayCtx): string {
+  if (value === null || value === undefined) return '';
+  if (ctx.mode === 'read' && ctx.format === 'number' && typeof value === 'number') {
+    return value.toLocaleString('ko-KR'); // 천단위 구분
+  }
+  return String(value);
+}
+
+/** select 표시 — 메타 값(value)을 화면 라벨로(선택지에 없으면 값 그대로). */
+function optionLabel(value: unknown, ctx: DisplayCtx): string {
+  const v = String(value ?? '');
+  return ctx.options?.find((o) => o.value === v)?.label ?? v;
+}
+
+/** select 류 붙여넣기 — 메타 값(value) 우선, 화면 라벨(label)로도 받아 준다(엑셀에 보이는 대로). */
+function pasteOption(cell: string, { options }: { options?: Option[] }) {
+  const v = cell.trim();
+  const opt = options?.find((o) => o.value === v) ?? options?.find((o) => o.label === v);
+  return opt ? opt.value : null; // 선택지에 없으면 스킵
+}
+
+/** code-combo 표시 — 코드값을 표시명으로. 미등록 코드값은 원시값을 그대로 보이되 title 로 안내한다(침묵 금지). */
+function codeComboDisplay(value: unknown, ctx: DisplayCtx): React.ReactNode {
+  if (value === null || value === undefined || value === '') return '';
+  const v = String(value);
+  const opt = ctx.options?.find((o) => o.value === v);
+  if (opt) return opt.label;
+  return <span title={messages.grid.codeUnknown}>{v}</span>;
+}
+
+/** icon-combo 셀 표시 — lucide 미리보기 + 키. 카탈로그에 없는 키는 폴백 아이콘+title 안내(침묵 금지). */
+function IconKeyCell({ name }: { name: string }) {
+  const catalog = useLucideCatalog();
+  const unknown = catalog ? !catalog.resolve(name) : false; // 로드 전엔 판정 보류(안내 없음)
+  return (
+    <span
+      className={cn('flex items-center gap-1.5', unknown && 'text-muted-foreground')}
+      title={unknown ? messages.grid.iconUnknown : undefined}
+    >
+      <DynamicIcon name={name} fallback={unknown ? 'default' : 'none'} className="h-4 w-4 shrink-0" />
+      {name}
+    </span>
+  );
+}
+
+function iconComboDisplay(value: unknown): React.ReactNode {
+  if (value === null || value === undefined || value === '') return '';
+  return <IconKeyCell name={String(value)} />;
+}
+
+/** boolean 표시 — 예/아니오(값 없음은 빈칸). */
+function boolText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return value ? messages.grid.search.boolTrue : messages.grid.search.boolFalse;
+}
+
+// ── 편집 위젯 ─────────────────────────────────────────────────────────
+
+/** Enter(아래)/Tab(좌우)=커밋·Esc=취소 — 편집 input/select 공통 키 맵. */
+function editKeyDown(p: Pick<EditRenderProps, 'onCommit' | 'onCancel'>) {
+  return (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      p.onCommit('down');
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      p.onCommit(e.shiftKey ? 'left' : 'right');
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      p.onCancel();
+    }
+  };
+}
+
+/** text/number 편집 input — 마운트 시 진입 방식대로 포커스(전체 선택=selectAll·그 외=캐럿 끝). */
+function EditInput({ type, ...p }: EditRenderProps & { type: 'text' | 'number' }) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    if (p.entry === 'selectAll') el.select();
+    else if (el.type === 'text') el.setSelectionRange(el.value.length, el.value.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <input
+      ref={ref}
+      type={type}
+      value={String(p.value ?? '')}
+      aria-label={p.ariaLabel}
+      className={cn(cellControl, p.invalid && invalidRing)}
+      onChange={(e) => p.onChange(e.target.value)}
+      onKeyDown={editKeyDown(p)}
+      onBlur={() => p.onCommit(null)}
+    />
+  );
+}
+
+/** date 편집 셀 — 캘린더 popover(피커 류). 편집 진입 시 자동으로 열고, 날짜를 고르면 값 반영 후 그 셀을 커밋한다.
+ *  값 계약은 YYYY-MM-DD 그대로(빈 값=미선택). 표시 모드와 같은 룩의 트리거를 셀 안에 꽉 차게 둔다. */
+function EditDate(p: EditRenderProps) {
+  return (
+    <DatePopover
+      value={String(p.value ?? '')}
+      placeholder={messages.grid.search.datePlaceholder}
+      ariaLabel={p.ariaLabel}
+      invalid={p.invalid}
+      className={cellControl} // 검색폼과 달리 편집 셀에서는 in-place 룩(셀 채움·테두리 녹임)으로 덮는다
+      autoOpen={p.autoFocusOpen}
+      onSelect={(iso) => p.onChange(iso)} // 드래프트에 값 반영 — 커밋은 닫힘(onClose)에서
+      onClose={() => p.onCommit(null)} // 선택·Esc·바깥 클릭으로 닫히면 그 셀 커밋(이동 없음)
+    />
+  );
+}
+
+/** select 편집 — 고르는 순간이 곧 커밋(값 반영 후 표시 복귀·이동 없음). 진입 즉시 목록을 연다(autoFocusOpen).
+ *  옵션에 빈 값('없음' 등)이 있을 수 있는데 Radix 는 빈 value 를 금지하므로 화면에서만 센티널로 매핑한다.
+ *  닫힘 커밋은 마이크로태스크로 미뤄, 마우스로 항목을 고를 때 onValueChange(값 반영)가 먼저 처리되게 한다
+ *  (닫힘이 먼저 와 편집이 끝나면 값이 유실되는 것을 막는다). */
+function EditSelect(p: EditRenderProps) {
+  const current = String(p.value ?? '');
+  return (
+    <Select
+      // 편집 진입 시 드롭다운을 자동으로 연다(피커 류 §7.5). 닫히면 그 자리에서 커밋(표시 복귀·이동 없음).
+      defaultOpen={p.autoFocusOpen}
+      value={current === '' ? ALL_VALUE : current}
+      onValueChange={(v) => {
+        p.onChange(v === ALL_VALUE ? '' : v); // 센티널→빈값으로 되돌려 커밋(값 계약 동일)
+      }}
+      onOpenChange={(open) => {
+        if (!open) queueMicrotask(() => p.onCommit(null)); // 값 반영 후 편집 종료
+      }}
+    >
+      <SelectTrigger
+        aria-label={p.ariaLabel}
+        className={cn(cellControl, p.invalid && invalidRing)}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {p.options?.map((o) => (
+          <SelectItem key={o.value} value={o.value === '' ? ALL_VALUE : o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** textarea 편집 — 여러 줄 입력(Enter=줄바꿈·네이티브). Tab=커밋 이동·Esc=취소·blur=커밋. */
+function EditTextarea(p: EditRenderProps) {
+  const ref = React.useRef<HTMLTextAreaElement>(null);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    if (p.entry === 'selectAll') el.select();
+    else el.setSelectionRange(el.value.length, el.value.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={String(p.value ?? '')}
+      aria-label={p.ariaLabel}
+      className={cn(cellControl, 'resize-none py-2 leading-tight', p.invalid && invalidRing)}
+      onChange={(e) => p.onChange(e.target.value)}
+      onKeyDown={(e) => {
+        // Enter 는 줄바꿈(여러 줄 타입의 존재 이유) — 커밋은 Tab/Esc/blur 로.
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          p.onCommit(e.shiftKey ? 'left' : 'right');
+        } else if (e.key === 'Escape') {
+          e.stopPropagation();
+          p.onCancel();
+        }
+      }}
+      onBlur={() => p.onCommit(null)}
+    />
+  );
+}
+
+/** boolean 토글 — 모드 전이 없음(체크박스가 곧 표시·클릭=토글). 잠금 셀은 비활성+사유 툴팁. */
+function BooleanToggle(p: EditRenderProps) {
+  return (
+    <label
+      className={cn('flex h-9 items-center justify-center', p.disabled && 'cursor-not-allowed')}
+      title={p.title}
+    >
+      <input
+        type="checkbox"
+        disabled={p.disabled}
+        checked={p.value === true}
+        aria-label={p.ariaLabel}
+        className="h-4 w-4 rounded border-input"
+        onChange={(e) => p.onChange(e.target.checked)}
+      />
+    </label>
+  );
+}
+
+// ── 날짜 위젯(검색·편집 공통) ─────────────────────────────────────────
+
+/**
+ * 날짜 선택 버튼 + Popover 안의 한국어 Calendar — 네이티브 date input(US달력·locale 제어 불가)을 대체한다.
+ * 값 계약은 YYYY-MM-DD 문자열 그대로(빈 값=미선택). 트리거 버튼은 선택값(없으면 placeholder)을 보이고,
+ * 클릭하면 트리거에 앵커 고정된 달력이 뜬다. 날짜를 고르면 onChange 로 ISO 를 올리고 popover 를 닫는다.
+ * 편집 셀에서는 진입 즉시 자동으로 열고(autoOpen), 선택과 동시에 onCommit 으로 그 셀을 커밋한다.
+ */
+function DatePopover({
+  id,
+  value,
+  placeholder,
+  ariaLabel,
+  invalid,
+  autoOpen,
+  className,
+  onSelect,
+  onClose,
+}: {
+  id?: string;
+  value: string;
+  placeholder: string;
+  ariaLabel?: string;
+  invalid?: boolean;
+  autoOpen?: boolean; // 편집 셀: 진입 즉시 달력을 연다(§7.5 피커 류)
+  className?: string;
+  onSelect: (iso: string) => void; // 선택한 날짜(YYYY-MM-DD)를 올린다 — 닫기는 내부에서 처리
+  onClose?: () => void; // 선택 없이 닫힘(Esc·바깥 클릭) — 편집 셀이 편집을 끝내는 데 쓴다
+}) {
+  const [open, setOpen] = React.useState(!!autoOpen);
+  const selected = isoToDate(value);
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) onClose?.(); // 닫히면(선택·Esc·바깥) 편집 종료를 알린다
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          id={id}
+          type="button"
+          aria-label={ariaLabel}
+          className={cn(
+            'flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            invalid && invalidRing,
+            className,
+          )}
+        >
+          <CalendarIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
+          {/* 선택값이 있으면 또렷한 본문색, 없으면 placeholder 톤 */}
+          <span className={cn('truncate', !value && 'text-muted-foreground')}>
+            {value || placeholder}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent>
+        <Calendar
+          mode="single"
+          autoFocus
+          startMonth={CAL_START}
+          endMonth={CAL_END}
+          defaultMonth={selected} // 선택값이 있으면 그 달을 펴서 연다
+          selected={selected}
+          onSelect={(date) => {
+            if (!date) return;
+            onSelect(dateToIso(date)); // 값 계약 = YYYY-MM-DD
+            setOpen(false); // 고르면 즉시 닫는다
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ── 검색 위젯 ─────────────────────────────────────────────────────────
+
+function SearchText(p: SearchRenderProps) {
+  const key = p.keys[0];
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        id={p.id}
+        type="text"
+        value={p.values[key] ?? ''}
+        placeholder={p.placeholder}
+        onChange={(e) => p.onChange(key, e.target.value)}
+        className="w-full pl-9"
+      />
+    </div>
+  );
+}
+
+function SearchNumber(p: SearchRenderProps) {
+  const key = p.keys[0];
+  return (
+    <Input
+      id={p.id}
+      type="number"
+      inputMode="numeric"
+      value={p.values[key] ?? ''}
+      placeholder={p.placeholder}
+      onChange={(e) => p.onChange(key, e.target.value)}
+      className="w-full"
+    />
+  );
+}
+
+function SearchDate(p: SearchRenderProps) {
+  const key = p.keys[0];
+  return (
+    <DatePopover
+      id={p.id}
+      value={p.values[key] ?? ''}
+      placeholder={messages.grid.search.datePlaceholder}
+      onSelect={(iso) => p.onChange(key, iso)}
+    />
+  );
+}
+
+/** boolean 검색 — 전체/예/아니오 3선택 드롭다운("전체"=빈 값=필터 없음, 센티널로 표현). */
+function SearchBoolean(p: SearchRenderProps) {
+  const key = p.keys[0];
+  return (
+    <Select
+      // 빈값(필터 없음)은 센티널로, 선택 시 ''로 되돌려 URL 키를 비운다(이전 계약 동일).
+      value={p.values[key] ? p.values[key] : ALL_VALUE}
+      onValueChange={(v) => p.onChange(key, v === ALL_VALUE ? '' : v)}
+    >
+      <SelectTrigger id={p.id}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL_VALUE}>{messages.grid.search.all}</SelectItem>
+        <SelectItem value="true">{messages.grid.search.boolTrue}</SelectItem>
+        <SelectItem value="false">{messages.grid.search.boolFalse}</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** select 검색 — 전체+옵션 세트 드롭다운("전체"=빈 값=필터 없음, 센티널로 표현). */
+function SearchSelect(p: SearchRenderProps) {
+  const key = p.keys[0];
+  return (
+    <Select
+      // 빈값(필터 없음)은 센티널로, 선택 시 ''로 되돌려 URL 키를 비운다(이전 계약 동일).
+      value={p.values[key] ? p.values[key] : ALL_VALUE}
+      onValueChange={(v) => p.onChange(key, v === ALL_VALUE ? '' : v)}
+    >
+      <SelectTrigger id={p.id}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL_VALUE}>{messages.grid.search.all}</SelectItem>
+        {p.options?.map((o) => (
+          <SelectItem key={o.value} value={o.value}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** multiSelect 검색 — 옵션별 shadcn 체크박스, 선택값을 콤마로 결합해 한 URL 키에 싣는다(서버 in=OR).
+ *  체크박스 묶음은 폼 라벨(가리킬 단일 컨트롤이 없음)과 role="group"+aria-labelledby 로 연결한다. */
+function SearchMultiSelect(p: SearchRenderProps) {
+  const key = p.keys[0];
+  const selected = new Set((p.values[key] ?? '').split(',').filter(Boolean));
+  function toggle(value: string, on: boolean) {
+    const next = new Set(selected);
+    if (on) next.add(value);
+    else next.delete(value);
+    p.onChange(key, [...next].join(','));
+  }
+  return (
+    <div
+      role="group"
+      aria-labelledby={`${p.id}-label`} // 검색폼 라벨 id 와 묶어 그룹 접근명 부여
+      className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-md border border-input bg-background px-3 py-2"
+    >
+      {p.options?.map((o) => {
+        const itemId = `${p.id}-${o.value}`; // 옵션별 체크박스↔라벨 연결 id
+        return (
+          <label key={o.value} htmlFor={itemId} className="flex items-center gap-2 text-sm">
+            <Checkbox
+              id={itemId}
+              checked={selected.has(o.value)}
+              onCheckedChange={(state) => toggle(o.value, state === true)}
+            />
+            {o.label}
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 범위 검색 2칸(이상~이하) 공통 — keys[0]=_gte·keys[1]=_lte 를 각각 배선한다.
+ *  number=숫자 input 2칸, date=날짜 popover 2칸(각각 from~to). 값 계약·URL 2키는 type 과 무관하게 동일.
+ *  시각 라벨(검색폼 <label htmlFor>)은 min 칸(p.id)에만 연결되므로, 두 칸 다 aria-label 로 접근명을 준다
+ *  (특히 라벨 연결이 끊긴 max 칸). placeholder 는 검색 term(무엇을 거르는지). */
+function SearchRangePair({ type, ...p }: SearchRenderProps & { type: 'number' | 'date' }) {
+  const [minKey, maxKey] = p.keys;
+  const ariaFor = (key: string) =>
+    key === minKey
+      ? messages.grid.search.rangeMinAria(p.placeholder)
+      : messages.grid.search.rangeMaxAria(p.placeholder);
+  const box = (key: string, placeholder: string) =>
+    type === 'date' ? (
+      <DatePopover
+        id={key === minKey ? p.id : undefined}
+        ariaLabel={ariaFor(key)}
+        value={p.values[key] ?? ''}
+        placeholder={placeholder}
+        onSelect={(iso) => p.onChange(key, iso)}
+      />
+    ) : (
+      <Input
+        id={key === minKey ? p.id : undefined}
+        aria-label={ariaFor(key)}
+        type="number"
+        inputMode="numeric"
+        value={p.values[key] ?? ''}
+        placeholder={placeholder}
+        onChange={(e) => p.onChange(key, e.target.value)}
+        className="w-full"
+      />
+    );
+  return (
+    <div className="flex items-center gap-2">
+      {box(minKey, messages.grid.search.rangeMin)}
+      <span className="shrink-0 text-sm text-muted-foreground">~</span>
+      {box(maxKey, messages.grid.search.rangeMax)}
+    </div>
+  );
+}
+
+// ── 내장 타입 등록(이 목록이 곧 지원 타입 전부) ───────────────────────
+
+registerFieldType({
+  key: 'text',
+  display: formattedText,
+  displayText: formattedText,
+  edit: { render: (p) => <EditInput type="text" {...p} />, emptyValue: '' },
+  paste: (c) => c,
+  search: { defaultOp: 'like', urlKeys: urlKeysByOp, render: (p) => <SearchText {...p} /> },
+});
+
+// 항상 잠금 — 편집·복붙·비우기 전부 막히는 표시 전용 셀(저장 payload 제외는 ignoreOnSave 가 따로 결정).
+registerFieldType({
+  key: 'readonly',
+  lock: 'always',
+  display: formattedText,
+  displayText: formattedText,
+  cellClass: 'text-muted-foreground',
+});
+
+// 숨김 — 그리드 메타(gridRank·sortRank)에는 있되 화면에 안 그리는 컬럼(toGridColumns 가 제외).
+// 정렬 기준으로만 쓰는 컬럼(예: created_at 기본 정렬)용. 편집·검색 없음 — 만약 그려지면 빈 셀.
+registerFieldType({
+  key: 'hidden',
+  lock: 'always',
+  display: () => null,
+  displayText: () => '',
+});
+
+// 행 키 — 신규 행에서만 text 로 입력하고, 저장된(서버 id 있는) 행에서는 잠긴다(키 변경 금지).
+registerFieldType({
+  key: 'key',
+  lock: 'savedRow',
+  display: formattedText,
+  displayText: formattedText,
+  edit: { render: (p) => <EditInput type="text" {...p} />, emptyValue: '' },
+  paste: (c) => c,
+});
+
+// 여러 줄 텍스트 — 편집 위젯만 textarea(Enter=줄바꿈)이고 표시·검색은 text 와 동일 규칙.
+registerFieldType({
+  key: 'textarea',
+  display: formattedText,
+  displayText: formattedText,
+  edit: { render: (p) => <EditTextarea {...p} />, emptyValue: '' },
+  paste: (c) => c,
+  search: { defaultOp: 'like', urlKeys: urlKeysByOp, render: (p) => <SearchText {...p} /> },
+});
+
+registerFieldType({
+  key: 'number',
+  display: formattedText,
+  displayText: formattedText,
+  edit: { render: (p) => <EditInput type="number" {...p} />, emptyValue: '' },
+  paste: (c) => c, // 문자열 그대로(숫자 검증은 저장 때)
+  search: { defaultOp: 'eq', urlKeys: urlKeysByOp, render: (p) => <SearchNumber {...p} /> },
+  cellClass: 'tabular-nums', // 등폭 숫자 — 자릿수 정렬감
+});
+
+registerFieldType({
+  key: 'date',
+  display: formattedText, // ISO 문자열 그대로
+  displayText: formattedText,
+  edit: { render: (p) => <EditDate {...p} />, picker: true, emptyValue: '' },
+  paste: (c) => (/^\d{4}-\d{2}-\d{2}$/.test(c.trim()) ? c.trim() : null), // YYYY-MM-DD 만 받는다
+  search: { defaultOp: 'eq', urlKeys: urlKeysByOp, render: (p) => <SearchDate {...p} /> },
+});
+
+// 날짜+시각 — 값 계약은 ISO 문자열 그대로(텍스트 편집·형식 검사 붙여넣기). 검색은 날짜(YYYY-MM-DD) 단위로 거른다.
+registerFieldType({
+  key: 'datetime',
+  display: formattedText,
+  displayText: formattedText,
+  edit: { render: (p) => <EditInput type="text" {...p} />, emptyValue: '' },
+  paste: (c) => (ISO_DATETIME_RE.test(c.trim()) ? c.trim() : null),
+  search: { defaultOp: 'eq', urlKeys: urlKeysByOp, render: (p) => <SearchDate {...p} /> },
+});
+
+registerFieldType({
+  key: 'boolean',
+  display: boolText,
+  displayText: boolText,
+  edit: { render: (p) => <BooleanToggle {...p} />, modeless: true, emptyValue: false },
+  paste: (c) => TRUTHY_RE.test(c.trim()),
+  search: { defaultOp: 'eq', urlKeys: urlKeysByOp, render: (p) => <SearchBoolean {...p} /> },
+});
+
+registerFieldType({
+  key: 'select',
+  display: optionLabel,
+  displayText: optionLabel,
+  edit: { render: (p) => <EditSelect {...p} />, picker: true, emptyValue: '' },
+  paste: pasteOption,
+  search: { defaultOp: 'eq', urlKeys: urlKeysByOp, render: (p) => <SearchSelect {...p} />, optionSource: true },
+});
+
+// 공통코드 바인딩 콤보 — 셀 값은 코드값(details.name 문자열)이고 화면은 표시명(description)으로 그린다.
+// 선택지는 메타 baked-in options(refType='CommonCode'+refName 바인딩). select 와 달리 미등록 코드값을
+// title 로 안내하고, 저장 시 colType 권위로 역직렬화한다(number 컬럼이면 '10'→10).
+registerFieldType({
+  key: 'code-combo',
+  display: codeComboDisplay,
+  displayText: optionLabel,
+  edit: { render: (p) => <EditSelect {...p} />, picker: true, emptyValue: '' },
+  paste: pasteOption, // 코드값·표시명 양쪽 매칭(엑셀에 보이는 대로)
+  search: { defaultOp: 'eq', urlKeys: urlKeysByOp, render: (p) => <SearchSelect {...p} />, optionSource: true },
+  commitValue: (value, ctx) => deserializeByColType(value, ctx.colType),
+});
+
+// 아이콘 콤보 — 셀 값은 lucide kebab 키고 화면은 미리보기+키로 그린다. 선택지는 lucide 전체 카탈로그
+// (옵션 메타 불요) — 편집 진입 시 검색·페이징 피커가 셀에 앵커로 뜬다. 미등록 키=폴백 아이콘+title 안내.
+registerFieldType({
+  key: 'icon-combo',
+  display: iconComboDisplay,
+  displayText: formattedText, // 복사·내보내기는 키 그대로
+  edit: {
+    render: (p) => (
+      <IconPicker
+        value={String(p.value ?? '')}
+        ariaLabel={p.ariaLabel}
+        className={cellControl} // 편집 셀에서는 in-place 룩(셀 채움·테두리 녹임)으로 덮는다
+        autoOpen={p.autoFocusOpen}
+        onChange={(key) => p.onChange(key)} // 드래프트에 값 반영 — 커밋은 닫힘(onClose)에서
+        onClose={() => p.onCommit(null)} // 선택·Esc·바깥 클릭으로 닫히면 그 셀 커밋(이동 없음)
+      />
+    ),
+    picker: true,
+    emptyValue: '',
+  },
+  paste: (c) => c.trim(), // lucide kebab 키 그대로 — 미등록 키는 표시에서 안내
+});
+
+// 검색 전용 — 옵션 세트에서 N개를 골라 "하나라도 일치(OR)"로 거른다. 셀 편집·표시 없음(태그 셀은 Phase 4 검토).
+registerFieldType({
+  key: 'multiSelect',
+  display: formattedText,
+  displayText: formattedText,
+  search: { defaultOp: 'in', urlKeys: urlKeysByOp, render: (p) => <SearchMultiSelect {...p} />, optionSource: true },
+});
+
+// 검색 전용 composite — 한 라벨 아래 숫자 2칸(이상~이하)이 _gte/_lte 2키를 만든다.
+registerFieldType({
+  key: 'range',
+  display: formattedText,
+  displayText: formattedText,
+  search: {
+    defaultOp: 'between',
+    urlKeys: (name) => urlKeysByOp(name, 'between'),
+    render: (p) => <SearchRangePair type="number" {...p} />,
+  },
+});
+
+// 검색 전용 composite — 날짜 2칸(시작~끝). 서버 비교는 모듈이 epoch 숫자 extract 로 받는다.
+registerFieldType({
+  key: 'dateRange',
+  display: formattedText,
+  displayText: formattedText,
+  search: {
+    defaultOp: 'between',
+    urlKeys: (name) => urlKeysByOp(name, 'between'),
+    render: (p) => <SearchRangePair type="date" {...p} />,
+  },
+});
+
+/** badge/tag 공통 — 값을 secondary 배지로(빈 값은 빈칸). */
+function badgeDef(key: string): FieldTypeDef {
+  return {
+    key,
+    display: (v, ctx) => {
+      const text = formattedText(v, ctx);
+      return text ? <Badge variant="secondary">{text}</Badge> : null;
+    },
+    displayText: formattedText,
+  };
+}
+registerFieldType(badgeDef('badge'));
+registerFieldType(badgeDef('tag'));
+
+registerFieldType({
+  key: 'link',
+  display: (v, ctx) => {
+    const text = formattedText(v, ctx);
+    return text ? (
+      <a
+        href={text}
+        target="_blank"
+        rel="noreferrer"
+        className="text-primary underline-offset-2 hover:underline"
+      >
+        {text}
+      </a>
+    ) : null;
+  },
+  displayText: formattedText,
+});
+
+registerFieldType({
+  key: 'image',
+  display: (v, ctx) => {
+    const text = formattedText(v, ctx);
+    return text ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={text} alt="" className="h-8 w-8 rounded object-cover" />
+    ) : null;
+  },
+  displayText: formattedText,
+});
