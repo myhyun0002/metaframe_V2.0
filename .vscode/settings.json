@@ -1,0 +1,182 @@
+{
+  // ════════════════════════════════════════════════════════════════
+  //  보기 좋게 / 기분 좋게 (테마 · 아이콘 · 폰트 · 애니메이션)
+  // ════════════════════════════════════════════════════════════════
+  "workbench.colorTheme": "Dark 2026",
+  "workbench.iconTheme": "material-icon-theme",
+
+  // 주석 색 — 부드러운 로즈핑크(형광 X). 살짝 이탤릭으로 더 예쁘게.
+  "editor.tokenColorCustomizations": {
+    "comments": "#E39EC1",
+    "textMateRules": [
+      {
+        "scope": ["comment", "punctuation.definition.comment"],
+        "settings": {
+          "foreground": "#E39EC1",
+          "fontStyle": "italic"
+        }
+      },
+      {
+        "scope": ["keyword", "keyword.control", "storage", "storage.type", "storage.modifier", "keyword.operator.new", "keyword.operator.expression"],
+        "settings": { "foreground": "#FF7AB2" }
+      },
+      {
+        "scope": ["keyword.operator"],
+        "settings": { "foreground": "#FF9D7A" }
+      },
+      {
+        "scope": ["constant.language", "constant.numeric", "variable.other.constant", "support.constant"],
+        "settings": { "foreground": "#FC9867" }
+      },
+      {
+        "scope": ["string", "string.quoted", "punctuation.definition.string", "string.template"],
+        "settings": { "foreground": "#A9DC76" }
+      },
+      {
+        "scope": ["entity.name.function", "support.function", "meta.function-call", "entity.name.method"],
+        "settings": { "foreground": "#FFD866" }
+      },
+      {
+        "scope": ["entity.name.type", "entity.name.class", "support.class", "support.type", "entity.other.inherited-class"],
+        "settings": { "foreground": "#78DCE8" }
+      },
+      {
+        "scope": ["variable.language.this", "variable.language"],
+        "settings": { "foreground": "#FF7AB2", "fontStyle": "italic" }
+      }
+    ]
+  },
+
+  // 흰색 글자 너무 많을 때 핵심 스위치 — 변수·속성·파라미터·메서드를 색칠한다.
+  // (테마는 키워드/문자열만 칠하고 나머진 흰색으로 두는데, 이게 그걸 채운다 = IntelliJ 느낌)
+  "editor.semanticHighlighting.enabled": true,
+  "editor.semanticTokenColorCustomizations": {
+    "enabled": true,
+    "rules": {
+      "parameter": { "foreground": "#FFB86C", "fontStyle": "italic" },
+      "property": "#82D9FF",
+      "property.declaration": "#82D9FF",
+      "variable": "#E6E6E6",
+      "variable.readonly": { "foreground": "#D7A0FF" },
+      "method": { "foreground": "#FFD866" },
+      "function": { "foreground": "#FFD866" },
+      "class": { "foreground": "#78DCE8" },
+      "interface": { "foreground": "#78DCE8" },
+      "enum": { "foreground": "#78DCE8" },
+      "enumMember": { "foreground": "#FC9867" },
+      "type": { "foreground": "#78DCE8" },
+      "namespace": { "foreground": "#78DCE8" }
+    }
+  },
+
+  // 폰트 — JetBrains Mono(=IntelliJ 기본 폰트)로. 미설치 시 자동 폴백.
+  "editor.fontFamily": "'JetBrains Mono', 'Fira Code', Menlo, Monaco, 'Courier New', monospace",
+  "editor.fontLigatures": true,
+  "editor.fontSize": 14,
+  "editor.lineHeight": 1.6,
+
+  // 부드러운 커서/스크롤 — 손맛
+  "editor.cursorBlinking": "smooth",
+  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.smoothScrolling": true,
+  "workbench.list.smoothScrolling": true,
+
+  // Cmd+클릭 = 정의로 점프 (멀티커서는 Option+클릭으로)
+  "editor.multiCursorModifier": "alt",
+
+  // 코드 가독성
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": "active",
+  "editor.stickyScroll.enabled": true,
+  "editor.renderWhitespace": "boundary",
+  "editor.renderLineHighlight": "all",
+  "editor.minimap.renderCharacters": false,
+  "editor.minimap.scale": 1,
+  "explorer.compactFolders": false,
+  "window.titleBarStyle": "custom",
+  "workbench.tree.indent": 16,
+
+  // ════════════════════════════════════════════════════════════════
+  //  저장 시 자동 정리
+  // ════════════════════════════════════════════════════════════════
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+
+  // ════════════════════════════════════════════════════════════════
+  //  TypeScript
+  // ════════════════════════════════════════════════════════════════
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "javascript.updateImportsOnFileMove.enabled": "always",
+  "typescript.updateImportsOnFileMove.enabled": "always",
+
+  // 언어별 포매터 고정
+  "[typescript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[javascript]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[json]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+
+  // ════════════════════════════════════════════════════════════════
+  //  에디터 일반
+  // ════════════════════════════════════════════════════════════════
+  "editor.tabSize": 2,
+  "editor.rulers": [100],
+  "files.eol": "\n",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "files.trimFinalNewlines": true,
+
+  // ════════════════════════════════════════════════════════════════
+  //  검색/탐색 성능: 빌드 산출물 숨김
+  // ════════════════════════════════════════════════════════════════
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/.next": true,
+    "**/playwright-report": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/.next/**": true
+  },
+
+  // ════════════════════════════════════════════════════════════════
+  //  ESLint
+  // ════════════════════════════════════════════════════════════════
+  "eslint.validate": ["javascript", "typescript", "typescriptreact"],
+
+  // ════════════════════════════════════════════════════════════════
+  //  TODO Tree — TODO/FIXME 강조 색
+  // ════════════════════════════════════════════════════════════════
+  "todo-tree.highlights.defaultHighlight": {
+    "icon": "alert",
+    "type": "tag",
+    "foreground": "#1e1e1e",
+    "iconColour": "#ffb454"
+  },
+  "todo-tree.general.tags": ["TODO", "FIXME", "HACK", "NOTE", "BUG"],
+  "todo-tree.ripgrep.ripgrep": "/opt/homebrew/bin/rg",
+
+  // ════════════════════════════════════════════════════════════════
+  //  SQLTools — metaframe 로컬 Postgres(데모 호스트 DB). 실제 계정/DB명에 맞게 수정.
+  // ════════════════════════════════════════════════════════════════
+  "sqltools.connections": [
+    {
+      "ssh": "Disabled",
+      "previewLimit": 50,
+      "server": "localhost",
+      "port": 5432,
+      "driver": "PostgreSQL",
+      "name": "metaframe",
+      "database": "metaframe_demo",
+      "username": "metaframe",
+      "password": "metaframe"
+    }
+  ]
+}

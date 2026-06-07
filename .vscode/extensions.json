@@ -1,0 +1,31 @@
+{
+  "// 설명": "이 폴더를 VS Code로 열면 아래 확장 설치를 추천한다. 스택용 + IntelliJ 적응 + 보기 좋게 꾸미는 것들.",
+  "recommendations": [
+    // ── 스택 필수 ─────────────────────────────
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "ms-playwright.playwright",
+    "mikestead.dotenv",
+    "usernamehw.errorlens",
+    "eamodio.gitlens",
+    "yoavbls.pretty-ts-errors",
+    "mtxr.sqltools",
+    "mtxr.sqltools-driver-pg",
+    "anthropic.claude-code",
+
+    // ── IntelliJ 적응 ─────────────────────────
+    "k--kato.intellij-idea-keybindings",
+
+    // ── 테마 / 아이콘 (예쁘게) ─────────────────
+    "zhuangtongfa.material-theme",       // One Dark Pro — 색 테마(기본값으로 설정함)
+    "catppuccin.catppuccin-vsc",         // Catppuccin — 부드러운 대체 테마(취향껏 전환)
+    "pkief.material-icon-theme",         // 파일/폴더 아이콘 (가독성 확 올라감)
+
+    // ── 코드 가독성 / 기분 좋게 ────────────────
+    "oderwat.indent-rainbow",            // 들여쓰기 단계별 색
+    "aaron-bond.better-comments",        // 주석 색상 분류(TODO/!중요/?질문 등)
+    "gruntfuggly.todo-tree",             // TODO/FIXME를 사이드바에 모아서 표시
+    "naumovs.color-highlight",           // 코드 속 색상코드(#fff 등) 미리보기
+    "christian-kohler.path-intellisense" // 경로 자동완성
+  ]
+}
