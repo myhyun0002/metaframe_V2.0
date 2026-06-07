@@ -64,6 +64,15 @@ describe('CredentialStore (TypeORM/Postgres)', () => {
     expect(row.updatedAt).toBeInstanceOf(Date);
   });
 
+  it('id 를 생략한 수동 INSERT 흐름에서 DB default 가 uuid id 를 채운다', async () => {
+    await seed('naver_searchad', 'access_license', 'v');
+
+    const row = await dataSource
+      .getRepository(ApiCredentialOrmEntity)
+      .findOneByOrFail({ provider: 'naver_searchad', name: 'access_license' });
+    expect(row.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+
   it('없는 키는 null', async () => {
     expect(await store.get('naver_searchad', 'absent')).toBeNull();
   });
