@@ -1,6 +1,5 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { BaseOrmEntity } from '../../../../../shared/persistence/base-orm-entity';
-import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
+import { Column, Entity, Index } from 'typeorm';
+import { StandardOrmEntity } from '../../../../../shared/persistence/standard-orm-entity';
 
 /**
  * entity_children 테이블에 매핑되는 TypeORM 엔티티 — 동적 엔티티 master-detail 관계 정의 1건.
@@ -12,15 +11,7 @@ import { bigintNumberTransformer } from '../../../../../shared/persistence/bigin
  */
 @Entity('entity_children')
 @Index(['entityId', 'name'], { unique: true })
-export class EntityChildDefOrmEntity extends BaseOrmEntity {
-  // 행 식별자(uuid PK). 앱이 생성해 넣는다.
-  @PrimaryColumn({ name: 'id', type: 'uuid' })
-  id!: string;
-
-  // 소속 테넌트(domains.id) 비정규 태그.
-  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
-  domainId!: number;
-
+export class EntityChildDefOrmEntity extends StandardOrmEntity {
   // 부모 엔티티(entities.id) 참조(FK 없음).
   @Column({ name: 'entity_id', type: 'uuid' })
   entityId!: string;
@@ -44,12 +35,4 @@ export class EntityChildDefOrmEntity extends BaseOrmEntity {
   // 부모 삭제 시 자식 처리 전략 — 공통코드(소비 시점에 시드).
   @Column({ name: 'delete_strategy', type: 'varchar', nullable: true })
   deleteStrategy!: string | null;
-
-  // 행 생성자(users.id) — 인증(H) 도입 전까지 null 로 둔다(스키마만 준비).
-  @Column({ name: 'creator_id', type: 'uuid', nullable: true })
-  creatorId!: string | null;
-
-  // 행 최종 수정자(users.id) — 인증(H) 도입 전까지 null 로 둔다.
-  @Column({ name: 'updater_id', type: 'uuid', nullable: true })
-  updaterId!: string | null;
 }

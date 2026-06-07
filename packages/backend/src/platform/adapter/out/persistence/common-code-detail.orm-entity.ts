@@ -1,6 +1,5 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { BaseOrmEntity } from '../../../../shared/persistence/base-orm-entity';
-import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-number.transformer';
+import { Column, Entity, Index } from 'typeorm';
+import { StandardOrmEntity } from '../../../../shared/persistence/standard-orm-entity';
 
 /**
  * common_code_details 테이블에 매핑되는 TypeORM 엔티티 — 공통코드 코드값(디테일) 1건의 DB 표현.
@@ -12,15 +11,7 @@ import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-n
 @Entity('common_code_details')
 @Index(['parentId', 'name'], { unique: true })
 @Index(['parentId', 'rank'])
-export class CommonCodeDetailOrmEntity extends BaseOrmEntity {
-  // 행 식별자(uuid PK). 앱이 생성해 넣는다.
-  @PrimaryColumn({ name: 'id', type: 'uuid' })
-  id!: string;
-
-  // 소속 테넌트(domains.id) 비정규 태그 — 부모 그룹이 이미 테넌트 스코프지만, 테넌트 단위 일괄 조회/삭제용으로 보유.
-  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
-  domainId!: number;
-
+export class CommonCodeDetailOrmEntity extends StandardOrmEntity {
   // 소속 그룹(common_codes.id) 참조(모듈 내부 id 참조, FK 없음).
   @Column({ name: 'parent_id', type: 'uuid' })
   parentId!: string;
@@ -48,12 +39,4 @@ export class CommonCodeDetailOrmEntity extends BaseOrmEntity {
   data4!: string | null;
   @Column({ name: 'data_5', type: 'varchar', nullable: true })
   data5!: string | null;
-
-  // 행 생성자(users.id) — 인증(H) 도입 전까지 null 로 둔다(스키마만 준비).
-  @Column({ name: 'creator_id', type: 'uuid', nullable: true })
-  creatorId!: string | null;
-
-  // 행 최종 수정자(users.id) — 인증(H) 도입 전까지 null 로 둔다.
-  @Column({ name: 'updater_id', type: 'uuid', nullable: true })
-  updaterId!: string | null;
 }

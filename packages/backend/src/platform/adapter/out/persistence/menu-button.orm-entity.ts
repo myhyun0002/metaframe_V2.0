@@ -1,6 +1,5 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { BaseOrmEntity } from '../../../../shared/persistence/base-orm-entity';
-import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-number.transformer';
+import { Column, Entity, Index } from 'typeorm';
+import { StandardOrmEntity } from '../../../../shared/persistence/standard-orm-entity';
 
 /**
  * menu_buttons 테이블에 매핑되는 TypeORM 엔티티 — 화면 액션 버튼 메타 1건의 DB 표현.
@@ -13,15 +12,7 @@ import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-n
 @Entity('menu_buttons')
 @Index(['menuId'])
 @Index(['menuId', 'name'], { unique: true })
-export class MenuButtonOrmEntity extends BaseOrmEntity {
-  // 행 식별자(uuid PK, 앱 생성).
-  @PrimaryColumn({ name: 'id', type: 'uuid' })
-  id!: string;
-
-  // 소속 테넌트(domains.id) 비정규 태그 — 부모 menu 가 이미 테넌트 스코프지만, 테넌트 단위 일괄 조회/삭제용으로 보유.
-  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
-  domainId!: number;
-
+export class MenuButtonOrmEntity extends StandardOrmEntity {
   // 소속 화면(menus.id) 참조(모듈 내부).
   @Column({ name: 'menu_id', type: 'uuid' })
   menuId!: string;

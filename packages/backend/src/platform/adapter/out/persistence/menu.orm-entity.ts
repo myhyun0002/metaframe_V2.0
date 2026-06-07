@@ -1,6 +1,5 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { BaseOrmEntity } from '../../../../shared/persistence/base-orm-entity';
-import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-number.transformer';
+import { Column, Entity, Index } from 'typeorm';
+import { StandardOrmEntity } from '../../../../shared/persistence/standard-orm-entity';
 
 /**
  * menus 테이블에 매핑되는 TypeORM 엔티티 — 메뉴/화면 메타 1건의 DB 표현.
@@ -14,15 +13,7 @@ import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-n
 @Index(['domainId', 'name'], { unique: true })
 @Index(['domainId', 'path'], { unique: true })
 @Index(['category', 'menuType', 'rank'])
-export class MenuOrmEntity extends BaseOrmEntity {
-  // 행 식별자(uuid PK). 앱이 생성해 넣는다(자식의 parent_id 가 가리키는 값).
-  @PrimaryColumn({ name: 'id', type: 'uuid' })
-  id!: string;
-
-  // 소속 테넌트(domains.id) ID 참조(FK 없음). 모든 조회·쓰기가 이 값으로 스코프된다.
-  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
-  domainId!: number;
-
+export class MenuOrmEntity extends StandardOrmEntity {
   // 안정적 식별 이름(테넌트 내 유일) — 용어 레지스트리 키 menu.{name} 의 뒷부분. 표시 라벨은 용어로 해석한다.
   @Column({ name: 'name', type: 'varchar' })
   name!: string;
@@ -90,12 +81,4 @@ export class MenuOrmEntity extends BaseOrmEntity {
   // 메뉴 노출 여부. false=네비에서 숨김(라우트는 살아 있음). 기본 true.
   @Column({ name: 'visible', type: 'boolean', default: true })
   visible!: boolean;
-
-  // 행 생성자(향후 users.id ID 참조). 인증 도입 전까지 null — 스키마만 준비한다.
-  @Column({ name: 'creator_id', type: 'uuid', nullable: true })
-  creatorId!: string | null;
-
-  // 마지막 수정자(향후 users.id ID 참조). 인증 도입 전까지 null — 스키마만 준비한다.
-  @Column({ name: 'updater_id', type: 'uuid', nullable: true })
-  updaterId!: string | null;
 }

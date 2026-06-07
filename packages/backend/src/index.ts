@@ -15,8 +15,9 @@ export type { CredentialStore } from './credential/domain/port/out/credential-st
 export { Credential } from './credential/domain/model/credential';
 export type { CredentialMeta } from './credential/domain/model/credential';
 
-// 공유 영속 인프라 — 감사 컬럼 베이스·bigint 변환·DataSource 빌더·PG 오류 사용자 안내.
+// 공유 영속 인프라 — 감사 컬럼 베이스·표준 엔티티 베이스·bigint 변환·DataSource 빌더·PG 오류 사용자 안내.
 export { BaseOrmEntity } from './shared/persistence/base-orm-entity';
+export { StandardOrmEntity } from './shared/persistence/standard-orm-entity';
 export { bigintNumberTransformer } from './shared/persistence/bigint-number.transformer';
 export { buildDataSourceOptions } from './shared/persistence/data-source-options';
 export { pgErrorCode, pgUserMessage } from './shared/persistence/pg-user-message';

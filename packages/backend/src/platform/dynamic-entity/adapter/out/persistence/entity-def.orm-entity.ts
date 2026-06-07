@@ -1,6 +1,5 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { BaseOrmEntity } from '../../../../../shared/persistence/base-orm-entity';
-import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
+import { Column, Entity, Index } from 'typeorm';
+import { StandardOrmEntity } from '../../../../../shared/persistence/standard-orm-entity';
 
 /**
  * entities 테이블에 매핑되는 TypeORM 엔티티 — 동적 엔티티 정의(머리) 1건의 DB 표현.
@@ -13,15 +12,7 @@ import { bigintNumberTransformer } from '../../../../../shared/persistence/bigin
 @Entity('entities')
 @Index(['domainId', 'name'], { unique: true })
 @Index(['domainId', 'tableName'], { unique: true })
-export class EntityDefOrmEntity extends BaseOrmEntity {
-  // 행 식별자(uuid PK). 앱이 생성해 넣는다(entity_columns.entity_id 가 가리키는 값).
-  @PrimaryColumn({ name: 'id', type: 'uuid' })
-  id!: string;
-
-  // 소속 테넌트(domains.id) ID 참조(FK 없음). 모든 조회·쓰기가 이 값으로 스코프된다.
-  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
-  domainId!: number;
-
+export class EntityDefOrmEntity extends StandardOrmEntity {
   // 엔티티 식별자(테넌트 내 유일) — /data/{name} 경로 세그먼트이자 동적 등록 키.
   @Column({ name: 'name', type: 'varchar' })
   name!: string;
@@ -58,12 +49,4 @@ export class EntityDefOrmEntity extends BaseOrmEntity {
   // 테이블(terminology 등) 편입용. 일반 데이터 엔티티는 false 라 캐시 비용이 없다.
   @Column({ name: 'clear_platform_cache_on_save', type: 'boolean', default: false })
   clearPlatformCacheOnSave!: boolean;
-
-  // 행 생성자(users.id) — 인증(H) 도입 전까지 null 로 둔다(스키마만 준비).
-  @Column({ name: 'creator_id', type: 'uuid', nullable: true })
-  creatorId!: string | null;
-
-  // 행 최종 수정자(users.id) — 인증(H) 도입 전까지 null 로 둔다.
-  @Column({ name: 'updater_id', type: 'uuid', nullable: true })
-  updaterId!: string | null;
 }

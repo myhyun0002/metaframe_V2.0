@@ -1,6 +1,5 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { BaseOrmEntity } from '../../../../shared/persistence/base-orm-entity';
-import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-number.transformer';
+import { Column, Entity, Index } from 'typeorm';
+import { StandardOrmEntity } from '../../../../shared/persistence/standard-orm-entity';
 
 /**
  * menu_details 테이블에 매핑되는 TypeORM 엔티티 — master-detail 화면의 상세(자식) 섹션 메타 1건의 DB 표현.
@@ -14,15 +13,7 @@ import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-n
 @Entity('menu_details')
 @Index(['menuId'])
 @Index(['menuId', 'name'], { unique: true })
-export class MenuDetailOrmEntity extends BaseOrmEntity {
-  // 행 식별자(uuid PK, 앱 생성). 자식 컬럼·버튼의 menu_detail_id 가 가리키는 값.
-  @PrimaryColumn({ name: 'id', type: 'uuid' })
-  id!: string;
-
-  // 소속 테넌트(domains.id) 비정규 태그 — 부모 menu 가 이미 테넌트 스코프지만, 테넌트 단위 일괄 조회/삭제용으로 보유.
-  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
-  domainId!: number;
-
+export class MenuDetailOrmEntity extends StandardOrmEntity {
   // 소속 마스터 화면(menus.id) 참조(모듈 내부 ID 참조, FK 없음).
   @Column({ name: 'menu_id', type: 'uuid' })
   menuId!: string;
@@ -62,12 +53,4 @@ export class MenuDetailOrmEntity extends BaseOrmEntity {
   // 커스텀 렌더 파일 경로(자식을 기본 그리드가 아닌 커스텀 뷰로 그릴 때). null=기본 그리드.
   @Column({ name: 'custom_view', type: 'varchar', nullable: true })
   customView!: string | null;
-
-  // 행 생성자(향후 users.id ID 참조). 인증 도입 전까지 null — 스키마만 준비한다.
-  @Column({ name: 'creator_id', type: 'uuid', nullable: true })
-  creatorId!: string | null;
-
-  // 마지막 수정자(향후 users.id ID 참조). 인증 도입 전까지 null — 스키마만 준비한다.
-  @Column({ name: 'updater_id', type: 'uuid', nullable: true })
-  updaterId!: string | null;
 }

@@ -1,6 +1,5 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { BaseOrmEntity } from '../../../../shared/persistence/base-orm-entity';
-import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-number.transformer';
+import { Column, Entity, Index } from 'typeorm';
+import { StandardOrmEntity } from '../../../../shared/persistence/standard-orm-entity';
 
 /**
  * terminologies 테이블에 매핑되는 TypeORM 엔티티 — 용어 레지스트리 1행의 DB 표현.
@@ -13,15 +12,7 @@ import { bigintNumberTransformer } from '../../../../shared/persistence/bigint-n
  */
 @Entity('terminologies')
 @Index(['domainId', 'category', 'name', 'locale'], { unique: true })
-export class TerminologyOrmEntity extends BaseOrmEntity {
-  // 행 식별자(uuid PK). 앱이 생성해 넣는다 — 제네릭 단건/bulk 가 이 값으로 행을 찾는다.
-  @PrimaryColumn({ name: 'id', type: 'uuid' })
-  id!: string;
-
-  // 소속 테넌트(domains.id) ID 참조. 자연키 일부 — 같은 용어 키도 테넌트별로 다른 행.
-  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
-  domainId!: number;
-
+export class TerminologyOrmEntity extends StandardOrmEntity {
   // 키 앞부분 — 무엇의 라벨인지('menu'|'label'|'button', 향후 확장). 자연키 일부.
   @Column({ name: 'category', type: 'varchar' })
   category!: string;

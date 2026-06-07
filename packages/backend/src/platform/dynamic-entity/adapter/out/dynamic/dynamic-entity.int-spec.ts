@@ -533,7 +533,7 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
     expect(rows[0].value).toBe('갱신');
   });
 
-  it('편입(adopt) — 실존 컬럼만 매핑(감사 컬럼 없음 무해)·계획 SQL 0·DDL 불가침', async () => {
+  it('편입(adopt) — 표준 6컬럼+비즈니스 컬럼 매핑·계획 SQL 0·DDL 불가침', async () => {
     const adoptId = await seedEntity({
       name: 'it_terms',
       tableName: 'terminologies',
@@ -547,12 +547,20 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
     });
     await register.registerById(adoptId);
 
-    // 표준 컬럼은 실제 존재하는 것만 — terminologies 에 없는 감사 컬럼은 매핑 안 된다.
+    // terminologies 는 표준 형상 테이블 — 표준 6컬럼이 전부 실존하므로 비즈니스 컬럼과 함께 모두 매핑된다.
     const entry = store.registered('it_terms');
     expect(entry?.mappedColumnNames).toEqual(
-      expect.arrayContaining(['id', 'domain_id', 'created_at', 'updated_at', 'category', 'value']),
+      expect.arrayContaining([
+        'id',
+        'domain_id',
+        'created_at',
+        'updated_at',
+        'creator_id',
+        'updater_id',
+        'category',
+        'value',
+      ]),
     );
-    expect(entry?.mappedColumnNames).not.toContain('creator_id');
 
     // 편입 테이블의 스키마 소유는 정적 엔티티 — 메타가 실 스키마와 일치하므로 계획 SQL 0.
     const result = await applyDdl.apply(adoptId, false);
@@ -700,15 +708,19 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
     expect(after?.columns.find((c) => c.name === 'title')?.gridWidth).toBe(321);
   });
 
-  it('편입 엔티티 동기화 — 실존 표준 컬럼만 행이 된다(감사 컬럼 행 0)', async () => {
+  it('편입 엔티티 동기화 — 표준 컬럼이 노출 정책대로 행이 된다(감사 컬럼=숨김)', async () => {
     const adopt = await defs.listPage({ filters: [{ field: 'name', op: 'like', value: 'it_terms' }] });
     const result = await sync.sync(adopt.items[0].id);
     expect(result?.createdMenu).toBe(true);
 
     const screen = await getScreen.execute('/settings/it_terms');
     const names = screen!.columns.map((c) => c.name);
-    expect(names).toEqual(expect.arrayContaining(['category', 'name', 'locale', 'value', 'created_at']));
-    expect(names).not.toContain('creator_id');
-    expect(names).not.toContain('updater_id');
+    expect(names).toEqual(
+      expect.arrayContaining(['category', 'name', 'locale', 'value', 'created_at', 'creator_id', 'updater_id']),
+    );
+    // 감사 컬럼은 행으로 존재하되 그리드에서 숨김(표준 컬럼 노출 정책).
+    const byName = new Map(screen!.columns.map((c) => [c.name, c]));
+    expect(byName.get('creator_id')?.gridRank).toBeNull();
+    expect(byName.get('updater_id')?.gridRank).toBeNull();
   });
 });

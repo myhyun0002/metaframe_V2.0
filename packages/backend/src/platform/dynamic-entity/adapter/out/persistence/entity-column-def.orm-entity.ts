@@ -1,6 +1,5 @@
-import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
-import { BaseOrmEntity } from '../../../../../shared/persistence/base-orm-entity';
-import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
+import { Column, Entity, Index } from 'typeorm';
+import { StandardOrmEntity } from '../../../../../shared/persistence/standard-orm-entity';
 
 /**
  * entity_columns 테이블에 매핑되는 TypeORM 엔티티 — 동적 엔티티의 비즈니스 컬럼 정의 1건.
@@ -13,15 +12,7 @@ import { bigintNumberTransformer } from '../../../../../shared/persistence/bigin
 @Entity('entity_columns')
 @Index(['entityId', 'name'], { unique: true })
 @Index(['entityId', 'rank'])
-export class EntityColumnDefOrmEntity extends BaseOrmEntity {
-  // 행 식별자(uuid PK). 앱이 생성해 넣는다.
-  @PrimaryColumn({ name: 'id', type: 'uuid' })
-  id!: string;
-
-  // 소속 테넌트(domains.id) 비정규 태그 — 부모가 이미 테넌트 스코프지만 일괄 조회/삭제용으로 보유.
-  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
-  domainId!: number;
-
+export class EntityColumnDefOrmEntity extends StandardOrmEntity {
   // 소속 엔티티(entities.id) 참조(모듈 내부 id 참조, FK 없음).
   @Column({ name: 'entity_id', type: 'uuid' })
   entityId!: string;
@@ -61,12 +52,4 @@ export class EntityColumnDefOrmEntity extends BaseOrmEntity {
   // 용어 키(null 허용) — 동기화(S3) 시 menu_columns.term 으로 전달된다.
   @Column({ name: 'term', type: 'varchar', nullable: true })
   term!: string | null;
-
-  // 행 생성자(users.id) — 인증(H) 도입 전까지 null 로 둔다(스키마만 준비).
-  @Column({ name: 'creator_id', type: 'uuid', nullable: true })
-  creatorId!: string | null;
-
-  // 행 최종 수정자(users.id) — 인증(H) 도입 전까지 null 로 둔다.
-  @Column({ name: 'updater_id', type: 'uuid', nullable: true })
-  updaterId!: string | null;
 }
