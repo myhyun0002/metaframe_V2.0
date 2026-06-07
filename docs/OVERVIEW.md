@@ -33,6 +33,13 @@
 | 버튼 커스텀 로직 | menu_detail_buttons.logic 핸들러 확장 지점 | 계획 | 키 정의·빌더 칸만(STATUS I-42) |
 | 인증/계정/권한 (baseline H) | authority·creator/updater 강제 | 계획 | 예약 스키마만(§7.0 H — 멀티유저·외부배포 시) |
 
+### 데모 호스트 앱 (`apps/demo` — 화면 검증 하니스, 계약 표면 아님 = ADR 0038)
+
+| 패키지 | 책임 | 상태 | 비고 |
+|------|------|------|------|
+| **metaframe-demo-service** | NestJS 호스트(기본 :4000·metaframe_demo) — 컴포지션 루트만(모듈 3종 전부 import·비즈니스 코드 0) + 중립 시드(헬퍼 5종 조립) | 구현 완료 | 브라우저 스모크 대기. 루트 demo:service·demo:seed |
+| **metaframe-demo-web** | Next 호스트(기본 :4001) — 캐치올 화면 엔진·pageMap·셸 브랜딩 props·404/에러/로딩 — 소비 배선의 살아있는 레퍼런스 | 구현 완료 | depcruise 데모 규칙(공개 표면만 소비) 상시 게이트. 루트 demo:web·demo:check |
+
 ## 2. 스키마 상태 (ORM 엔티티 14종 — 멱등 시드가 소유, 마이그레이션 보류 = ADR 0034)
 
 > 표준화 완료(ADR 0039 — 2026-06-07 구현): 12종 = StandardOrmEntity 상속(5종은 creator/updater nullable 추가됨), api_credential = surrogate id PK(DB default) + (provider,name) unique. domains·BaseOrmEntity 불변. 표준 정합은 단위 테스트가 고정.

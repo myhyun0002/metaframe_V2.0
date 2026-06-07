@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-07 · 화면 검증 하니스 구현 — apps/demo 호스트 앱 (/next)
+
+- **무엇을**: 스펙(2026-06-07 데모 호스트 앱 하니스) §12 ①~④ 구현. apps/demo/service(NestJS 컴포지션 루트만 — 모듈 3종 전부 import·비즈니스 코드 0·기본 :4000/metaframe_demo) + apps/demo/web(Next 호스트 :4001 — 캐치올 화면 엔진·pageMap codegen·셸 브랜딩 "metaframe demo"·404/에러/로딩 경계·빌더 라우트). 시드(seed-demo.ts)는 헬퍼 5종을 중립 메타(sample_status 공통코드·홈 커스텀 화면·설정 화면·동적 엔티티·빈 cleanup)로 조립 — 샘플 데이터 화면은 설계대로 시드하지 않음(스모크가 self-hosting UI 로 생성). 데모 DB 는 시드가 없으면 생성(멱등 CREATE DATABASE). depcruise 데모 규칙 2종(backend 루트 진입점만·web src 표면만) 신설 — 루트 depcruise 가 backend+demo 동시 스캔, 루트 스크립트 demo:service·demo:web·demo:seed·demo:check 추가. 새 실의존(next·react 등)은 ADR 0038 채택 범위라 추가 ADR 없음. .env.example 2개 신설.
+- **검증**: 게이트 6종 green — build·test(136)·test:it(55)·depcruise(0위반 — 데모 규칙 2종은 위반 주입으로 실발화 확인 후 제거)·demo:check(양쪽 tsc --noEmit)·dist 실재. 데모 전체 L2 어휘 grep 0. **화면(브라우저)은 미확인 — 스모크는 사용자 실행 대기.**
+- **다음 할 일**: 사용자 브라우저 스모크(스펙 §7 — self-hosting 1바퀴·死 메타 I-40~I-42 실증) → 통과 시 /next 로 CLAUDE.md §5.2 개정 + STATUS 하니스 줄 완료 처리.
+
 ## 2026-06-07 · ORM 표준 엔티티 베이스 구현 (/next)
 
 - **무엇을**: StandardOrmEntity 신설(shared/persistence·index.ts 공개 표면 추가) + 정적 12종 상속 전환(불변 7=중복 제거만·+2 5=creator/updater nullable 추가) + api_credential surrogate id(uuid PK·DB default gen_random_uuid)+(provider,name) unique 강등 — 스펙 §12 순서 그대로. 표준 정합 단위 테스트(StandardOrmEntity+BaseOrmEntity 컬럼 집합 = STANDARD_COLUMN_NAMES) 신설, credential it 에 id-생략 INSERT 고정 추가. terminologies 가 표준 6컬럼 보유 테이블이 되면서 편입(adopt) it 2건의 "감사 컬럼 부재" 전제를 새 최종 상태(감사 컬럼=숨김 행)로 갱신 — 엔진 코드 변경 0. 부수효과: "감사 컬럼 없는 테이블 편입" 조건부 경로의 직접 it 커버리지가 사라짐(코드는 잔존 — 소비측 임의 테이블 편입용).
