@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-07 · ORM 표준 엔티티 베이스 설계 (/design — 코드 0)
+
+- **무엇을**: StandardOrmEntity 신설 설계 — 스펙(2026-06-07-standard-orm-entity-base) + ADR 0039. 정적 12개 전수 실측으로 델타 표 확정(불변 7·creator/updater nullable 추가 5), api_credential = surrogate id(DB default gen_random_uuid — 수동 INSERT 유지) + (provider,name) unique 강등·포트 불변. BaseOrmEntity·domains 불변 = 호환 불가 변경 0(exports 추가만). L2 통보 메모는 ADR 0039 수록.
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: `/next`로 구현(스펙 §12 순서 — 표준 정합 단위 테스트 포함) → L2 채널에 ADR 0039 통보.
+
 ## 2026-06-07 · 화면 검증 하니스 설계 (/design — 코드 0)
 
 - **무엇을**: 자체 데모 호스트 앱(apps/demo — service:4000·web:4001) 채택 설계. 스펙(2026-06-07-demo-host-app-harness) + ADR 0038(ⓑStorybook·ⓒL2 빌려쓰기 기각 근거·게이트 규칙) 작성, OVERVIEW 인덱스 등록·STATUS 하니스 줄 갱신. 핵심 결정: 시드 5종은 중립 메타로 전부 호출하되 샘플 데이터 화면은 시드하지 않고 self-hosting UI로 생성(엔진 검증을 건너뛰지 않기 위해). §5.2 개정은 구현 후로 유보.
