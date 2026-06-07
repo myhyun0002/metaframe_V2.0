@@ -74,6 +74,7 @@
 | 0035 | near solution 참조 정합 | menu_columns·menus 재정합 + domain_id bigint + term 명시 키 (구현 완료) |
 | 0036 | master-detail 엔진 | menu_details 3테이블 + 좌우/상하 데이터주도 + DB-insert 화면 (B1~C1 완료) |
 | 0037 | 엔티티 self-hosting 엔진 | 화면 정의→테이블+REST+화면 자동(코드 0). 개정 3: 타입 변경=값 보존 ALTER 재작성 |
+| 0038 | 화면 검증 하니스 = 자체 데모 앱 | apps/demo 호스트 앱(4000/4001) 채택 — ⓑStorybook(전체 루프 검증 불가)·ⓒL2 빌려쓰기(단독 검증 불가·도메인 역류) 기각. 번호는 metaframe 로컬 시퀀스 |
 
 ## 4. 스펙 인덱스 (docs/specs/)
 
@@ -99,3 +100,4 @@
 | 2026-06-06 entity-self-hosting-engine | 엔티티 self-hosting 엔진(코드 0) |
 | 2026-06-06 hardcode-sweep-and-cache-clear | 하드코딩 일소(공통코드화) + 캐시 초기화 |
 | 2026-06-06 near-solution-reference-adoption | near solution 참조 정합(S2-ⓒ) |
+| 2026-06-07 demo-host-app-harness | 화면 검증 하니스 — apps/demo 호스트 앱(시드 5종 중립 실행·스모크 시나리오·死 메타 실증·depcruise 데모 규칙) |

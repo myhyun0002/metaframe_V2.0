@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-07 · 화면 검증 하니스 설계 (/design — 코드 0)
+
+- **무엇을**: 자체 데모 호스트 앱(apps/demo — service:4000·web:4001) 채택 설계. 스펙(2026-06-07-demo-host-app-harness) + ADR 0038(ⓑStorybook·ⓒL2 빌려쓰기 기각 근거·게이트 규칙) 작성, OVERVIEW 인덱스 등록·STATUS 하니스 줄 갱신. 핵심 결정: 시드 5종은 중립 메타로 전부 호출하되 샘플 데이터 화면은 시드하지 않고 self-hosting UI로 생성(엔진 검증을 건너뛰지 않기 위해). §5.2 개정은 구현 후로 유보.
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: `/next`로 apps/demo 구현(스펙 §12 순서) → 스모크 → §5.2 개정.
+
 ## 2026-06-07 · metaframe 운영 문서 부트스트랩
 
 - **무엇을**: CLAUDE.md 고정 진입점 신설(767df84)에 이어 운영 보드 3종(STATUS·OVERVIEW·PROGRESS) 신설 + 운영 슬래시 커맨드 3종(`.claude/commands/brief·design·next.md`) 이식·고도화. 보드는 backend·web 전수 재분석(실측)으로 채움 — 死 메타 4건 발견·이슈 원장 등록(I-40~I-43, 신규 번호는 I-40부터).
