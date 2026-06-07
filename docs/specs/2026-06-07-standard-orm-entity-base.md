@@ -122,7 +122,7 @@ terminologies 가 같은 전환의 전례다: 자연키 PK → surrogate id(uuid
 L2 는 `import { StandardOrmEntity } from '@metaframe/backend'` 후 자기 테이블 엔티티가 상속한다 — 표준 6컬럼(id·domain_id·created_at·updated_at·creator_id·updater_id)을 받고 **비즈니스 컬럼만 선언**한다. unique 인덱스는 `(domainId, ...)` 복합으로 자기 클래스에 단다(L1 12개와 동일 패턴).
 
 **L2 통보 메모(소비 서비스 작업 채널 전달용):**
-> StandardOrmEntity 신규 제공(@metaframe/backend 루트 export) — 도매 7테이블을 이걸 상속해 재구성하면 된다. id(uuid PK·앱 생성)·domain_id·creator_id·updater_id·타임스탬프가 베이스에서 오고 비즈니스 컬럼만 선언한다. 기존 BaseOrmEntity 상속 엔티티는 무영향(비파괴 — BaseOrmEntity 불변, 신규 표면 추가만). 근거·형상은 metaframe ADR 0039.
+> StandardOrmEntity 신규 제공(@metaframe/backend 루트 export) — L2 소비측은 자기 도메인 테이블을 이 베이스 상속으로 재구성하면 된다. id(uuid PK·앱 생성)·domain_id·creator_id·updater_id·타임스탬프가 베이스에서 오고 비즈니스 컬럼만 선언한다. 기존 BaseOrmEntity 상속 엔티티는 무영향(비파괴 — BaseOrmEntity 불변, 신규 표면 추가만). 근거·형상은 metaframe ADR 0039.
 
 ## 11. 리스크
 

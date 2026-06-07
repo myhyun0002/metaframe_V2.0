@@ -21,7 +21,7 @@
 
 - **기능 일원화(§3.5)**: 같은 선언 12곳 복붙 제거 — 표준의 단일 출처를 코드로 만든다.
 - **정적·동적 단일 표준**: 엔진이 합성하는 표준 컬럼과 정적 테이블 형상이 같아져, 정적 테이블의 `/data` adopt(terminologies 전례)가 형상 충돌 없이 일반화된다.
-- **L2 상속 표면**: L2 가 7테이블을 코드 몇 줄로 표준 형상에 올린다 — L1 수정 없이 확장(§8.2).
+- **L2 상속 표면**: L2 소비측이 자기 도메인 테이블들을 코드 몇 줄로 표준 형상에 올린다 — L1 수정 없이 확장(§8.2).
 - **BaseOrmEntity 공존**: 층위가 다르다 — Base=최소 감사축(이형 PK 테이블도 상속), Standard=표준 데이터 테이블 전체 형상. Base 를 바꾸면 L2 기존 상속이 깨지므로 *추가*로만 늘린다.
 
 ## 영향 (계약 — 비파괴)
@@ -33,7 +33,7 @@
 
 ## L2 통보
 
-> StandardOrmEntity 신규 제공(@metaframe/backend 루트 export) — 도매 7테이블을 이걸 상속해 재구성하면 된다. id(uuid PK·앱 생성)·domain_id·creator_id·updater_id·타임스탬프가 베이스에서 오고 비즈니스 컬럼만 선언한다. 기존 BaseOrmEntity 상속 엔티티는 무영향(비파괴 — BaseOrmEntity 불변, 신규 표면 추가만). 근거·형상은 metaframe ADR 0039.
+> StandardOrmEntity 신규 제공(@metaframe/backend 루트 export) — L2 소비측은 자기 도메인 테이블을 이 베이스 상속으로 재구성하면 된다. id(uuid PK·앱 생성)·domain_id·creator_id·updater_id·타임스탬프가 베이스에서 오고 비즈니스 컬럼만 선언한다. 기존 BaseOrmEntity 상속 엔티티는 무영향(비파괴 — BaseOrmEntity 불변, 신규 표면 추가만). 근거·형상은 metaframe ADR 0039.
 
 ## 기각한 대안
 
