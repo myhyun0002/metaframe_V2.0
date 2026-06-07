@@ -85,6 +85,7 @@
 | 0037 | 엔티티 self-hosting 엔진 | 화면 정의→테이블+REST+화면 자동(코드 0). 개정 3: 타입 변경=값 보존 ALTER 재작성 |
 | 0038 | 화면 검증 하니스 = 자체 데모 앱 | apps/demo 호스트 앱(4000/4001) 채택 — ⓑStorybook(전체 루프 검증 불가)·ⓒL2 빌려쓰기(단독 검증 불가·도메인 역류) 기각. 번호는 metaframe 로컬 시퀀스 |
 | 0039 | ORM 표준 엔티티 베이스 | StandardOrmEntity 신설(공개 표면 추가·비파괴) + 정적 12개 상속 전환 + api_credential surrogate id — BaseOrmEntity·domains 불변 |
+| 0040 | 死 메타 소생 1차 | ignore_on_save·search_init_val 구현해서 살림 — I-40=클라 toWireValues 제외(서버 적용 기각: 화면 컨텍스트 부재)·I-41=URL 권위>initValue·리셋=화면 기본 복귀. 비파괴(행동 활성화 L2 통보) |
 
 ## 4. 스펙 인덱스 (docs/specs/)
 
@@ -112,3 +113,4 @@
 | 2026-06-06 near-solution-reference-adoption | near solution 참조 정합(S2-ⓒ) |
 | 2026-06-07 demo-host-app-harness | 화면 검증 하니스 — apps/demo 호스트 앱(시드 5종 중립 실행·스모크 시나리오·死 메타 실증·depcruise 데모 규칙) |
 | 2026-06-07 standard-orm-entity-base | ORM 표준 엔티티 베이스 — 엔티티별 델타 표(불변 7·+2컬럼 5)·api_credential 전환 절차·멱등·계약 분석·L2 상속 가이드 |
+| 2026-06-07 dead-meta-ignore-on-save-search-init | 死 메타 소생 1차(I-40·I-41) — 저장 경로·검색 상태 실측, toWireValues 제외 설계, initValue 합성 규칙(URL 권위·명시 빈·리셋=기본 복귀)·테스트 목록 |

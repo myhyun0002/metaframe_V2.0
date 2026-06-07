@@ -31,8 +31,8 @@
 
 | # | 발견 | 상태 | 내용 |
 |---|------|------|------|
-| I-40 | 2026-06-07 | 미해결 | **死 메타: `ignore_on_save`** — menu_columns 정의·API 노출(api.ts:62)뿐 저장 payload 제외 코드 0. `field-types/defs.tsx:538` 주석은 "ignoreOnSave 가 따로 결정"이라고 사실과 다르게 서술. 구현하거나 제거(공개 메타 타입=계약이라 §8.3 절차 필요) |
-| I-41 | 2026-06-07 | 미해결 | **死 메타: `search_init_val`** — `SearchFilter.initValue`(columns.tsx:171)로 선언까지 전달되나 검색폼(search-filters.tsx)이 읽지 않음 → 설정해도 초기값 미적용 |
+| I-40 | 2026-06-07 | 설계 완료(0040) | **死 메타: `ignore_on_save`** — 구현해서 살림 확정: 클라 toWireValues 단일 지점 제외(idField 면제·자식 동일). 스펙 2026-06-07-dead-meta. 해결 표기는 구현 후 |
+| I-41 | 2026-06-07 | 설계 완료(0040) | **死 메타: `search_init_val`** — 구현해서 살림 확정: URL 권위>initValue·명시 빈 `?key=`·리셋=화면 기본 복귀, 합성 규칙은 search-init 순수 모듈 한 곳. 스펙 2026-06-07-dead-meta. 해결 표기는 구현 후 |
 | I-42 | 2026-06-07 | 미해결 | **死 메타: `menu_detail_buttons.logic`** — 빌더에 편집 칸 실재, 런타임 핸들러 0(§2 "설정 칸은 있는데 적용 0" 정의에 정확히 해당). menu_details 예약 4종(view_section·entity_id·association·custom_view)도 소비 0 |
 | I-43 | 2026-06-07 | 미해결 | **예약 메타(정의만·빌더 칸 없음)**: menu_columns의 formEditor·formValidator·refUrl(폼 엔진 미도입)·virtualField(web 소비 0)·entity_defs.ext_entity·entity_children 테이블. 폼/액션 엔진 설계 시 소생 또는 정리 결정 |
 
