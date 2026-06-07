@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-07 · 화면 검증 하니스 마무리 — 스모크 통과 + CLAUDE.md §5.2 개정 (/next — 문서만)
+
+- **무엇을**: 사용자가 데모 호스트(apps/demo)에서 브라우저 스모크 전 항목 통과 확인(셸·내비, self-hosting 1바퀴, 빌더, 死 메타 실증, 에러 UX). ADR 0038이 예고한 후속으로 CLAUDE.md §5.2 개정 — "코드 게이트 통과 + 화면 미확인" 일괄 꼬리표 폐지, "화면에 닿는 변경은 데모 호스트(demo:seed·demo:service·demo:web → :4001)에서 수동 확인 + 보고에 '데모에서 확인함/안 함' 명시" 체제로 전환(절차 출처 = 스펙 §7·ADR 0038, E2E 자동화는 별도 결정 유지). STATUS 하니스 줄 ✅·후보 줄 제거, OVERVIEW 데모 2줄 스모크 통과로 갱신.
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인. 死 메타 I-40(ignore_on_save 저장 payload 포함)·I-41(search_init_val 미적용)·I-42(logic 무동작)는 스모크에서 **죽음이 화면으로 실증·확정**됐다 — 이슈 원장 그대로 유효.
+- **다음 할 일**: 死 메타 정리 1차(I-40·I-41 구현/제거 — 공개 계약 §8.3 절차 포함, /design 먼저) 또는 STATUS §3 다른 후보.
+
 ## 2026-06-07 · 화면 검증 하니스 구현 — apps/demo 호스트 앱 (/next)
 
 - **무엇을**: 스펙(2026-06-07 데모 호스트 앱 하니스) §12 ①~④ 구현. apps/demo/service(NestJS 컴포지션 루트만 — 모듈 3종 전부 import·비즈니스 코드 0·기본 :4000/metaframe_demo) + apps/demo/web(Next 호스트 :4001 — 캐치올 화면 엔진·pageMap codegen·셸 브랜딩 "metaframe demo"·404/에러/로딩 경계·빌더 라우트). 시드(seed-demo.ts)는 헬퍼 5종을 중립 메타(sample_status 공통코드·홈 커스텀 화면·설정 화면·동적 엔티티·빈 cleanup)로 조립 — 샘플 데이터 화면은 설계대로 시드하지 않음(스모크가 self-hosting UI 로 생성). 데모 DB 는 시드가 없으면 생성(멱등 CREATE DATABASE). depcruise 데모 규칙 2종(backend 루트 진입점만·web src 표면만) 신설 — 루트 depcruise 가 backend+demo 동시 스캔, 루트 스크립트 demo:service·demo:web·demo:seed·demo:check 추가. 새 실의존(next·react 등)은 ADR 0038 채택 범위라 추가 ADR 없음. .env.example 2개 신설.

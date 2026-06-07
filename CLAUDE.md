@@ -254,10 +254,11 @@ L2(구체 서비스)는 **이 repo 바깥**의 별도 repo다. L2는 git submodu
 ### 5.1 L1의 완성 기준
 "어떤 사이트든 위에 올릴 수 있는가"(§0). §7.0 baseline(정보구조·그리드·피드백·에러·인증·설정 레지스트리)과 §8 프레임워크 규칙이 완성 기준이다. 단계별 상태는 docs/STATUS.md·OVERVIEW.md(신설 예정 보드)가 담당한다.
 
-### 5.2 화면 검증 한계 (라이브러리의 숙명)
-metaframe은 **라이브러리/모듈**이다 — 단위(`npm test`)·통합(`npm run test:it`)은 자체로 돌지만, **"화면"은 소비 앱이 있어야 보인다.** 이 repo 단독으로는 그리드·빌더·앱 셸을 브라우저에 띄워 확인할 수 없다.
-- 화면 검증 하니스(자체 데모 앱·스토리북 등) 방침은 **별도 결정(미정)** — 정해지면 decisions에 ADR로 남긴다.
-- 그때까지 화면 동작 확인이 필요한 변경은 "코드 게이트 통과 + 화면 미확인"임을 보고에 명시한다(§2 — 통과한 척 금지).
+### 5.2 화면 검증 (데모 하니스 — apps/demo)
+metaframe은 **라이브러리/모듈**이다 — 단위(`npm test`)·통합(`npm run test:it`)은 자체로 돌지만, "화면"은 호스트 앱이 있어야 보인다. 이를 위해 **화면 검증 하니스 = 자체 데모 호스트 앱(`apps/demo`)** 을 둔다 — 채택·구현·스모크 통과 완료([ADR 0038](docs/decisions/0038-screen-verification-harness-demo-app.md)).
+- **화면에 닿는 변경은 데모 호스트에서 수동 확인한다**: `npm run demo:seed` → `npm run demo:service` + `npm run demo:web` → http://localhost:4001 (로컬 Postgres·Redis 전제). 절차·스모크 시나리오는 [스펙 2026-06-07-demo-host-app-harness](docs/specs/2026-06-07-demo-host-app-harness.md) §7.
+- 화면이 걸린 변경의 보고에는 **"데모에서 확인함 / 확인 안 함"** 을 명시한다(§2 — 통과한 척 금지).
+- E2E 자동화(Playwright 등)는 별도 결정으로 남긴다(YAGNI — 필요해지기 전 도입 금지).
 
 ---
 
