@@ -1,6 +1,6 @@
 # 0039. ORM 표준 엔티티 베이스 — StandardOrmEntity 신설 + 단일 id PK 표준 통일
 
-> 2026-06-07 · 상태: 채택(설계 — 구현은 /next). 스펙: [2026-06-07-standard-orm-entity-base](../specs/2026-06-07-standard-orm-entity-base.md).
+> 2026-06-07 · 상태: 채택·구현 완료(2026-06-07). 스펙: [2026-06-07-standard-orm-entity-base](../specs/2026-06-07-standard-orm-entity-base.md).
 > 번호는 metaframe 로컬 시퀀스.
 
 ## 맥락

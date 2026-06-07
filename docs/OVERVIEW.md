@@ -35,7 +35,7 @@
 
 ## 2. 스키마 상태 (ORM 엔티티 14종 — 멱등 시드가 소유, 마이그레이션 보류 = ADR 0034)
 
-> 표준화 설계 확정(ADR 0039 — 구현 /next): 12종 → StandardOrmEntity 상속(5종은 creator/updater nullable 추가), api_credential → surrogate id PK. domains·BaseOrmEntity 불변.
+> 표준화 완료(ADR 0039 — 2026-06-07 구현): 12종 = StandardOrmEntity 상속(5종은 creator/updater nullable 추가됨), api_credential = surrogate id PK(DB default) + (provider,name) unique. domains·BaseOrmEntity 불변. 표준 정합은 단위 테스트가 고정.
 
 | 테이블 | 역할 |
 |--------|------|
