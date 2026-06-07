@@ -1,0 +1,101 @@
+# OVERVIEW.md — 전체 설계 누적 지도
+
+> **마지막 갱신: 2026-06-07**
+> 이 파일은 "무엇이 있고 어떤 상태인지"의 지도다. 갱신은 바뀐 줄만(전체 재작성 금지).
+> 현황·이슈는 [STATUS.md](STATUS.md), 작업 이력은 [PROGRESS.md](PROGRESS.md), 규칙은 [CLAUDE.md](../CLAUDE.md)·[ARCHITECTURE.md](ARCHITECTURE.md).
+
+---
+
+## 1. 모듈/엔진 지도 × 상태표
+
+### @metaframe/backend (`packages/backend` — dist 소비, 루트 진입점만 공개)
+
+| 모듈 | 책임 | 상태 | 비고 |
+|------|------|------|------|
+| **platform** | 메뉴·화면·컬럼·버튼·공통코드·용어 메타 레지스트리. Postgres 단일 원천 + Redis read-through 캐시 | 완료 | 컨트롤러 4종(menus·common-codes·terminologies·platform/cache). master-detail 메타 3테이블 포함 |
+| **platform/dynamic-entity** | 엔티티 self-hosting 엔진 — 메타 정의→DDL 게이트→제네릭 REST `/data/:entity`→화면 sync | 완료 | EntitySchema 핫 등록(전용 DataSource). 타입 변경 = 값 보존 ALTER 재작성(ADR 0037 개정 3) |
+| **credential** | 외부 API 키 보관소 — `CredentialStore` 포트 + TypeORM 어댑터(api_credential) | 완료 | HTTP 없음·읽기 전용. 유스케이스 없이 포트 주입만 |
+| **shared** | BaseOrmEntity(감사 타임스탬프)·grid-query(검색 like/eq/gte/lte/in·정렬·페이징, 화이트리스트)·DataSource 빌더(`_test` DB 강제)·PG 오류 한국어 안내(5 SQLSTATE)·bigint 변환기 | 완료 | 전부 루트 진입점에서 export |
+| **시드 헬퍼 5종** | seedCommonCodes·seedScreen·seedSettingsScreens·seedDynamicEntities·cleanupRetiredScreens — 전부 멱등(name/path 수렴 upsert) | 완료 | **공개 API 계약**(CLAUDE.md §8.3) |
+
+### @metaframe/web (`packages/web` — TS 소스 배포, react·next peer)
+
+| 엔진 | 책임 | 상태 | 비고 |
+|------|------|------|------|
+| **데이터 그리드** (`components/data-grid/`) | 엑셀식 2단계 편집·범위선택·복사/붙여넣기(TSV)·잘라내기·undo(깊이 50)·미저장 이탈 경고 | 완료 | 단일 Grid(source: server/draft — ADR 0030) |
+| **그리드 크롬** | 검색폼(메타 주도)·정렬·페이저·sticky 헤더·틀고정·헤더 리사이즈/드래그 재정렬·CSV 내보내기·3상태 | 완료 | |
+| **화면 엔진** (`components/grid/`) | grid 템플릿(메타만으로 렌더)·master-detail 합성(행 선택→자식 바인딩·레이아웃 데이터주도)·커스텀 화면(pageMap 파일경로 라우팅) | 완료 | |
+| **앱 셸** (`components/layout/`) | 사이드바(접기)·탑바·⌘K 팔레트·브레드크럼·모바일 드로어. 브랜딩 props 주입 | 완료 | 계정 메뉴는 데모(인증 H deferred) |
+| **빌더** (`components/settings/`) | 메뉴 트리+폼, 컬럼셋업(master/조회/그리드 탭)·버튼셋업(4분면)·상세 탭(자식 4탭 동형) | 완료 | 선택지 전부 DB 공통코드 열거 |
+| **필드타입 레지스트리** (`lib/grid/field-types/`) | 표시·편집·검색·붙여넣기·검증 일원화. 내장 ~18종(편집 9·검색 전용 3·표시 전용 5·key) | 완료 | 확장 = 구현체 추가(**공개 API 계약**) |
+| **단일 출처** | 디자인 토큰(`styles/tokens.css`)·메시지(`lib/messages.ts` 500여 줄)·HTTP 계약 타입(`lib/api.ts`) | 완료 | |
+| 폼/입력 엔진 | formEditor·formValidator·refUrl 소비 | 계획 | 메타 필드만 예약(死 메타 — STATUS I-43) |
+| 버튼 커스텀 로직 | menu_detail_buttons.logic 핸들러 확장 지점 | 계획 | 키 정의·빌더 칸만(STATUS I-42) |
+| 인증/계정/권한 (baseline H) | authority·creator/updater 강제 | 계획 | 예약 스키마만(§7.0 H — 멀티유저·외부배포 시) |
+
+## 2. 스키마 상태 (ORM 엔티티 14종 — 멱등 시드가 소유, 마이그레이션 보류 = ADR 0034)
+
+| 테이블 | 역할 |
+|--------|------|
+| menus / menu_columns / menu_buttons | 메뉴(트리)·마스터 그리드 컬럼·버튼 메타 |
+| menu_details / menu_detail_columns / menu_detail_buttons | master-detail 상세 섹션·자식 컬럼·자식 버튼(마스터 동형) |
+| common_codes / common_code_details | 공통코드 그룹(마스터)·코드값(디테일) |
+| terminologies | 용어 레지스트리(라벨) — dynamic-entity 로 adopt 됨 |
+| domains | 테넌트(골격 — Static TenantContext, ADR 0033) |
+| entity_defs / entity_columns / entity_children | 동적 엔티티 정의·컬럼·자식(entity_children 은 예약) |
+| api_credential | 외부 API 키(값 접근 금지 — CLAUDE.md §3.3) |
+
+## 3. ADR 인덱스 (docs/decisions/ — 번호순)
+
+> 0007·0012 는 추출 전 모노레포 시절 번호를 승계(본문 속 0001~0016 링크는 구 repo 문서라 여기 없음).
+
+| ADR | 제목 | 요지 |
+|-----|------|------|
+| 0007 | 크레덴셜 스토어 | API 키를 DB(api_credential)로 — CredentialStore 포트 |
+| 0012 | 공유 인프라 레이어 | `src/shared` 신설 + 1호 BaseOrmEntity |
+| 0017 | 프론트엔드 도입 | 디자인 토큰·폴더 구조·dev↔API 연동 |
+| 0018 | 어드민 파운데이션 채택 | Next+shadcn 스타터를 우리 코드로 흡수 |
+| 0019 | 서버사이드 그리드 쿼리 | 검색·정렬·페이징을 백엔드로 |
+| 0020 | platform 메뉴 레지스트리 | Postgres+Redis 메뉴 메타 + 관리 화면 |
+| 0021 | 메타 주도 어드민 플랫폼 | menus/menu_columns 메타 + 단일 제네릭 화면 엔진. ①제네릭 백엔드 기각은 0037이 supersede |
+| 0022 | 메타 주도 플랫폼 고도화 | 커스텀 화면 규약·컬럼별 검색·query 필터·빌더. 개정 3회(버튼 4분면 메타화·선택지 공통코드화·lucide 피커) |
+| 0023 | 용어 레지스트리 | 라벨 전면 terminology 키. 개정: menu_columns 는 term 명시 키(0035) |
+| 0024 | 커스텀 화면 파일경로 라우팅 | screens 상대경로 + codegen pageMap |
+| 0025 | 빌더 편집 그리드 전환 | 폼→인라인 그리드+5탭+rank-0. 항상-input 셀은 0027이 대체 |
+| 0026 | 그리드 범위선택+클립보드 | 엑셀형 셀 범위·복사/붙여넣기. ③은 0027이 대체 |
+| 0027 | 그리드 셀 편집 모델 | 표시 셀 + 엑셀식 진입 편집(항상-input 폐기) |
+| 0028 | 필드 타입 레지스트리 | 표시·편집·검색 일원화 — 분기 대신 구현체 추가 |
+| 0029 | 그리드 baseline(v1) | 위젯 shadcn 전환 + 단축키·정합 3슬라이스 |
+| 0030 | 그리드 단일화 | 조회 전용 그리드 폐지 — 단일 Grid(source×writeContract) |
+| 0031 | 메타 그리드 편집 모델 | 편집 기본화 + 저장 버튼 게이트 + 컨텍스트별 편집기 타입 |
+| 0032 | 공통코드 레지스트리 | 마스터+디테일 DB 관리 + code-combo 양방향 + 옵션 bake-in (Phase A 완료) |
+| 0033 | 멀티테넌트 골격 | domain_id(bigint) 전면 + TenantContext 포트 + 감사 컬럼 — 골격만 구현(Static) |
+| 0034 | 스키마 참조 정합 + 마이그레이션 | 마이그레이션 체계 전환 채택 후 **보류**(§3.19 — 멱등 시드+synchronize 유지) |
+| 0035 | near solution 참조 정합 | menu_columns·menus 재정합 + domain_id bigint + term 명시 키 (구현 완료) |
+| 0036 | master-detail 엔진 | menu_details 3테이블 + 좌우/상하 데이터주도 + DB-insert 화면 (B1~C1 완료) |
+| 0037 | 엔티티 self-hosting 엔진 | 화면 정의→테이블+REST+화면 자동(코드 0). 개정 3: 타입 변경=값 보존 ALTER 재작성 |
+
+## 4. 스펙 인덱스 (docs/specs/)
+
+| 스펙 | 내용 |
+|------|------|
+| 2026-06-03 admin-capabilities-backlog | 어드민 역량 마스터 백로그(스타터 전 기능+요구 통합) |
+| 2026-06-03 admin-foundation | 파운데이션 흡수 + 사이트 필수 요건(baseline A~I) |
+| 2026-06-03 custom-screen-file-path-routing | 커스텀 화면 파일경로 라우팅(pageMap) |
+| 2026-06-03 metadata-driven-admin-platform | 메타 주도 플랫폼(menus/menu_columns+화면 엔진) |
+| 2026-06-03 metadata-driven-platform-enhancement | 고도화(커스텀 화면·컬럼별 검색·필터 계약·빌더) |
+| 2026-06-03 platform-menu-registry | 메뉴 메타 레지스트리(Postgres+Redis) |
+| 2026-06-03 server-side-grid | 서버사이드 쿼리 그리드 + 폴리시 보강 |
+| 2026-06-03 shared-infra-layer | 공유 인프라 레이어 — BaseOrmEntity |
+| 2026-06-03 terminology-registry | 용어 레지스트리 전면 전환 |
+| 2026-06-04 builder-edit-grid-redesign | 빌더 5탭 인라인 편집 그리드 전환 |
+| 2026-06-04 grid-baseline-and-shadcn-widgets | 그리드 표준능력 baseline(v1)+shadcn 위젯 |
+| 2026-06-04 grid-cell-edit-model | 표시 셀 + 엑셀식 진입 편집 |
+| 2026-06-04 grid-field-type-registry | 필드 타입 레지스트리(전 위젯 실구현) |
+| 2026-06-04 grid-range-selection-clipboard | 셀 범위 선택 + 클립보드 |
+| 2026-06-05 meta-grid-and-common-code | 메타 그리드 편집 모델 + 공통코드 통합 스펙 |
+| 2026-06-06 button-meta-quadrants-and-detail-chrome | 버튼 전면 메타화 + 4분면 + detail 동형 크롬 |
+| 2026-06-06 common-code-and-master-detail | 공통코드 풀범위 + master-detail 엔진 |
+| 2026-06-06 entity-self-hosting-engine | 엔티티 self-hosting 엔진(코드 0) |
+| 2026-06-06 hardcode-sweep-and-cache-clear | 하드코딩 일소(공통코드화) + 캐시 초기화 |
+| 2026-06-06 near-solution-reference-adoption | near solution 참조 정합(S2-ⓒ) |
