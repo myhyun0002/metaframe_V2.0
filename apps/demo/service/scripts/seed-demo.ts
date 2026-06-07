@@ -1,0 +1,95 @@
+import 'dotenv/config';
+import { NestFactory } from '@nestjs/core';
+import { DataSource } from 'typeorm';
+import {
+  CodeGroupSpec,
+  MenuSpec,
+  cleanupRetiredScreens,
+  seedCommonCodes,
+  seedDynamicEntities,
+  seedScreen,
+  seedSettingsScreens,
+} from '@metaframe/backend';
+import { AppModule } from '../src/app.module';
+import { demoDatabaseName, withDatabase } from '../src/demo-db';
+
+/**
+ * 데모 메타 시드 — 시드 헬퍼 5종을 중립 메타로 조립 호출한다(전부 멱등 — 반복 실행 안전).
+ *
+ * 채우는 것: 중립 공통코드(sample_status)·데모 홈 커스텀 화면(/dashboard)·설정 화면(빌더·공통코드·
+ * 엔티티 관리)·동적 엔티티 관리 화면(용어 편입). 데이터 그리드 화면(샘플 항목 류)은 일부러 시드하지
+ * 않는다 — 엔티티 정의→DDL→REST→화면의 전체 루프가 스모크의 검증 대상이라, 브라우저의 엔티티 관리
+ * 화면에서 직접 만들어야 엔진이 검증된다.
+ *
+ * 사용: npm run demo:seed (데모 DB 가 없으면 만들고 시작한다 — 추가 수작업 0)
+ */
+
+// 중립 상태 코드그룹 — 스모크에서 code-combo 컬럼(bake-in 검증)이 바인딩할 선택지.
+const DEMO_CODE_GROUPS: CodeGroupSpec[] = [
+  {
+    name: 'sample_status',
+    description: '샘플 상태',
+    bundle: 'demo',
+    details: [
+      { name: 'active', description: '활성', rank: 10 },
+      { name: 'paused', description: '중지', rank: 20 },
+      { name: 'hold', description: '보류', rank: 30 },
+    ],
+  },
+];
+
+// 데모 홈 — 내장 템플릿이 아닌 커스텀 화면(web/screens/home.tsx)을 pageMap 으로 렌더한다.
+// template 값이 화면 파일 상대경로라는 커스텀 화면 규약 자체가 스모크 검증 대상이다.
+const HOME_MENU: MenuSpec = {
+  name: 'dashboard',
+  label: '홈',
+  path: '/dashboard',
+  menuType: 'SCREEN',
+  icon: 'home',
+  template: 'home',
+  rank: 0,
+  visible: true,
+};
+
+// 폐기 화면 경로 — 데모에서 화면을 내리게 되면 여기 등록한다(지금은 없음 — 빈 호출도 계약 표면 실행).
+const RETIRED_MENU_PATHS: string[] = [];
+
+/** 데모 DB 가 없으면 만든다(있으면 무시) — postgres 기본 DB 에 붙어 CREATE DATABASE 만 한다. */
+async function ensureDemoDatabase(): Promise<void> {
+  const admin = new DataSource(withDatabase('postgres', { synchronize: false }));
+  await admin.initialize();
+  try {
+    await admin.query(`CREATE DATABASE "${demoDatabaseName()}"`);
+    console.log(`데모 DB 생성 (${demoDatabaseName()})`);
+  } catch (err) {
+    // 42P04 = duplicate_database — 이미 있으면 그대로 쓴다.
+    if ((err as { code?: string }).code !== '42P04') throw err;
+  } finally {
+    await admin.destroy();
+  }
+}
+
+async function main(): Promise<void> {
+  await ensureDemoDatabase();
+  // 앱 컨텍스트 부팅이 synchronize 로 스키마를 만들고, 시드 헬퍼가 유스케이스를 주입받아 메타를 채운다.
+  const app = await NestFactory.createApplicationContext(AppModule, {
+    logger: ['error', 'warn', 'log'],
+  });
+  try {
+    console.log('=== 데모 메타 시드 (중립 공통코드 + 홈 + 설정 화면 + 동적 엔티티) ===');
+    // 코드그룹 먼저 — 화면 컬럼이 공통코드 그룹을 바인딩하므로 옵션이 비는 틈을 안 만든다.
+    await seedCommonCodes(app, DEMO_CODE_GROUPS);
+    await seedScreen(app, HOME_MENU, [], []);
+    await seedSettingsScreens(app);
+    await seedDynamicEntities(app);
+    await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
+    console.log('완료 — demo:service + demo:web 를 띄우고 http://localhost:4001 로 확인하세요.');
+  } finally {
+    await app.close();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

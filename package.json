@@ -5,12 +5,17 @@
   "license": "UNLICENSED",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/demo/*"
   ],
   "scripts": {
     "build": "npm run build -w @metaframe/backend",
     "test": "npm run test -w @metaframe/backend",
     "test:it": "npm run test:it -w @metaframe/backend",
-    "depcruise": "npm run depcruise -w @metaframe/backend"
+    "depcruise": "npm run depcruise -w @metaframe/backend && depcruise apps/demo --config apps/demo/.dependency-cruiser.cjs",
+    "demo:service": "npm run start:dev -w metaframe-demo-service",
+    "demo:web": "npm run dev -w metaframe-demo-web",
+    "demo:seed": "npm run seed -w metaframe-demo-service",
+    "demo:check": "npm run typecheck -w metaframe-demo-service && npm run typecheck -w metaframe-demo-web"
   }
 }

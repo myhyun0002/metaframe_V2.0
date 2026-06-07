@@ -1,0 +1,33 @@
+{
+  "name": "metaframe-demo-service",
+  "version": "0.1.0",
+  "description": "metaframe 화면 검증 하니스 — 데모 백엔드 호스트(NestJS, 기본 :4000). 컴포지션 루트만 있고 비즈니스 코드 0",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "seed": "ts-node scripts/seed-demo.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@metaframe/backend": "file:../../../packages/backend",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/config": "^4.0.4",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/typeorm": "^11.0.1",
+    "dotenv": "^16.4.5",
+    "ioredis": "^5.11.0",
+    "pg": "^8.21.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "typeorm": "^0.3.30"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@types/node": "^22.10.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  }
+}

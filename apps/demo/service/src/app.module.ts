@@ -1,0 +1,28 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { CredentialModule, DynamicEntityModule, PlatformModule } from '@metaframe/backend';
+import { buildDemoDataSourceOptions } from './demo-db';
+
+/**
+ * 데모 백엔드의 컴포지션 루트 — metaframe 공개 모듈 3종을 전부 켜는 최소 호스트.
+ *
+ * 역할: 설정(.env)·DB 연결과 프레임워크 모듈(platform·dynamic-entity·credential)을 한곳에서 묶는다.
+ * 자체 도메인 모듈이 0 이라는 점이 이 앱의 정체성이다 — 여기서 도는 모든 기능은 프레임워크 공개
+ * 표면만으로 동작한다는 증명이 된다(소비 앱 배선의 살아있는 레퍼런스).
+ * 운영: 부팅 1회 조립. 프레임워크 ORM 엔티티는 각 모듈의 forFeature 가 등록하고 autoLoadEntities 로
+ * 연결에 합류한다. Redis 미가동이면 platform 캐시 어댑터가 부팅을 명확히 실패시킨다.
+ */
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    // ConfigModule 이 .env 를 process.env 로 올린 뒤 옵션을 만들도록 비동기로 구성한다.
+    TypeOrmModule.forRootAsync({
+      useFactory: () => ({ ...buildDemoDataSourceOptions(), autoLoadEntities: true }),
+    }),
+    PlatformModule,
+    DynamicEntityModule,
+    CredentialModule,
+  ],
+})
+export class AppModule {}

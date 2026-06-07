@@ -1,0 +1,33 @@
+{
+  "name": "metaframe-demo-web",
+  "version": "0.1.0",
+  "description": "metaframe 화면 검증 하니스 — 데모 프론트 호스트(Next.js App Router, 기본 :4001). 캐치올 화면 엔진 + 셸 배선만",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "gen:screens": "node scripts/gen-screen-map.mjs",
+    "predev": "npm run gen:screens",
+    "dev": "next dev -p ${PORT:-4001}",
+    "prebuild": "npm run gen:screens",
+    "build": "next build",
+    "start": "next start -p ${PORT:-4001}",
+    "pretypecheck": "npm run gen:screens",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@metaframe/web": "file:../../../packages/web",
+    "next": "^15.1.0",
+    "nuqs": "^2.8.9",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tw-animate-css": "^1.4.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2"
+  }
+}
