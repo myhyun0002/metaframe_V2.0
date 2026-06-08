@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-08 · 死 메타 소생 1차 구현 — I-40 ignore_on_save · I-41 search_init_val (/next)
+
+- **무엇을**: 스펙(2026-06-07-dead-meta)·ADR 0040 그대로 구현. **I-40**: types.ts 에 `omitIgnoredOnSave(columns, values, idField?)` 순수 함수 + 통합 GridColumn `ignoreOnSave?` 추가, columns.tsx 읽기 GridColumn `ignoreOnSave`·toGridColumns 매핑·`toWireValues` 3번째 인자 `idField?`(직렬화 후 제외 호출), server-grid-controls·master-detail 호출이 idField 전달(마스터=menu.idField·자식=DETAIL_ID_FIELD). defs.tsx readonly 주석 사실형 정돈. **I-41**: 새 순수 모듈 search-init.ts(initialFilterValues·mergeInitValues·resetPatch·clearedPatchValue) — URL 권위>initValue, 적용 4지점(grid-screen collectFilters→mergeInitValues / server-grid-controls nuqs 키별 withDefault=keys[0] initValue·나머지 '' / search-filters 빈 드래프트→clearedPatchValue·리셋→resetPatch / master-detail initialQuery→initialFilterValues, 재시드 effect 는 직렬화 키로 identity 보존). 메타 타입·HTTP·스키마·시드·props·backend 변경 0(계약 비파괴 — no-op→유효 행동 활성화).
+- **검증**: 완료 게이트 전종 green — ① build · ② test 136 · ③ test:it 55 · ④ depcruise 0위반(backend+demo) · ⑤ dist 실재 · demo:check(web TS) green. web 단위 신규 2종 실측: `node --experimental-strip-types --test lib/grid/{types,search-init}.test.mjs` → types 9 pass(omitIgnoredOnSave 4 케이스 포함)·search-init 6 pass, client-query 회귀 0. **nuqs 2.8.9 실측**: `clearOnDefault` 기본 true(value==default→키 제거)·빈 문자열 value 는 default 와 다르면 `?key=`로 보존 — 설계 가정대로라 파서 커스텀 불필요. **화면(브라우저)은 미확인** — 데모 스모크(스펙 §7 시나리오4 I-40·I-41)는 사용자 몫.
+- **다음 할 일**: 사용자 데모 스모크로 I-40·I-41 "死→정상" 재확인 + L2 채널에 ADR 0040 통보 메모 전달. 이후 死 메타 2차(I-42 액션 프레임워크·I-43 예약 메타) 또는 STATUS §3 다른 후보.
+
 ## 2026-06-07 · 死 메타 정리 1차 설계 — I-40·I-41 구현해서 살림 (/design — 코드 0)
 
 - **무엇을**: I-40(ignore_on_save)·I-41(search_init_val) 소생 설계 — 스펙(2026-06-07-dead-meta-ignore-on-save-search-init) + ADR 0040. 저장 경로 전수 실측: 마스터·자식 영속이 toWireValues(columns.tsx:191) 한 지점으로 수렴 → **I-40=클라 제외 채택**(서버 기각 — bulk 엔드포인트 분산 + 서버는 화면(menu) 컨텍스트를 몰라 화면별 메타 해석 불가), idField 면제. **I-41=URL 권위>initValue**(키 존재면 빈 값 포함 URL 승, 부재만 initValue), 명시 빈 `?key=`로 비우기 보장, 리셋=화면 기본 복귀(정렬 리셋과 동형 — 사용자 합의), 합성 규칙은 search-init 순수 모듈 한 곳·적용 4지점(RSC 조회·nuqs 기본값·검색폼 patch·자식 초기 쿼리). 계약 비파괴(타입/형상 변화 0 — no-op→유효 행동 활성화만, L2 통보 메모는 ADR 수록). STATUS I-40·I-41 "설계 완료(0040)"·OVERVIEW 인덱스 등록.

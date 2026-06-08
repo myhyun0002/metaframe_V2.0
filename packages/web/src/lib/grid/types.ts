@@ -36,6 +36,8 @@ export interface GridColumn {
   colType?: string; // 값 종류(string/number/...) — editor 없을 때 표시 타입 폴백
   defVal?: string | null; // 신규 행의 이 칸 기본값(메타 def_val — boolean 은 'true'/'false' 문자열)
 
+  ignoreOnSave?: boolean; // true=표시·편집은 하되 저장 payload(created/updated 행값)에서 이 컬럼 키를 뺀다(행 식별 필드는 면제)
+
   // --- 편집(편집 그리드 전용·옵셔널) ---
   editor?: string | null; // 필드 타입 레지스트리 키 — 셀 렌더·편집 위젯·붙여넣기·잠금을 그 def 가 정한다
   options?: Option[]; // select 류 선택지
@@ -105,4 +107,24 @@ export function deserializeByColType(value: CellValue, colType?: string | null):
   if (colType !== 'number') return value;
   const raw = String(value ?? '').trim();
   return raw === '' ? null : Number(raw);
+}
+
+/**
+ * 저장 payload 에서 ignoreOnSave 컬럼 키를 빼고 돌려준다(순수). "표시·편집은 하되 저장 안 함"(읽기 전용
+ * 표시·계산/조인 컬럼)을 와이어 직렬화 단계에서 실현한다 — 화면 동작 메타이지 서버 검증이 아니다.
+ * 행 식별 필드(idField)는 ignoreOnSave 라도 면제한다(updated 분류·서버 식별에 필수 — 오설정 무해화).
+ * 컬럼 목록에 없는 키는 그대로 보존한다. 제외 대상이 없으면 입력 값을 그대로(불필요한 복제 없이) 돌려준다.
+ */
+export function omitIgnoredOnSave(
+  columns: Array<{ key: string; ignoreOnSave?: boolean }>,
+  values: Record<string, unknown>,
+  idField?: string,
+): Record<string, unknown> {
+  const omit = new Set(columns.filter((c) => c.ignoreOnSave && c.key !== idField).map((c) => c.key));
+  if (omit.size === 0) return values;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (!omit.has(key)) out[key] = value;
+  }
+  return out;
 }

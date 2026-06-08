@@ -10,6 +10,7 @@ import { commitGridRows, fetchDetailRows, updateDetailColumn } from '@metaframe/
 import { toWireValues, type DefaultGridSort, type GridColumn, type SearchFilter } from '@metaframe/web/lib/grid/columns';
 import { toGridButtons } from '@metaframe/web/lib/grid/buttons';
 import { applyClientGridQuery, filterSortRows } from '@metaframe/web/lib/grid/client-query';
+import { initialFilterValues } from '@metaframe/web/lib/grid/search-init';
 import type { RowValues, WriteContract } from '@metaframe/web/lib/grid/types';
 import type { CellValue } from '@metaframe/web/lib/grid/field-types';
 import type { GridRow, MenuDetail, MenuDetailButton } from '@metaframe/web/lib/api';
@@ -87,9 +88,15 @@ export function MasterDetail({
 }
 
 /** 자식 쿼리 초기 상태 — 마스터 행이 바뀌면 이 상태로 되돌린다(새 자식 = 새 검색).
- *  기본 정렬은 자식 메타(sortRank)에서 — 마스터의 nuqs 기본값과 동형이고, 정렬 해제도 여기로 돌아온다. */
-function initialQuery(size: number, sort: string, dir: 'asc' | 'desc'): ChromeQuery {
-  return { sort, dir, page: 1, size, filters: {} };
+ *  기본 정렬은 자식 메타(sortRank)에서 — 마스터의 nuqs 기본값과 동형이고, 정렬 해제도 여기로 돌아온다.
+ *  초기 필터는 자식 검색 메타의 초기값(searchInitVal)에서 시드한다 — 마스터의 nuqs 기본값과 같은 한 쌍. */
+function initialQuery(
+  size: number,
+  sort: string,
+  dir: 'asc' | 'desc',
+  initialFilters: Record<string, string>,
+): ChromeQuery {
+  return { sort, dir, page: 1, size, filters: { ...initialFilters } };
 }
 
 /**
@@ -125,8 +132,12 @@ function DetailGridSection({
   // 기본 정렬은 원시값으로 풀어 둔다 — RSC 재렌더로 pane 객체 identity 가 바뀌어도 effect 가 안 다시 돈다.
   const defaultSortKey = pane.defaultSort?.sort ?? '';
   const defaultSortDir = pane.defaultSort?.dir ?? 'asc';
+  // 자식 검색 초기값에서 시드한 초기 필터. RSC 재렌더로 searchFilters identity 가 바뀌어도 내용이 같으면
+  // 키(직렬화)가 같아 재시드 effect 가 안 다시 돈다(사용자의 자식 검색을 보존) — 기본 정렬 원시값과 같은 패턴.
+  const initialFilters = React.useMemo(() => initialFilterValues(searchFilters), [searchFilters]);
+  const initialFiltersKey = JSON.stringify(initialFilters);
   const [query, setQuery] = React.useState<ChromeQuery>(() =>
-    initialQuery(pageSize, defaultSortKey, defaultSortDir),
+    initialQuery(pageSize, defaultSortKey, defaultSortDir, initialFilters),
   );
   const patchQuery = React.useCallback(
     (patch: Record<string, string | number | null>) => {
@@ -151,8 +162,9 @@ function DetailGridSection({
   // 마스터 행이 바뀌면 자식 쿼리를 초기화한다(이전 행의 검색·페이지를 새 행에 끌고 가지 않게).
   // 재조회(reloadSeq)는 쿼리를 유지한다 — 마스터의 새로고침이 URL 검색을 유지하는 것과 동형.
   React.useEffect(() => {
-    setQuery(initialQuery(pageSize, defaultSortKey, defaultSortDir));
-  }, [masterValue, pageSize, defaultSortKey, defaultSortDir]);
+    setQuery(initialQuery(pageSize, defaultSortKey, defaultSortDir, initialFilters));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [masterValue, pageSize, defaultSortKey, defaultSortDir, initialFiltersKey]);
 
   React.useEffect(() => {
     // 마스터 미선택·조회 주소 없음 → 조회하지 않고 안내 상태로 둔다.
@@ -197,7 +209,7 @@ function DetailGridSection({
     return {
       commit: async (payload) => {
         await commitGridRows(bindMasterValue(saveUrl, masterValue as CellValue), payload, (values) =>
-          toWireValues(columns, values),
+          toWireValues(columns, values, DETAIL_ID_FIELD),
         );
         toast.success(messages.builder.grid.toast.saved);
         setReloadSeq((n) => n + 1);

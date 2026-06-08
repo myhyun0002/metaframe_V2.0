@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import { Button } from '@metaframe/web/components/ui/button';
 import { fieldType } from '@metaframe/web/lib/grid/field-types';
 import { rangeIssue } from '@metaframe/web/lib/grid/range-validation';
+import { clearedPatchValue, resetPatch } from '@metaframe/web/lib/grid/search-init';
 import { messages } from '@metaframe/web/lib/messages';
 import type { SearchFilter } from '@metaframe/web/lib/grid/columns';
 
@@ -42,6 +43,12 @@ export function SearchFilters({
 }) {
   // 한 컬럼이 URL 키 1~2개를 가진다(between 류=2키) — 디바운스·조회·리셋은 전체 키를 다룬다.
   const allKeys = filters.flatMap((f) => f.keys);
+  // 비운 칸의 patch 값 결정에 그 키가 속한 필터(초기값 보유 여부)가 필요하다 — 키→필터 룩업.
+  const filterByKey = React.useMemo(() => {
+    const map: Record<string, SearchFilter> = {};
+    for (const f of filters) for (const key of f.keys) map[key] = f;
+    return map;
+  }, [filters]);
 
   // 로컬 드래프트(키별). URL 값이 외부에서 바뀌면(뒤로가기 등) 맞춘다.
   const [drafts, setDrafts] = React.useState<Record<string, string>>(() => ({ ...values }));
@@ -76,12 +83,13 @@ export function SearchFilters({
     for (const key of allKeys) {
       if (blockedKeys.has(key)) continue;
       const draft = drafts[key] ?? '';
-      if (draft !== (values[key] ?? '')) patch[key] = draft || null;
+      // 비운 칸은 clearedPatchValue 로 — 초기값 있는 칸은 명시 빈(''), 없으면 키 제거(null).
+      if (draft !== (values[key] ?? '')) patch[key] = draft || clearedPatchValue(filterByKey[key], key);
     }
     if (Object.keys(patch).length === 0) return;
     const timer = setTimeout(() => onApply(patch), DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [drafts, values, allKeys, blockedKeys, onApply]);
+  }, [drafts, values, allKeys, filterByKey, blockedKeys, onApply]);
 
   // 조회: 디바운스를 기다리지 않고 현재 드래프트 전체를 즉시 적용하고, 정렬을 화면 기본으로 되돌린다.
   // 위반 range 의 키는 제외한다(인라인 안내로 무엇이 왜·어떻게를 보인다).
@@ -89,16 +97,18 @@ export function SearchFilters({
     const patch: Record<string, string | null> = {};
     for (const key of allKeys) {
       if (blockedKeys.has(key)) continue;
-      patch[key] = drafts[key] || null;
+      patch[key] = drafts[key] || clearedPatchValue(filterByKey[key], key);
     }
     onApplyResetSort(patch);
   }
 
-  // 리셋: 모든 검색 입력과 URL 키를 비우고(빈 검색=전체), 정렬도 화면 기본으로 되돌린다.
+  // 리셋: 검색을 화면 기본으로 되돌린다 — 초기값(searchInitVal) 있는 칸은 그 값, 그 외는 빈칸으로.
+  // 정렬도 화면 기본으로 되돌린다. drafts 는 즉시 기본값으로 보이고, URL 갱신 후 values 추종으로 재동기화된다.
   function reset() {
-    setDrafts({});
-    const patch: Record<string, string | null> = {};
-    for (const key of allKeys) patch[key] = null;
+    const patch = resetPatch(filters);
+    const next: Record<string, string> = {};
+    for (const [key, value] of Object.entries(patch)) if (value !== null) next[key] = value;
+    setDrafts(next);
     onApplyResetSort(patch);
   }
 

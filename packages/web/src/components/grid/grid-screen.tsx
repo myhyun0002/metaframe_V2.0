@@ -5,8 +5,8 @@ import {
   toGridColumns,
   toSearchFilters,
   type DefaultGridSort,
-  type SearchFilter,
 } from '@metaframe/web/lib/grid/columns';
+import { mergeInitValues } from '@metaframe/web/lib/grid/search-init';
 import { getGridPage, type GridQuery, type ScreenMeta } from '@metaframe/web/lib/api';
 import { messages } from '@metaframe/web/lib/messages';
 
@@ -34,19 +34,6 @@ function posInt(value: string | string[] | undefined): number | undefined {
   if (s === undefined) return undefined;
   const n = Number(s);
   return Number.isInteger(n) && n > 0 ? n : undefined;
-}
-
-/** 검색 위젯 명세에서 현재 URL 의 컬럼별 필터 키-값을 추려 백엔드로 그대로 전달할 맵을 만든다. */
-function collectFilters(
-  searchParams: TemplateProps['searchParams'],
-  searchFilters: SearchFilter[],
-): Record<string, string> {
-  const filters: Record<string, string> = {};
-  for (const key of searchFilters.flatMap((f) => f.keys)) {
-    const value = str(searchParams[key])?.trim();
-    if (value) filters[key] = value;
-  }
-  return filters;
 }
 
 /** URL 쿼리 → 백엔드 그리드 쿼리. size 는 화면 기본 페이지 크기로, page 는 1 로 떨어뜨린다.
@@ -89,7 +76,8 @@ export async function GridScreen({ meta, searchParams }: TemplateProps) {
   }
 
   const searchFilters = toSearchFilters(columns);
-  const filters = collectFilters(searchParams, searchFilters);
+  // URL 키가 있으면 URL 권위, 없으면 메타 검색 초기값(searchInitVal)을 기본으로 — 폼 표시와 같은 한 쌍.
+  const filters = mergeInitValues(searchParams, searchFilters);
   // 메타 기본 정렬(sortRank) — 서버 조회와 클라 표시(nuqs 기본값)에 같은 값을 꽂는다(단일 출처).
   const defaultSort = defaultGridSort(columns);
   const query = toGridQuery(searchParams, menu.pageSize, filters, defaultSort);

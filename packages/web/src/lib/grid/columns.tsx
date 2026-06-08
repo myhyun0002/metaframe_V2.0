@@ -6,7 +6,7 @@ import {
   type CellValue,
   type Option,
 } from '@metaframe/web/lib/grid/field-types';
-import type { GridColumn as UnifiedGridColumn } from '@metaframe/web/lib/grid/types';
+import { omitIgnoredOnSave, type GridColumn as UnifiedGridColumn } from '@metaframe/web/lib/grid/types';
 import type { MenuColumn } from '@metaframe/web/lib/api';
 
 /**
@@ -30,6 +30,7 @@ export interface GridColumn {
   gridRank: number | null; // 현재 표시 순위 — 재정렬 때 "바뀐 컬럼만" PATCH 판별에 쓴다
   sortRank: number | null; // 기본 정렬 우선순위(작을수록 우선·0/null=기본 정렬 후보 아님)
   defVal: string | null; // 신규 행의 이 칸 기본값(메타 def_val) — null=타입의 빈 값
+  ignoreOnSave: boolean; // true=저장 payload 에서 이 컬럼 키 제외(표시·편집은 유지) — 행 식별 필드는 면제
   options?: Option[]; // select 류 선택지 — 메타 refType/refName 바인딩을 해석한 결과
 }
 
@@ -101,6 +102,7 @@ export function toGridColumns(columns: Array<Omit<MenuColumn, 'menuId'>>): GridC
       gridRank: c.gridRank,
       sortRank: c.sortRank,
       defVal: c.defVal,
+      ignoreOnSave: c.ignoreOnSave,
       options: resolveOptions(c),
     }));
 }
@@ -187,10 +189,12 @@ export function typeKey(col: { editor?: string | null; colType?: string }): stri
 /**
  * 한 행의 셀 값들 → 커밋(저장) 와이어 값. 타입 def 에 commitValue 가 있는 컬럼만 역직렬화하고
  * (예: code-combo 가 number 컬럼의 코드값 '10'→10), 나머지 키는 셀 값 그대로 보낸다.
+ * 마지막에 ignoreOnSave 컬럼 키를 payload 에서 뺀다(idField 는 면제) — 마스터·자식 저장이 공유하는 단일 지점.
  */
 export function toWireValues(
-  columns: Array<{ key: string; editor?: string | null; colType?: string }>,
+  columns: Array<{ key: string; editor?: string | null; colType?: string; ignoreOnSave?: boolean }>,
   values: Record<string, unknown>,
+  idField?: string,
 ): Record<string, unknown> {
   const wire = { ...values };
   for (const col of columns) {
@@ -199,5 +203,5 @@ export function toWireValues(
       wire[col.key] = commit(values[col.key] as CellValue, { colType: col.colType });
     }
   }
-  return wire;
+  return omitIgnoredOnSave(columns, wire, idField);
 }

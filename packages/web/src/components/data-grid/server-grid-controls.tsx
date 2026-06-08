@@ -60,6 +60,13 @@ export function ServerGridControls({
 }: ServerGridControlsProps) {
   const router = useRouter();
   const filterKeys = React.useMemo(() => searchFilters.flatMap((f) => f.keys), [searchFilters]);
+  // 필터 키별 URL 기본값 — 하한 키(keys[0])는 메타 검색 초기값(searchInitVal), 나머지는 빈 값. nuqs 가
+  // 기본값과 같은 값을 URL 에 쓰지 않아 초기 진입 URL 이 깨끗하고, 리셋(초기값 복귀)도 URL 키 제거로 수렴한다.
+  const filterDefaults = React.useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const f of searchFilters) f.keys.forEach((k, i) => (out[k] = i === 0 ? (f.initValue ?? '') : ''));
+    return out;
+  }, [searchFilters]);
   // 메타 버튼 → 정규화(4분면 바 소비 형상). 그릴지 말지는 크롬·레지스트리가 판정한다.
   const gridButtons = React.useMemo(() => toGridButtons(buttons), [buttons]);
 
@@ -72,9 +79,9 @@ export function ServerGridControls({
       dir: parseAsStringEnum(['asc', 'desc']).withDefault(defaultSort?.dir ?? 'asc'),
       page: parseAsInteger.withDefault(1),
       size: parseAsInteger.withDefault(pageSize),
-      ...Object.fromEntries(filterKeys.map((k) => [k, parseAsString.withDefault('')])),
+      ...Object.fromEntries(filterKeys.map((k) => [k, parseAsString.withDefault(filterDefaults[k] ?? '')])),
     }),
-    [filterKeys, pageSize, defaultSort],
+    [filterKeys, filterDefaults, pageSize, defaultSort],
   );
 
   // 서버 라운드트립(shallow:false) 동안 isPending 이 true — 크롬이 busy 오버레이를 띄운다.
@@ -99,13 +106,13 @@ export function ServerGridControls({
     if (!saveUrl) return undefined;
     return {
       commit: async (payload) => {
-        await commitGridRows(saveUrl, payload, (values) => toWireValues(columns, values));
+        await commitGridRows(saveUrl, payload, (values) => toWireValues(columns, values, idField));
         toast.success(messages.builder.grid.toast.saved);
         router.refresh();
         return [...payload.created, ...payload.updated].map((r) => ({ ...r, origin: { ...r.values } }));
       },
     };
-  }, [saveUrl, router, columns]);
+  }, [saveUrl, router, columns, idField]);
 
   return (
     <GridChrome

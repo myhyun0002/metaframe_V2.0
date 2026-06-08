@@ -535,7 +535,7 @@ registerFieldType({
   search: { defaultOp: 'like', urlKeys: urlKeysByOp, render: (p) => <SearchText {...p} /> },
 });
 
-// 항상 잠금 — 편집·복붙·비우기 전부 막히는 표시 전용 셀(저장 payload 제외는 ignoreOnSave 가 따로 결정).
+// 항상 잠금 — 편집·복붙·비우기 전부 막히는 표시 전용 셀. 저장 payload 제외 여부는 별개로 ignoreOnSave 메타가 toWireValues 에서 결정한다.
 registerFieldType({
   key: 'readonly',
   lock: 'always',
