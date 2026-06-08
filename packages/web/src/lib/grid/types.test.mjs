@@ -5,7 +5,7 @@ import { toEnvelope, envelopeValues, deserializeByColType, omitIgnoredOnSave } f
 // 읽기 평면 행을 드래프트 봉투로 감싸는 순수 어댑터 검증 — origin=values 복제·serverId=idField 값.
 // 실행: web/ 에서  node --experimental-strip-types --test lib/grid/types.test.mjs
 test('toEnvelope: 읽기 행을 origin=values 복제·serverId=idField 로 감싼다', () => {
-  const row = { id: 'abc', brandName: '나이키', searchVolume: 12000 };
+  const row = { id: 'abc', name: '항목 A', amount: 12000 };
   const env = toEnvelope(row, 'id');
 
   assert.equal(env.serverId, 'abc'); // idField 값이 serverId 로 박힌다
@@ -49,8 +49,8 @@ test('omitIgnoredOnSave: ignoreOnSave 컬럼 키를 저장 값에서 뺀다', ()
     { key: 'name' },
     { key: 'calculated', ignoreOnSave: true },
   ];
-  const out = omitIgnoredOnSave(columns, { id: '1', name: '나이키', calculated: 999 });
-  assert.deepEqual(out, { id: '1', name: '나이키' }); // calculated 만 빠진다
+  const out = omitIgnoredOnSave(columns, { id: '1', name: '항목 A', calculated: 999 });
+  assert.deepEqual(out, { id: '1', name: '항목 A' }); // calculated 만 빠진다
 });
 
 test('omitIgnoredOnSave: idField 는 ignoreOnSave 여도 면제(행 식별 필수)', () => {
