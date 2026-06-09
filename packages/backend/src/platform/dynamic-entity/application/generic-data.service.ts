@@ -18,7 +18,7 @@ import {
   ENTITY_DEF_REPOSITORY,
   EntityDefRepository,
 } from '../domain/port/out/entity-def-repository';
-import { GenericBulkBody, GenericDataUseCase } from './port/in/generic-data.use-case';
+import { GenericBulkBody, GenericDataUseCase, OptionItem } from './port/in/generic-data.use-case';
 import {
   REGISTER_ENTITY_USE_CASE,
   RegisterEntityUseCase,
@@ -116,6 +116,23 @@ export class GenericDataService implements GenericDataUseCase {
       `제네릭 bulk 반영 (entity=${def.name}, +${changes.created.length} ~${changes.updated.length} -${changes.deleted.length})`,
     );
     return true;
+  }
+
+  async distinctOptions(entityName: string, column: string): Promise<OptionItem[] | null> {
+    const found = await this.resolve(entityName);
+    if (!found) return null;
+    const { def, columns } = found;
+    // 검색 옵션 대상은 엔티티에 선언된 비즈니스 컬럼이어야 한다 — 아니면 무엇을 고칠지 안내하고 거절(§7.6).
+    if (!columns.some((c) => c.name === column)) {
+      throw new BadRequestException(
+        `'${entityName}' 에 '${column}' 컬럼이 없어요. 검색 옵션은 엔티티에 정의된 컬럼만 가능합니다.`,
+      );
+    }
+    const values = await this.guarded(def, () => this.store.distinctValues(def.name, column));
+    // null·빈 문자열은 옵션에서 제외하고, 값=표시명으로 매핑한다(distinct 옵션).
+    return values
+      .filter((v) => v !== null && v !== undefined && v !== '')
+      .map((v) => ({ value: String(v), label: String(v) }));
   }
 
   /** 이름으로 정의+컬럼을 찾고 미등록이면 등록까지 보장한다 — 미정의(=404)면 null. */

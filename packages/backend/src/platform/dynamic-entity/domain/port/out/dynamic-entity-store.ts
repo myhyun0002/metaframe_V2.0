@@ -84,6 +84,11 @@ export interface DynamicEntityStore {
   ): Promise<GridPage<Record<string, unknown>>>;
   /** id_field 값으로 1건 — 없으면 null. */
   findById(entityName: string, id: string | number): Promise<Record<string, unknown> | null>;
+  /**
+   * 한 컬럼의 현재 distinct 값(오름차순) — 검색 옵션 소스용. group-by 집계로 중복을 제거한다.
+   * 테넌트 스코프는 자체 주입한다(현재 테넌트의 값만). 컬럼 유효성은 호출자(use case)가 미리 검증한다.
+   */
+  distinctValues(entityName: string, column: string): Promise<unknown[]>;
   /** created/updated/deleted 를 단일 트랜잭션으로 반영한다 — 표준 컬럼은 서버 권위로 채운다. */
   applyBulk(entityName: string, changes: DynamicBulkChanges): Promise<void>;
 }

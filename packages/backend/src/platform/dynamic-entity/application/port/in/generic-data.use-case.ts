@@ -9,6 +9,12 @@ export interface GenericBulkBody {
   deleted?: (string | number)[];
 }
 
+/** 검색 옵션 한 항목 — 선택지 {값, 표시명}. 컬럼 distinct 옵션은 값=표시명. */
+export interface OptionItem {
+  value: string;
+  label: string;
+}
+
 /**
  * 제네릭 데이터 입력 포트 — /data/:entity 의 읽기/쓰기 계약(등록된 메타가 곧 화이트리스트).
  *
@@ -35,4 +41,9 @@ export interface GenericDataUseCase {
   remove(entityName: string, id: string): Promise<boolean>;
   /** created/updated/deleted 일괄 반영(단일 트랜잭션) — 엔티티 미등록이면 false. */
   saveBulk(entityName: string, body: GenericBulkBody): Promise<boolean>;
+  /**
+   * 한 컬럼의 현재 distinct 값을 검색 옵션으로 — 검색 select 의 원격 옵션 소스. 미등록 엔티티면 null(404).
+   * 컬럼이 엔티티에 없으면 무엇을 고칠지 안내하며 거절한다(§7.6). null/빈값은 제외한다.
+   */
+  distinctOptions(entityName: string, column: string): Promise<OptionItem[] | null>;
 }

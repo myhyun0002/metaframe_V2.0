@@ -15,6 +15,7 @@ import {
   GENERIC_DATA_USE_CASE,
   GenericBulkBody,
   GenericDataUseCase,
+  OptionItem,
 } from '../../../application/port/in/generic-data.use-case';
 
 /** 미등록 엔티티 404 안내(§7.6) — 어디서 등록하면 되는지까지 말한다. */
@@ -58,6 +59,17 @@ export class DataController {
     const saved = await this.data.saveBulk(entity, body ?? {});
     if (!saved) throw unknownEntity(entity);
     return { ok: true };
+  }
+
+  // 검색 옵션 — 한 컬럼의 현재 distinct 값을 선택지로(검색 select 의 원격 옵션 소스). 3세그먼트라 :entity/:id 와 충돌 없음.
+  @Get(':entity/options/:column')
+  async options(
+    @Param('entity') entity: string,
+    @Param('column') column: string,
+  ): Promise<OptionItem[]> {
+    const options = await this.data.distinctOptions(entity, column);
+    if (!options) throw unknownEntity(entity);
+    return options;
   }
 
   @Get(':entity/:id')

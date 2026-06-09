@@ -45,7 +45,7 @@ import { EntityColumnDefOrmEntity } from '../persistence/entity-column-def.orm-e
 import { EntityDefOrmEntity } from '../persistence/entity-def.orm-entity';
 
 /** 테스트용 동적 테이블들 — 매 실행 전 깨끗이 지운다(동적 테이블은 synchronize 가 안 만지므로 수동). */
-const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders', 'it_tags', 'it_baskets', 'it_djl', 'it_djr'];
+const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders', 'it_tags', 'it_baskets', 'it_djl', 'it_djr', 'it_opts'];
 
 /**
  * 동적 엔티티 엔진 통합 테스트 — 실제 Postgres('_test' DB)+Redis 위에서 엔진의 사활 경로 전부.
@@ -950,5 +950,41 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
       where: { alias: 'r', field: 'r_label', op: 'ilike', value: '%2%' },
     });
     expect(filtered.items.map((row) => row.name)).toEqual(['L2']);
+  });
+
+  it('검색 동적 옵션 — 컬럼 distinct 옵션 반환(중복 제거·정렬·null 제외)·없는 컬럼 안내·미등록 404(死 메타 아님)', async () => {
+    const optsId = await seedEntity({
+      name: 'it_opts',
+      tableName: 'it_opts',
+      columns: [
+        { name: 'name', colType: 'string' },
+        { name: 'category', colType: 'string' },
+      ],
+    });
+    expect((await applyDdl.apply(optsId, false))?.applied).toBe(true);
+
+    // 중복(A 두 번)·null(r4)·미지정(r5) 을 섞어 distinct·null 제외를 확인한다.
+    await data.saveBulk('it_opts', {
+      created: [
+        { name: 'r1', category: 'A' },
+        { name: 'r2', category: 'B' },
+        { name: 'r3', category: 'A' },
+        { name: 'r4', category: null },
+        { name: 'r5' },
+      ],
+    });
+
+    // distinct 옵션 — A·B 만(중복 제거·오름차순), null 제외. 값=표시명.
+    const options = await data.distinctOptions('it_opts', 'category');
+    expect(options).toEqual([
+      { value: 'A', label: 'A' },
+      { value: 'B', label: 'B' },
+    ]);
+
+    // 엔티티에 없는 컬럼은 무엇을 고칠지 안내하며 거절한다(§7.6).
+    await expect(data.distinctOptions('it_opts', 'nope')).rejects.toThrow(/컬럼이 없어요/);
+
+    // 미등록 엔티티는 null(=컨트롤러 404).
+    expect(await data.distinctOptions('it_nope', 'category')).toBeNull();
   });
 });

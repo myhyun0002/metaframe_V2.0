@@ -11,7 +11,7 @@ import {
 import { buildDataSourceOptions } from '../../../../../shared/persistence/data-source-options';
 import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
 import { GridPage } from '../../../../../shared/query/grid-query';
-import { queryJoinPage, queryPage } from '../../../../../shared/query/query-runner';
+import { queryAggregate, queryJoinPage, queryPage } from '../../../../../shared/query/query-runner';
 import { JoinQuerySpec, JoinSpec, QuerySpec, RefSpec } from '../../../../../shared/query/query-spec';
 import { TenantContext } from '../../../../domain/port/out/tenant-context';
 import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
@@ -250,6 +250,18 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
     return this.dataSource
       .getRepository<Record<string, unknown>>(entityName)
       .findOne({ where: { [entry.def.idField]: id, ...this.tenantScope(entry) } });
+  }
+
+  async distinctValues(entityName: string, column: string): Promise<unknown[]> {
+    const entry = this.require(entityName);
+    const repo = this.dataSource.getRepository<Record<string, unknown>>(entityName);
+    // groupBy=[column]·집계 0 이 곧 distinct(중복 제거) — 정렬 오름차순, 테넌트 스코프 자체 주입.
+    const rows = await queryAggregate(
+      repo,
+      { groupBy: [column], aggregates: [], orderBy: [{ ref: column, dir: 'asc' }] },
+      this.tenantScope(entry),
+    );
+    return rows.map((row) => row[column]);
   }
 
   async applyBulk(entityName: string, changes: DynamicBulkChanges): Promise<void> {

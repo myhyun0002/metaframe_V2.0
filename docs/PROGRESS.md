@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-09 · 검색 동적 옵션 소스(optionSource) 백엔드 구현 (/next)
+
+- **무엇을**: 스펙(2026-06-09-search-option-source)·ADR 0047 그대로 백엔드 구현(재설계 없음). 공통코드 옵션은 기존 `/common-codes/codes` 재사용(추가 0). **엔티티 컬럼 distinct 옵션** 신설: `DynamicEntityStore.distinctValues(entity,column)`=`queryAggregate(repo,{groupBy:[column],aggregates:[],orderBy:[{ref:column,dir:'asc'}]},tenantScope)` 행에서 값 추출(groupBy 가 곧 distinct·새 엔진 0·테넌트 스코프 자체 주입). `GenericDataUseCase.distinctOptions(entity,column)`+`OptionItem{value,label}` — 엔티티 resolve(미등록=null=404)·컬럼이 비즈니스 컬럼인지 검증(아니면 §7.6 안내 400)·`guarded` 로 store 호출·null/빈값 제외·`{value:String(v),label:String(v)}` 매핑. `GET /data/:entity/options/:column` 엔드포인트(3세그먼트라 `:entity/:id` 와 충돌 0). **web 소비(보류)**: OptionSource 등록·검색 select fetch·렌더는 화면 검증 필요 — 미구현(데모 확인 필요).
+- **검증**: 완료 게이트 전종 green — ① build · ② test 187(불변 — distinct 는 it 로 커버) · ③ test:it 126(**★0041~0046 파리티 + 단일/다중/동적 join 불변** + distinct 옵션 1: 중복 제거·오름차순·null/미지정 제외·없는 컬럼 §7.6 거절·미등록 엔티티 null) · ④ depcruise 0위반(backend 141+demo 58·shared→platform 역의존 0) · ⑤ dist 실재 · demo:check(web TS) green. **死 메타 0**: distinct 옵션 API 가 실제 옵션 반환을 it 로 증명(설정만 한 깡통 아님). **화면(web) 미변경** — OptionSource 등록·렌더는 보류(데모 확인 필요).
+- **다음 할 일**: web 소비 슬라이스(별도·데모 확인 필요) — OptionSource 어댑터 등록(공통코드 CodeMap→Option[]·distinct endpoint→Option[])·검색 select fetch·엔티티 distinct 용 새 refType. 또는 STATUS §3 다른 후보.
+
 ## 2026-06-09 · 검색 동적 옵션 소스(optionSource) 백엔드 설계 (/design — 코드 0)
 
 - **무엇을**: web 死메타(`OptionSource` 계약·`optionSource:true` 선언만·등록 0) 해소를 위한 백엔드 원격 옵션 API 설계 — 스펙(2026-06-09-search-option-source) + ADR 0047. **실측**: 공통코드 그룹 옵션은 **이미 `/common-codes/codes?groups=` 가 서빙**(CodeMap) → 새 백엔드 0(§3.5 중복 금지). 백엔드 새 가치 = **엔티티 컬럼 distinct** 옵션 `GET /data/:entity/options/:column`→`OptionItem[]`. store `distinctValues(entity,column)`=`queryAggregate(groupBy=[column],aggregates=[])` 재사용(groupBy 가 곧 distinct·새 엔진 0)·use case `distinctOptions`(컬럼 검증·null/빈값 제외·매핑)·컨트롤러 3세그먼트 경로(`:entity/:id` 와 충돌 0). **web 보류**: OptionSource 등록·검색 select fetch·렌더·엔티티 distinct 용 새 refType 은 화면 시각 검증 본질 → 설계만(데모 확인 필요·§5.2). **계약**: 순수 추가(신규 HTTP·포트 메서드 internal·OptionItem internal)·index.ts 공개 표면/기존 HTTP/와이어/시드/web 0 변경·shared→platform 역의존 0·호환 불가 0(L2 통보 불필요). **死메타0**: distinct API 가 실제 옵션 반환을 it 로 증명(테넌트 격리·미등록 404·없는 컬럼 안내·인젝션 거부)·★0041~0046 파리티 it 불변.
