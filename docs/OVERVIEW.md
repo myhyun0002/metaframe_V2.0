@@ -1,7 +1,7 @@
 # OVERVIEW.md — 전체 설계 누적 지도
 
 > **마지막 갱신: 2026-06-10**
-> (최신 구현: 쿼리 계층 6종 0041~0046 전부 구현 완료 — 코어·연산자16/AND-OR 트리·타입드 빌더·참조/조인 표시·group-by 집계·집계 빌더 체인·queryFor 타입드 join(단일+**다중 체인**·inner/left·복합 ON·select 인라인)·**동적 엔티티 join**(findPageJoined). test:it 125·파리티 110 불변. **L2 1회 통보 대기**(ADR 0041~0046·전부 순수 추가). 후속: 집계/join HTTP+화면)
+> (최신 구현: 쿼리 계층 0041~0046 + **객체 기반 CRUD 오버로드(0050)** — queryFor `insert(row)` 단건·`update(obj,(c)=>[c.col])`·`delete(obj)` 객체 PK형(PK 메타 자동 인식·단일 PK 전제·scope 병합·기존 where형/배열형 불변). test 197·test:it 134·파리티 126 불변. **L2 1회 통보 대기**(ADR 0041~0046·0050·전부 순수 추가). 후속: 집계/join HTTP+화면)
 > 이 파일은 "무엇이 있고 어떤 상태인지"의 지도다. 갱신은 바뀐 줄만(전체 재작성 금지).
 > 현황·이슈는 [STATUS.md](STATUS.md), 작업 이력은 [PROGRESS.md](PROGRESS.md), 규칙은 [CLAUDE.md](../CLAUDE.md)·[ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -96,7 +96,7 @@
 | 0047 | 검색 동적 옵션 소스(optionSource) | 검색 select 옵션 서버 원격 로드 — 공통코드는 기존 `/common-codes/codes` 재사용(추가 0·§3.5), 엔티티 컬럼 distinct 는 신규 `GET /data/:entity/options/:column`(store distinctValues=queryAggregate groupBy 재사용·새 엔진 0). web OptionSource 등록·렌더는 화면 검증 필요라 설계만(보류). 순수 추가·계약 비파괴·파리티 불변. **백엔드 구현 완료(2026-06-09·test:it 126·distinct it·web 소비 보류)** |
 | 0048 | 액션 프레임워크(I-42 골격) + 예약 메타 판정(I-43) | I-42 `logic` 소생 — 서버측 `ActionRegistry`(register/dispatch·키→핸들러 맵·분기 0·L2 확장점)+`ActionHandler`/`ActionContext{logic,input}`/`ActionResult`. 백엔드 골격+단위 it 까지(web 버튼→dispatch 와이어·HTTP 엔드포인트 보류=화면 검증 필요). I-43 예약 메타(form_editor·form_validator·ref_url·virtual_field·ext_entity·entity_children)=전부 소생 보류(로드맵 합류·제거 0) 판정만. 순수 추가·계약 비파괴. **골격 구현 완료(2026-06-10·test 192·단위 it 5·web 와이어 보류)** |
 | 0049 | web 표시 슬라이스: 참조/조인 표시 + 배열 col_type | 백엔드가 만든 표시 자산(`col__display`·array)을 그리드가 표시 — 표시명 우선·원본 폴백(런타임 `${col}__display` 감지·메타 0)·원본 툴팁·배열 표시 필드타입(칩·기존 토큰)·빌더 col_type 'array' 노출(ENTITY_FIELD_TYPE 시드 +1=계약). **설계만·구현 보류(렌더·상호작용 본질=데모 시각 검증 필요·§5.2). 백엔드 0 변경** |
-| 0050 | 객체 기반 CRUD 오버로드 | `queryFor` 타입드 빌더에 객체 한 건 CRUD 오버로드 순수 추가 — `insert(row)` 단건·`update(obj, (c)=>[c.col])` 객체 PK형(선택 칼럼만 SET·WHERE pk)·`delete(obj)` 객체 PK형. PK 자동 인식(`repo.metadata.primaryColumns[0].propertyName`·실측 고정·단일 PK 전제·복합/부재 throw)·scope AND 병합. 인자 수·Array.isArray 분기·기존 실행기 위임(중복 0). 기존 where형/배열형 불변(인자 형태 비중첩). 기각: 문자열 칼럼명(→칼럼변수)·이름 분리(→오버로드)·id 하드코딩(→메타). 순수 추가·계약 비파괴. **설계 완료(2026-06-10·`/next` 구현 대기)** |
+| 0050 | 객체 기반 CRUD 오버로드 | `queryFor` 타입드 빌더에 객체 한 건 CRUD 오버로드 순수 추가 — `insert(row)` 단건·`update(obj, (c)=>[c.col])` 객체 PK형(선택 칼럼만 SET·WHERE pk)·`delete(obj)` 객체 PK형. PK 자동 인식(`repo.metadata.primaryColumns[0].propertyName`·실측 고정·단일 PK 전제·복합/부재 throw)·scope AND 병합. 인자 수·Array.isArray 분기·기존 실행기 위임(중복 0). 기존 where형/배열형 불변(인자 형태 비중첩). 기각: 문자열 칼럼명(→칼럼변수)·이름 분리(→오버로드)·id 하드코딩(→메타). 순수 추가·계약 비파괴. **구현 완료(2026-06-10·test 197·test:it 134[+객체 CRUD 8]·파리티 126 불변·PK 메타 실측 widgetId 증명·死메타0 타입레벨6+it8)** |
 
 ## 4. 스펙 인덱스 (docs/specs/)
 

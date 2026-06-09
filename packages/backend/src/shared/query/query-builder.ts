@@ -315,10 +315,19 @@ export interface TypedQuery<T extends ObjectLiteral> {
   one(): Promise<T | null>;
   /** batch insert(각 행에 스코프 병합) → 저장된 행. */
   insert(rows: Partial<T>[]): Promise<T[]>;
+  /** 단건 insert(스코프 병합) → 저장된 1행. */
+  insert(row: Partial<T>): Promise<T>;
   /** 누적 조건+스코프에 해당하는 행을 부분 수정. */
   update(values: Partial<T>): Promise<void>;
+  /**
+   * 객체의 PK 로 그 한 행을 찾아 select 가 지정한 칼럼만 수정한다(누적 where 와 무관·스코프 병합).
+   * PK 는 엔티티 메타에서 자동 인식하고(단일 PK 전제), select 는 바꿀 칼럼을 칼럼 변수로 명시한다.
+   */
+  update(obj: Partial<T>, select: (c: Columns<T>) => ColumnRef<T, keyof T & string>[]): Promise<void>;
   /** 누적 조건+스코프에 해당하는 행을 삭제. */
   delete(): Promise<void>;
+  /** 객체의 PK 로 그 한 행만 삭제한다(누적 where 와 무관·스코프 병합·단일 PK 전제). */
+  delete(obj: Partial<T>): Promise<void>;
   /** 충돌 컬럼(접근자 배열) 기준 멱등 upsert. */
   upsert(rows: Partial<T>[], conflict: (c: Columns<T>) => ColumnRef<T, keyof T & string>[]): Promise<void>;
   /**
@@ -331,6 +340,34 @@ export interface TypedQuery<T extends ObjectLiteral> {
     on: (...cols: AliasColsTuple<readonly [T, B]>) => JoinOn,
     options: { as: string; type?: JoinType },
   ): TypedJoinQuery<readonly [T, B]>;
+}
+
+/**
+ * 엔티티의 단일 PK 프로퍼티명을 메타에서 읽는다 — 객체 기반 CRUD 가 객체에서 PK 값을 뽑는 기준.
+ * TypeORM repo.metadata.primaryColumns 의 propertyName(클래스 프로퍼티명 = Condition.field 규약)을 쓴다.
+ * 객체형은 단일 PK 전제라 복합 PK·PK 부재면 무엇을 키로 쓸지 모호하므로 안내하며 던진다(누적 where 형을 쓰라는 신호).
+ */
+function primaryKeyField<T extends ObjectLiteral>(repo: Repository<T>): keyof T & string {
+  const pks = repo.metadata.primaryColumns;
+  if (pks.length !== 1) {
+    throw new Error(
+      `객체 기반 CRUD 는 단일 PK 엔티티만 지원합니다 — '${repo.metadata.name}' 의 PK 가 ${pks.length}개입니다. where 누적형 CRUD 를 쓰세요.`,
+    );
+  }
+  return pks[0].propertyName as keyof T & string;
+}
+
+/**
+ * 객체에서 단일 PK 등식 조건을 만든다 — 객체형 update/delete 가 공유하는 WHERE pk 조립.
+ * PK 값이 객체에 없으면(undefined·null) 무엇이 빠졌는지 안내하며 던진다(死 메타 방지·행동 가능한 메시지).
+ */
+function pkCondition<T extends ObjectLiteral>(repo: Repository<T>, obj: Partial<T>, action: string): Condition<T> {
+  const field = primaryKeyField(repo);
+  const value = (obj as Record<string, unknown>)[field];
+  if (value === undefined || value === null) {
+    throw new Error(`객체 기반 ${action} 는 PK '${field}' 값이 필요합니다 — 대상 객체에 PK 를 담으세요.`);
+  }
+  return { field, op: 'eq', value };
 }
 
 /**
@@ -365,15 +402,34 @@ export function queryFor<T extends ObjectLiteral>(
     one() {
       return queryOne(repo, where ?? [], scope);
     },
-    insert(rows) {
-      return insertRows(repo, rows as Record<string, unknown>[], scope);
-    },
-    update(values) {
-      return updateRows(repo, where ?? [], values as Record<string, unknown>, scope);
-    },
-    delete() {
-      return deleteRows(repo, where ?? [], scope);
-    },
+    insert: ((rowOrRows: Partial<T> | Partial<T>[]) => {
+      if (Array.isArray(rowOrRows)) {
+        return insertRows(repo, rowOrRows as Record<string, unknown>[], scope);
+      }
+      // 단건: 한 행만 저장하고 그 1행을 돌려준다(스코프 병합은 insertRows 가 한다).
+      return insertRows(repo, [rowOrRows] as Record<string, unknown>[], scope).then((saved) => saved[0]);
+    }) as TypedQuery<T>['insert'],
+    update: ((values: Partial<T>, select?: (c: Columns<T>) => ColumnRef<T, keyof T & string>[]) => {
+      // 1인자(where 누적형): 누적 조건에 보낸 값을 덮는다.
+      if (!select) {
+        return updateRows(repo, where ?? [], values as Record<string, unknown>, scope);
+      }
+      // 2인자(객체 PK형): 객체의 PK 로 대상 행을 찾고, select 가 고른 칼럼만 객체 값으로 SET 한다.
+      const obj = values as Record<string, unknown>;
+      const fields = select(columns).map(
+        (ref) => (ref as unknown as { [FIELD]: keyof T & string })[FIELD],
+      );
+      const setValues: Record<string, unknown> = {};
+      for (const field of fields) setValues[field] = obj[field];
+      return updateRows(repo, [pkCondition(repo, values, 'update')], setValues, scope);
+    }) as TypedQuery<T>['update'],
+    delete: ((obj?: Partial<T>) => {
+      // 0인자(where 형): 누적 조건에 해당하는 행을 삭제. 1인자(객체 PK형): 객체의 PK 로 그 한 행만 삭제.
+      if (obj === undefined) {
+        return deleteRows(repo, where ?? [], scope);
+      }
+      return deleteRows(repo, [pkCondition(repo, obj, 'delete')], scope);
+    }) as TypedQuery<T>['delete'],
     upsert(rows, conflict) {
       const conflictColumns = conflict(columns).map(
         (ref) => (ref as unknown as { [FIELD]: keyof T & string })[FIELD],

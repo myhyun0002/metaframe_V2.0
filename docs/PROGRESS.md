@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-10 · 객체 기반 CRUD 오버로드 구현 (/next)
+
+- **무엇을**: 스펙(2026-06-10-object-based-crud)·ADR 0050 그대로 `query-builder.ts` 에 객체 한 건 CRUD 오버로드 순수 추가. `TypedQuery` 인터페이스 오버로드 +3: `insert(row: Partial<T>): Promise<T>`(기존 배열형 병행)·`update(obj, (c)=>[c.col]): Promise<void>`(기존 값형 병행)·`delete(obj): Promise<void>`(기존 0인자형 병행). 구현은 `as TypedQuery<T>['insert']` 식으로 메서드만 캐스팅(빌더 인터페이스 주석 보존)·런타임 `Array.isArray`/인자 유무 분기·기존 실행기(`insertRows`/`updateRows`/`deleteRows`) 위임(중복 0). 모듈 스코프 헬퍼 2: `primaryKeyField`(repo.metadata.primaryColumns[0].propertyName·복합/부재 안내 throw)·`pkCondition`(객체에서 PK 등식 Condition 조립·PK 누락 안내 throw). update 객체형은 select 가 고른 칼럼만 SET 에 추리고, scope 는 객체형에도 AND 병합. **실측 재확인**: typeorm `EntityMetadata.primaryColumns: ColumnMetadata[]`·`ColumnMetadata.propertyName`(타입 정의)·it 에서 PK 프로퍼티명을 `widgetId`(≠id)로 둬 메타 자동 인식 실증.
+- **검증**: 완료 게이트 전종 green — ① build · ② test 197(불변 192 + 빌더 단위 5: insert 단건 위임/1행 반환·update 객체형 PK조건+select 칼럼만 위임·delete 객체형 PK조건 위임·PK 누락 throw·복합 PK throw) · ③ test:it 134(**0041~0048 파리티 126 불변** + 객체 CRUD 8: insert 단건/배열파리티·update 선택칼럼만·delete 단건·PK 자동(widgetId)·PK 누락 throw·복합 PK throw·scope 격리) · ④ depcruise 0위반 · ⑤ dist 실재 · demo:check green. **死 메타 0**: 타입레벨 @ts-expect-error +6(insert/update/delete 값타입·select 칼럼변수 강제) + it 8 로 실 SQL 동작 증명. **화면 무관**(코드 API 전용·데모 N/A). **계약**: 순수 추가(기존 호출 불변·인자 형태 비중첩)·0041~0049·0050 묶어 L2 1회 통보 대기.
+- **다음 할 일**: 쿼리 계층 L2 1회 통보(0041~0050 순수 추가 묶음). 또는 STATUS §3 다른 후보(폼/입력 엔진·앱 셸 메타화·인증).
+
 ## 2026-06-10 · 객체 기반 CRUD 오버로드 설계 (/design — 코드 0)
 
 - **무엇을**: `queryFor` 타입드 빌더(`query-builder.ts`)에 객체 한 건 CRUD 오버로드를 더하는 설계 — 스펙(2026-06-10-object-based-crud) + ADR 0050. **실측**: typeorm `EntityMetadata.primaryColumns: ColumnMetadata[]`·`ColumnMetadata.propertyName: string`(클래스 프로퍼티명=`Condition.field` 규약과 동일) 타입 정의로 확인 — PK 자동 인식은 `repo.metadata.primaryColumns[0].propertyName`(id 하드코딩 금지). **설계 확정**: ① `insert(row: Partial<T>): Promise<T>` 단건 오버로드(`Array.isArray` 분기·기존 `insertRows([row])` 후 1행 반환) ② `update(obj, (c)=>[c.col]): Promise<void>` 객체 PK형(2인자 분기·obj 에서 PK 읽어 WHERE·select 지정 칼럼만 SET·`updateRows` 위임) ③ `delete(obj): Promise<void>` 객체 PK형(1인자 분기·`deleteRows` 위임) ④ PK 단일 전제(`primaryColumns.length!==1`=복합/부재 안내 throw)·PK 값 누락 throw(§7.6) ⑤ scope AND 병합(객체형도 다른 테넌트 못 건드림). **기각**: 문자열 칼럼명 select(→칼럼변수·타입안전)·이름 분리 메서드(→오버로드·인자형태 비중첩)·id 하드코딩(→메타)·복합 PK 자동(→이번 범위 밖·안내 throw). **계약**: `queryFor`/`TypedQuery` 순수 추가(기존 insert 배열·update 값·delete 0인자 시그니처·동작 불변·인자 형태 비중첩)·호환 불가 0·0041~0049 와 묶어 L2 1회 통보 합류.

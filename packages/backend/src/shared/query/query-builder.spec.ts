@@ -16,6 +16,14 @@ type Widget = { id: number; name: string; price: number; active: boolean };
 const repo = {} as Repository<Widget>;
 const scope = { domainId: 7 };
 
+// 객체형 CRUD 의 PK 자동 인식은 repo.metadata.primaryColumns 를 읽는다 — 단위 테스트용 메타 스텁.
+const repoWithPk = {
+  metadata: { name: 'Widget', primaryColumns: [{ propertyName: 'id' }] },
+} as unknown as Repository<Widget>;
+const repoCompositePk = {
+  metadata: { name: 'Pair', primaryColumns: [{ propertyName: 'a' }, { propertyName: 'b' }] },
+} as unknown as Repository<{ a: number; b: number }>;
+
 type Entry = { id: number; name: string; owner_code: string; amount: number };
 type Owner = { id: number; code: string; label: string; region: string; tier: string };
 type Grade = { id: number; tier: string; grade_label: string };
@@ -94,6 +102,36 @@ describe('queryFor (컬럼 캡처·위임)', () => {
     const rows = [{ name: 'a', price: 1 }];
     await queryFor(repo, scope).upsert(rows, (c) => [c.name, c.price]);
     expect(runner.upsertRows).toHaveBeenCalledWith(repo, rows, ['name', 'price'], scope);
+  });
+
+  it('insert 단건은 한 행을 insertRows 에 위임하고 저장된 1행을 돌려준다', async () => {
+    (runner.insertRows as jest.Mock).mockResolvedValue([{ id: 1, name: 'a', price: 1, active: true }]);
+    const row = await queryFor(repo, scope).insert({ name: 'a', price: 1 });
+    expect(runner.insertRows).toHaveBeenCalledWith(repo, [{ name: 'a', price: 1 }], scope);
+    expect(row).toEqual({ id: 1, name: 'a', price: 1, active: true });
+  });
+
+  it('update 객체형은 PK 조건과 select 가 고른 칼럼만 추려 updateRows 에 위임한다', async () => {
+    await queryFor(repoWithPk, scope).update({ id: 5, price: 9, name: 'ignored' }, (c) => [c.price]);
+    expect(runner.updateRows).toHaveBeenCalledWith(
+      repoWithPk,
+      [{ field: 'id', op: 'eq', value: 5 }],
+      { price: 9 }, // name 은 select 안 했으니 SET 에서 빠진다.
+      scope,
+    );
+  });
+
+  it('delete 객체형은 PK 조건을 deleteRows 에 위임한다', async () => {
+    await queryFor(repoWithPk, scope).delete({ id: 7 });
+    expect(runner.deleteRows).toHaveBeenCalledWith(repoWithPk, [{ field: 'id', op: 'eq', value: 7 }], scope);
+  });
+
+  it('update 객체형 PK 누락은 안내하며 던진다', () => {
+    expect(() => queryFor(repoWithPk, scope).update({ price: 9 }, (c) => [c.price])).toThrow(/PK/);
+  });
+
+  it('객체형 CRUD 는 복합 PK 엔티티를 안내하며 거부한다', () => {
+    expect(() => queryFor(repoCompositePk, scope).delete({ a: 1 } as never)).toThrow(/단일 PK/);
   });
 });
 
@@ -374,6 +412,17 @@ function typeChecks(): void {
   queryFor(repo).groupBy(() => ['name']);
   // @ts-expect-error sum 의 집계 대상은 keyof T — 없는 컬럼 거부
   queryFor(repo).groupBy((c) => [c.name]).agg((a) => [a.sum('nope', 'x')]);
+
+  // 객체 기반 CRUD: 단건 insert·객체 update(칼럼 변수 select)·객체 delete.
+  void queryFor(repo).insert({ name: 'a', price: 1 }); // 단건 객체 OK
+  // @ts-expect-error 단건 insert 의 값 타입 강제 — price 는 number
+  void queryFor(repo).insert({ name: 'a', price: 'x' });
+  void queryFor(repo).update({ id: 1, price: 9 }, (c) => [c.price]); // 객체 update OK
+  // @ts-expect-error 객체 update 의 select 는 칼럼 변수여야 한다 — 문자열은 거부
+  void queryFor(repo).update({ id: 1 }, () => ['price']);
+  // @ts-expect-error 객체 update 의 obj 값 타입 강제 — price 는 number
+  void queryFor(repo).update({ id: 1, price: 'x' }, (c) => [c.price]);
+  void queryFor(repo).delete({ id: 1 }); // 객체 delete OK
 }
 
 describe('값 타입 강제(타입레벨)', () => {
