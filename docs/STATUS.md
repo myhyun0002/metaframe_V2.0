@@ -20,7 +20,7 @@
 | 앱 셸(사이드바·탑바·⌘K·브레드크럼·브랜딩 props) | ✅ | 계정 메뉴는 데모 표기 |
 | 멱등 시드 헬퍼 5종(공개 계약) | ✅ | name/path 수렴 upsert·폐기 그룹 자동 정리 |
 | 멀티테넌트 | 부분 | domain_id(bigint) 전면 + Static TenantContext 골격만(ADR 0033) |
-| 검색 동적 옵션 소스(optionSource) | 부분 | 계약만 — 공통코드 원격 로드 미구현(편집은 bake-in으로 동작) |
+| 검색 동적 옵션 소스(optionSource) | 부분 | **백엔드 API 설계 완료(0047)** — 공통코드는 기존 `/common-codes/codes` 재사용·엔티티 컬럼 distinct 는 신규 엔드포인트 설계. web OptionSource 등록·렌더 보류(데모 확인 필요). 편집은 bake-in으로 동작 |
 | 인증/계정/권한(baseline H) | ❌ | authority·creator_id/updater_id 예약 스키마만(의도적 deferred) |
 | 폼/입력 엔진 | ❌ | formEditor·formValidator·refUrl 메타 정의만(I-43) |
 | 버튼 커스텀 로직(logic) 핸들러 | ❌ | 키 정의·빌더 칸만(I-42) |

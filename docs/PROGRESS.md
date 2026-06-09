@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-09 · 검색 동적 옵션 소스(optionSource) 백엔드 설계 (/design — 코드 0)
+
+- **무엇을**: web 死메타(`OptionSource` 계약·`optionSource:true` 선언만·등록 0) 해소를 위한 백엔드 원격 옵션 API 설계 — 스펙(2026-06-09-search-option-source) + ADR 0047. **실측**: 공통코드 그룹 옵션은 **이미 `/common-codes/codes?groups=` 가 서빙**(CodeMap) → 새 백엔드 0(§3.5 중복 금지). 백엔드 새 가치 = **엔티티 컬럼 distinct** 옵션 `GET /data/:entity/options/:column`→`OptionItem[]`. store `distinctValues(entity,column)`=`queryAggregate(groupBy=[column],aggregates=[])` 재사용(groupBy 가 곧 distinct·새 엔진 0)·use case `distinctOptions`(컬럼 검증·null/빈값 제외·매핑)·컨트롤러 3세그먼트 경로(`:entity/:id` 와 충돌 0). **web 보류**: OptionSource 등록·검색 select fetch·렌더·엔티티 distinct 용 새 refType 은 화면 시각 검증 본질 → 설계만(데모 확인 필요·§5.2). **계약**: 순수 추가(신규 HTTP·포트 메서드 internal·OptionItem internal)·index.ts 공개 표면/기존 HTTP/와이어/시드/web 0 변경·shared→platform 역의존 0·호환 불가 0(L2 통보 불필요). **死메타0**: distinct API 가 실제 옵션 반환을 it 로 증명(테넌트 격리·미등록 404·없는 컬럼 안내·인젝션 거부)·★0041~0046 파리티 it 불변.
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: `/next`로 백엔드 구현(store distinctValues → use case distinctOptions → DataController 엔드포인트 → it) → 완료 게이트 → 커밋·push. web 소비는 별도 슬라이스(데모 확인 필요).
+
 ## 2026-06-09 · 다중 join 체인 + 동적 엔티티 join 구현 (/next)
 
 - **무엇을**: 스펙(2026-06-09-multi-join-and-dynamic-join)·ADR 0046 그대로 구현(재설계 없음·스파이크 GO 확정). **s1(IR+실행기)**: `query-spec.ts` `JoinOn` leaf 에 `leftAlias?`/`rightAlias?` 순수 추가(미지정=기존). `query-runner.ts` `renderJoinOn` 좌변 `${on.leftAlias ?? ALIAS}`·우변 `${on.rightAlias ?? joinAlias}`(alias 미지정 글자단위 동형=파리티), `queryJoinPage(repoA, JoinSpec|JoinSpec[], spec, scope)` 배열 확장 — 각 join 마다 inner/leftJoin+그 join 별칭 스코프(파라미터 prefix `jbs${index}` 격리), 모든 join 의 select 평탄 병합(flatMap), 단일=길이1 배열로 정규화(기존 SQL 동형). **s2(빌더 가변 튜플)**: `query-builder.ts` `TypedJoinQuery<A,B,Inlined>`→가변 튜플 `<E extends readonly ObjectLiteral[], Inlined>` 일반화(0045 단일=2엔티티 진입은 spread 로 그대로 성립)·`.join<N>`→`<readonly [...E,N]>` 누적·콜백 `(...cols: AliasColsTuple<E>)`·`AnyAliasRefOf<E>`(select 값타입 보존 형식)·`HeadOf<E>`. `on()` 이 `refParts` 로 alias 까지 적재(단일 join SQL 동형·체인 alias-aware ON). `makeJoinQuery` 가 joins[]·colsList[] 누적, 빌더 select 는 joins[0]에 실어 실행기가 평탄 병합. **s3(동적 join)**: 포트 `DynamicJoinSpec`+`findPageJoined(entityName, DynamicJoinSpec|[], spec)`(index.ts 미노출=internal), TypeOrmDynamicEntityStore 가 `j.entity`→`require(entity).def.tableName` 해석 후 `queryJoinPage` 위임·테넌트 스코프 자체 주입. **死메타 아님**: 빌더 위임 단위 단언을 새 형태(배열+on alias)로 갱신(단일 join SQL 동형이라 파리티 it 불변).
