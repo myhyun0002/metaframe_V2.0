@@ -1,6 +1,6 @@
 # OVERVIEW.md — 전체 설계 누적 지도
 
-> **마지막 갱신: 2026-06-08**
+> **마지막 갱신: 2026-06-09**
 > 이 파일은 "무엇이 있고 어떤 상태인지"의 지도다. 갱신은 바뀐 줄만(전체 재작성 금지).
 > 현황·이슈는 [STATUS.md](STATUS.md), 작업 이력은 [PROGRESS.md](PROGRESS.md), 규칙은 [CLAUDE.md](../CLAUDE.md)·[ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -15,7 +15,7 @@
 | **platform** | 메뉴·화면·컬럼·버튼·공통코드·용어 메타 레지스트리. Postgres 단일 원천 + Redis read-through 캐시 | 완료 | 컨트롤러 4종(menus·common-codes·terminologies·platform/cache). master-detail 메타 3테이블 포함 |
 | **platform/dynamic-entity** | 엔티티 self-hosting 엔진 — 메타 정의→DDL 게이트→제네릭 REST `/data/:entity`→화면 sync | 완료 | EntitySchema 핫 등록(전용 DataSource). 타입 변경 = 값 보존 ALTER 재작성(ADR 0037 개정 3) |
 | **credential** | 외부 API 키 보관소 — `CredentialStore` 포트 + TypeORM 어댑터(api_credential) | 완료 | HTTP 없음·읽기 전용. 유스케이스 없이 포트 주입만 |
-| **shared** | BaseOrmEntity(감사 타임스탬프)·grid-query(검색 like/eq/gte/lte/in·정렬·페이징, 화이트리스트)·DataSource 빌더(`_test` DB 강제)·PG 오류 한국어 안내(5 SQLSTATE)·bigint 변환기 | 완료 | 전부 루트 진입점에서 export |
+| **shared** | BaseOrmEntity(감사 타임스탬프)·선언적 쿼리(operators 9종 레지스트리·QuerySpec·SQL 실행기·grid-to-spec 매퍼, 0041)·grid-query(계산 읽기모델용 인메모리 applyGridQuery 잔존)·DataSource 빌더(`_test` DB 강제)·PG 오류 한국어 안내(5 SQLSTATE)·bigint 변환기 | 완료 | 전부 루트 진입점에서 export |
 | **시드 헬퍼 5종** | seedCommonCodes·seedScreen·seedSettingsScreens·seedDynamicEntities·cleanupRetiredScreens — 전부 멱등(name/path 수렴 upsert) | 완료 | **공개 API 계약**(CLAUDE.md §8.3) |
 
 ### @metaframe/web (`packages/web` — TS 소스 배포, react·next peer)
