@@ -94,3 +94,68 @@ export interface RefSpec {
   /** 응답 행에 인라인할 가상 컬럼명(관례 `col__display`). */
   displayAlias: string;
 }
+
+/** 집계 함수 토큰 — count·sum·avg·min·max. SQL 함수명은 실행기 레지스트리 한 곳에서만 매핑된다. */
+export type AggregateFn = 'count' | 'sum' | 'avg' | 'min' | 'max';
+
+/**
+ * 집계 항목 하나 — 어떤 집계 함수를, 어떤 컬럼에, 어떤 별칭으로 낼지. count 는 field 를 생략하면
+ * count(*)(행 수)이고, 주면 count(field)(비-null 수). 별칭 as 가 결과 집계 행의 키가 된다.
+ */
+export interface AggregateItem<T> {
+  /** 집계 함수 토큰. */
+  fn: AggregateFn;
+  /** 집계 대상 컬럼 — count 는 생략 가능(=count(*)), 나머지는 필수. */
+  field?: keyof T & string;
+  /** 결과 집계 행에서 이 집계값을 담을 키(별칭). having·orderBy 가 이 별칭을 가리킨다. */
+  as: string;
+}
+
+/** having 단일 조건 — 집계 별칭(또는 그룹키)에 건 비교. WhereNode 와 동형이나 field 가 집계 별칭이다. */
+export interface HavingCondition {
+  /** 비교 대상 — 집계 항목의 별칭(as) 또는 그룹 키. */
+  field: string;
+  /** 비교 연산자 토큰(16종 재사용). */
+  op: QueryOp;
+  /** 비교 값 — where 와 동일 규약(in=배열·between=[lo,hi]·isNull/isNotNull 불필요). */
+  value?: unknown;
+}
+
+/**
+ * having 조건 트리 — 단일 조건이거나 자식들을 AND/OR 로 묶은 그룹. WhereNode 와 동형이나 leaf 가
+ * 집계 별칭을 가리키는 HavingCondition 이다(컬럼 기반 FindOperator 가 안 맞아 별도 트리).
+ */
+export type HavingNode = HavingCondition | { and: HavingNode[] } | { or: HavingNode[] };
+
+/** 집계 결과 정렬 한 키 — 그룹 키 또는 집계 별칭(ref)을 기준으로 오름/내림차순. */
+export interface AggregateSort {
+  /** 정렬 기준 — 그룹 키 또는 집계 항목의 별칭. */
+  ref: string;
+  /** 정렬 방향. */
+  dir: 'asc' | 'desc';
+}
+
+/**
+ * 집계 조회 선언 — 엔티티 행이 아니라 그룹키+집계값의 집계 행을 낸다(QuerySpec 과 결과 모델이 다름).
+ * where(0042 재사용)로 모집단을 좁히고, groupBy 로 묶고, aggregates 로 집계하고, having 으로 그룹을
+ * 거르고, orderBy 로 정렬한다.
+ */
+export interface AggregateSpec<T> {
+  /** 집계 전 행 필터 — QuerySpec.where 와 동일 규약(배열=암묵 AND·트리=AND/OR). */
+  where?: Condition<T>[] | WhereNode<T>;
+  /** 그룹 키 목록 — 비면 전체를 한 그룹으로 집계(GROUP BY 없음). */
+  groupBy: (keyof T & string)[];
+  /** 집계 항목 목록 — 각각 결과 집계 행의 한 컬럼이 된다. */
+  aggregates: AggregateItem<T>[];
+  /** 그룹 필터 — 집계값 기준 조건(HAVING). 미지정이면 모든 그룹. */
+  having?: HavingNode;
+  /** 정렬 키 목록 — 그룹 키/집계 별칭 기준, 앞에서부터 우선. */
+  orderBy?: AggregateSort[];
+}
+
+/**
+ * 집계 결과 행 — { 그룹키..., 집계별칭... } 의 평면 맵으로 엔티티 행이 아니다.
+ * 집계값 타입은 node-pg 가 PG 타입을 직렬화하는 방식 그대로다(count/sum=문자열·avg=문자열·min/max=
+ * 원 컬럼 타입). 호출자가 의미에 맞게 해석한다 — 정밀도 보존을 위해 실행기는 임의 숫자 변환을 하지 않는다.
+ */
+export type AggregateRow = Record<string, unknown>;

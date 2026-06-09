@@ -7,8 +7,20 @@ import {
 } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { GridPage } from './grid-query';
-import { toFindOperator } from './operators';
-import { Condition, QuerySpec, RefSpec, Scope, Sort, WhereNode } from './query-spec';
+import { toFindOperator, toHavingParams, toHavingSql } from './operators';
+import {
+  AggregateItem,
+  AggregateRow,
+  AggregateSort,
+  AggregateSpec,
+  Condition,
+  HavingNode,
+  QuerySpec,
+  RefSpec,
+  Scope,
+  Sort,
+  WhereNode,
+} from './query-spec';
 
 /**
  * SQL 푸시다운 실행기 — QuerySpec(코드 API 선언)을 TypeORM QueryBuilder 위에서 실제 SQL 로 실행한다.
@@ -410,4 +422,120 @@ export async function upsertRows<T extends ObjectLiteral>(
 ): Promise<void> {
   const scoped = rows.map((row) => ({ ...row, ...scope }));
   await repo.upsert(scoped as QueryDeepPartialEntity<T>[], conflictColumns);
+}
+
+/** 집계 함수 토큰 → SQL 함수명 단일 매핑 — 새 집계 함수는 분기가 아니라 이 맵에 한 줄을 더한다(데이터 주도). */
+const AGGREGATE_FN: Record<AggregateItem<unknown>['fn'], string> = {
+  count: 'COUNT',
+  sum: 'SUM',
+  avg: 'AVG',
+  min: 'MIN',
+  max: 'MAX',
+};
+
+/**
+ * 집계 항목 하나의 좌변 SQL 식 — `FN(e.field)`. count 는 field 가 없으면 `COUNT(*)`(행 수). 함수명은
+ * 레지스트리, 컬럼은 식별자 가드만 통과한다(인젝션 0). 이 식이 SELECT 와 HAVING 양쪽의 좌변으로 쓰인다.
+ */
+function aggregateExpr<T>(agg: AggregateItem<T>): string {
+  const fn = AGGREGATE_FN[agg.fn];
+  const arg = agg.field ? `${ALIAS}.${assertSafeIdentifier(agg.field)}` : '*';
+  return `${fn}(${arg})`;
+}
+
+/**
+ * 집계 행에서 가리킬 수 있는 별칭(집계 항목 별칭·그룹 키)을 그 좌변 SQL 식으로 푸는 맵을 만든다.
+ * HAVING 은 PG 에서 출력 별칭을 못 받으므로 집계 별칭을 다시 집계식으로 치환해야 한다 — 그 단일 사전.
+ */
+function aggregateLhsIndex<T>(spec: AggregateSpec<T>): Map<string, string> {
+  const map = new Map<string, string>();
+  spec.groupBy.forEach((key) => map.set(key, `${ALIAS}.${assertSafeIdentifier(key)}`));
+  spec.aggregates.forEach((agg) => map.set(agg.as, aggregateExpr(agg)));
+  return map;
+}
+
+/**
+ * HAVING 트리를 하나의 SQL 문자열로 재귀 렌더하면서 바인딩 파라미터를 모은다 — leaf 는 별칭→집계식
+ * 치환 후 연산자 레지스트리의 havingSql 조각, and/or 그룹은 자식들을 괄호로 묶어 결합한다. 비교기호는
+ * 레지스트리에만, 값은 havingParams 로 전부 명명 파라미터에 바인딩한다(인젝션 0).
+ */
+function renderHaving(
+  node: HavingNode,
+  lhsIndex: Map<string, string>,
+  counter: { n: number },
+  params: ObjectLiteral,
+): string {
+  if ('and' in node || 'or' in node) {
+    const isAnd = 'and' in node;
+    const children = isAnd ? node.and : node.or;
+    const joined = children
+      .map((child) => renderHaving(child, lhsIndex, counter, params))
+      .join(isAnd ? ' AND ' : ' OR ');
+    return `(${joined})`;
+  }
+  const lhs = lhsIndex.get(node.field);
+  if (!lhs) {
+    throw new Error(`having 대상 '${node.field}' 가 집계 별칭/그룹 키에 없습니다 — aggregates·groupBy 를 확인하세요.`);
+  }
+  const param = `h_${counter.n++}`;
+  Object.assign(params, toHavingParams(node.op, param, node.value));
+  return toHavingSql(node.op, lhs, param);
+}
+
+/** 집계 정렬을 적용한다 — ref(그룹키/집계 별칭)는 출력 별칭으로, PG 가 ORDER BY 에서 별칭을 받는다. */
+function applyAggregateOrder<T extends ObjectLiteral>(
+  qb: SelectQueryBuilder<T>,
+  sorts: AggregateSort[],
+): void {
+  sorts.forEach((sort, index) => {
+    const ref = assertSafeIdentifier(sort.ref);
+    const dir = sort.dir === 'desc' ? 'DESC' : 'ASC';
+    if (index === 0) qb.orderBy(ref, dir);
+    else qb.addOrderBy(ref, dir);
+  });
+}
+
+/**
+ * group-by 집계를 SQL 로 실행한다 — 그룹 키와 집계식만 SELECT 하고, where(0042 재사용)로 모집단을 좁혀
+ * groupBy 로 묶고, having 으로 그룹을 거르고, orderBy 로 정렬한 뒤 getRawMany 로 집계 행을 돌려준다.
+ *
+ * queryPage 경로는 일절 건드리지 않는다(순수 추가). 반환은 엔티티 행이 아니라 그룹키+집계값의 평면 맵이다
+ * — 집계값 타입은 node-pg 직렬화 그대로다(count/sum→문자열·avg→문자열·min/max→원 컬럼 타입). 함수명·
+ * 컬럼·별칭·정렬 키는 전부 식별자 가드(레지스트리/SAFE_IDENTIFIER)를 통과하고 값은 전부 바인딩된다.
+ */
+export async function queryAggregate<T extends ObjectLiteral>(
+  repo: Repository<T>,
+  spec: AggregateSpec<T>,
+  scope: Scope = {},
+): Promise<AggregateRow[]> {
+  const qb = repo.createQueryBuilder(ALIAS);
+  let first = true;
+  // 그룹 키는 같은 이름의 출력 별칭으로 SELECT 하면서 GROUP BY 에 싣는다(엔티티 전체 컬럼 SELECT 를 덮는다).
+  spec.groupBy.forEach((key) => {
+    const ident = assertSafeIdentifier(key);
+    const col = `${ALIAS}.${ident}`;
+    if (first) {
+      qb.select(col, ident);
+      first = false;
+    } else qb.addSelect(col, ident);
+    qb.addGroupBy(col);
+  });
+  // 집계식을 별칭으로 SELECT 한다 — 그룹 키가 하나도 없으면 첫 집계가 SELECT 를 시작한다(전체 1그룹).
+  spec.aggregates.forEach((agg) => {
+    const expr = aggregateExpr(agg);
+    const alias = assertSafeIdentifier(agg.as);
+    if (first) {
+      qb.select(expr, alias);
+      first = false;
+    } else qb.addSelect(expr, alias);
+  });
+
+  applyWhere(qb, spec.where, scope);
+  if (spec.having) {
+    const params: ObjectLiteral = {};
+    const sql = renderHaving(spec.having, aggregateLhsIndex(spec), { n: 0 }, params);
+    qb.having(sql, params);
+  }
+  applyAggregateOrder(qb, spec.orderBy ?? []);
+  return qb.getRawMany();
 }

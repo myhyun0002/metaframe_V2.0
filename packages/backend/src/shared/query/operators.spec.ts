@@ -1,5 +1,5 @@
 import { FindOperator } from 'typeorm';
-import { toFindOperator } from './operators';
+import { toFindOperator, toHavingParams, toHavingSql } from './operators';
 import { QueryOp } from './query-spec';
 
 /**
@@ -75,6 +75,61 @@ describe('toFindOperator (연산자 레지스트리)', () => {
       token === 'between' || token === 'notBetween' ? [1, 2] : token === 'in' || token === 'notIn' ? [1] : 1;
     for (const token of tokens) {
       expect(toFindOperator(token, valueFor(token))).toBeInstanceOf(FindOperator);
+    }
+  });
+});
+
+/**
+ * having 렌더 단위 테스트 — 같은 토큰의 두 번째 렌더(집계식 좌변 → HAVING SQL 조각 + 바인딩)가
+ * 비교기호·파라미터 형태를 기대대로 낸다. 비교기호는 레지스트리에만 있고 값은 전부 명명 파라미터다.
+ */
+describe('toHavingSql / toHavingParams (having 렌더)', () => {
+  const LHS = 'SUM(e.amount)';
+
+  it('스칼라 비교는 좌변 기호 :param 형태로, 값은 그 파라미터에 바인딩된다', () => {
+    expect(toHavingSql('eq', LHS, 'h_0')).toBe('SUM(e.amount) = :h_0');
+    expect(toHavingSql('ne', LHS, 'h_0')).toBe('SUM(e.amount) <> :h_0');
+    expect(toHavingSql('gt', LHS, 'h_0')).toBe('SUM(e.amount) > :h_0');
+    expect(toHavingSql('gte', LHS, 'h_0')).toBe('SUM(e.amount) >= :h_0');
+    expect(toHavingSql('lt', LHS, 'h_0')).toBe('SUM(e.amount) < :h_0');
+    expect(toHavingSql('lte', LHS, 'h_0')).toBe('SUM(e.amount) <= :h_0');
+    expect(toHavingParams('gt', 'h_0', 100)).toEqual({ h_0: 100 });
+  });
+
+  it('like 계열은 (NOT) (I)LIKE 기호로 렌더된다', () => {
+    expect(toHavingSql('like', LHS, 'p')).toBe('SUM(e.amount) LIKE :p');
+    expect(toHavingSql('ilike', LHS, 'p')).toBe('SUM(e.amount) ILIKE :p');
+    expect(toHavingSql('notLike', LHS, 'p')).toBe('SUM(e.amount) NOT LIKE :p');
+    expect(toHavingSql('notIlike', LHS, 'p')).toBe('SUM(e.amount) NOT ILIKE :p');
+  });
+
+  it('in/notIn 은 배열 확장 (:...p) 으로, 값은 배열 그대로 바인딩된다', () => {
+    expect(toHavingSql('in', LHS, 'p')).toBe('SUM(e.amount) IN (:...p)');
+    expect(toHavingSql('notIn', LHS, 'p')).toBe('SUM(e.amount) NOT IN (:...p)');
+    expect(toHavingParams('in', 'p', [1, 2, 3])).toEqual({ p: [1, 2, 3] });
+  });
+
+  it('between/notBetween 은 두 파라미터(_lo·_hi)로 쪼개 바인딩된다', () => {
+    expect(toHavingSql('between', LHS, 'p')).toBe('SUM(e.amount) BETWEEN :p_lo AND :p_hi');
+    expect(toHavingSql('notBetween', LHS, 'p')).toBe('SUM(e.amount) NOT BETWEEN :p_lo AND :p_hi');
+    expect(toHavingParams('between', 'p', [10, 20])).toEqual({ p_lo: 10, p_hi: 20 });
+  });
+
+  it('isNull/isNotNull 은 파라미터 없는 술어로 렌더된다', () => {
+    expect(toHavingSql('isNull', LHS, 'p')).toBe('SUM(e.amount) IS NULL');
+    expect(toHavingSql('isNotNull', LHS, 'p')).toBe('SUM(e.amount) IS NOT NULL');
+    expect(toHavingParams('isNull', 'p')).toEqual({});
+  });
+
+  it('16종 토큰이 모두 having 렌더를 갖는다(死 메타 0 — 빠진 토큰 없음)', () => {
+    const tokens: QueryOp[] = [
+      'eq', 'ne', 'gt', 'gte', 'lt', 'lte',
+      'like', 'ilike', 'notLike', 'notIlike',
+      'in', 'notIn', 'between', 'notBetween', 'isNull', 'isNotNull',
+    ];
+    for (const token of tokens) {
+      expect(typeof toHavingSql(token, LHS, 'p')).toBe('string');
+      expect(toHavingSql(token, LHS, 'p')).toContain('SUM(e.amount)');
     }
   });
 });

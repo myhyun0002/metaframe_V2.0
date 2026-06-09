@@ -1,7 +1,7 @@
 # OVERVIEW.md — 전체 설계 누적 지도
 
 > **마지막 갱신: 2026-06-09**
-> (최신 구현: 참조/조인 슬라이스1~3 완료 — 메타+sync·단일·배열 참조 해석(ADR 0043). 남은 쿼리: 슬라이스4 집계 코어·5 타입드 빌더(ADR 0044). L2 통보는 쿼리 4종 완료 후 1회)
+> (최신 구현: 참조/조인 슬라이스1~3 완료(ADR 0043) + 집계 코어 슬라이스4 완료 — AggregateSpec·queryAggregate·having 레지스트리 단일출처(ADR 0044). 남은 쿼리: 슬라이스5 타입드 빌더 집계 체인. L2 통보는 쿼리 4종 완료 후 1회)
 > 이 파일은 "무엇이 있고 어떤 상태인지"의 지도다. 갱신은 바뀐 줄만(전체 재작성 금지).
 > 현황·이슈는 [STATUS.md](STATUS.md), 작업 이력은 [PROGRESS.md](PROGRESS.md), 규칙은 [CLAUDE.md](../CLAUDE.md)·[ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -90,7 +90,7 @@
 | 0041 | 선언적 쿼리 계층 코어 | 명명 연산자 9종 단일 레지스트리(토큰→FindOperator)+QuerySpec 코드 API(복합 정렬·CRUD)+SQL 푸시다운 실행기(정적/동적 동일 경로). 인메모리 load-all 3소비자 SQL 전환. 와이어 불변·순수 추가(비파괴·L2 통보). 조인/집계 제외 |
 | 0042 | 쿼리 계층 완성 | 연산자 16종(+7: gt·lt·notLike·notIlike·notIn·notBetween·isNotNull)+AND/OR 중첩 조건 트리(WhereNode — Condition[] 암묵 AND 비파괴)+타입드 플루언트 빌더(queryFor·Proxy ColumnRef·and/or·CRUD 위임, 정적 전용). 실행기 QueryBuilder 한 경로 통일(FindOperator 재사용). 순수 추가·와이어 0 변경·파리티 it 하드 게이트·L2 통보. **구현 완료(a22ea24·d24e7b0 — 파리티 72 불변·死메타0 매트릭스 실측)** |
 | 0043 | 엔티티 참조/조인 | 컬럼 참조 표시명 해석·검색·정렬 — entity_columns +3컬럼(ref_entity·ref_value_field·ref_display_field)·메타 주도 SQL leftJoin(FK 0·SAFE_IDENTIFIER)·단일=join+getRawAndEntities·배열(col_type='array')=상관 서브쿼리(string_agg·EXISTS·::jsonb 가드)·`/data` items 에 `col__display` 인라인. 순수 추가·파리티 85 보존. **슬라이스1(메타+sync)·2(단일)·3(배열 — ColType+'array'·REF_KIND 갈래 레지스트리·가드) 구현 완료(2026-06-09·test:it 95). 빌더/web 표시·편집 노출은 별도 web 슬라이스 보류** |
-| 0044 | group-by/집계 | 별도 AggregateSpec(groupBy·count/sum/avg/min/max·having)+queryAggregate 실행기+타입드 빌더 staged 집계 체인(.groupBy 후 집계행 전이·타입레벨). having=operators 레지스트리 엔트리에 havingSql 렌더 추가(비교 의미 단일 출처). HTTP 미노출(엔드포인트+화면은 별도 사이클). 순수 추가·파리티 85 보존. **설계 확정·구현 대기** |
+| 0044 | group-by/집계 | 별도 AggregateSpec(groupBy·count/sum/avg/min/max·having)+queryAggregate 실행기+타입드 빌더 staged 집계 체인(.groupBy 후 집계행 전이·타입레벨). having=operators 레지스트리 엔트리에 havingSql 렌더 추가(비교 의미 단일 출처). HTTP 미노출(엔드포인트+화면은 별도 사이클). 순수 추가·파리티 85 보존. **슬라이스4(집계 코어 — AggregateSpec·queryAggregate·operators havingSql/havingParams 단일출처·집계값 타입 실측 고정) 구현 완료(2026-06-09·test:it 107). 슬라이스5(타입드 빌더 staged 집계 체인) 대기** |
 
 ## 4. 스펙 인덱스 (docs/specs/)
 
