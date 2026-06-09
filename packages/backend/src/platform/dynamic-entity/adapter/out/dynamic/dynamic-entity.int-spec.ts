@@ -44,7 +44,7 @@ import { EntityColumnDefOrmEntity } from '../persistence/entity-column-def.orm-e
 import { EntityDefOrmEntity } from '../persistence/entity-def.orm-entity';
 
 /** 테스트용 동적 테이블들 — 매 실행 전 깨끗이 지운다(동적 테이블은 synchronize 가 안 만지므로 수동). */
-const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs'];
+const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders'];
 
 /**
  * 동적 엔티티 엔진 통합 테스트 — 실제 Postgres('_test' DB)+Redis 위에서 엔진의 사활 경로 전부.
@@ -768,5 +768,64 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
 
     // 재동기화 멱등 — 새 컬럼 0(기존 컬럼·참조 메타 불변).
     expect((await sync.sync(refId))?.createdColumns).toBe(0);
+  });
+
+  it('참조 표시 해석 — 메타가 /data 조회를 표시명으로 조인·검색한다(死 메타 아님)', async () => {
+    // 참조 대상(it_cust): code=매칭키(unique)·cust_name=표시명.
+    const custId = await seedEntity({
+      name: 'it_cust',
+      tableName: 'it_cust',
+      columns: [
+        { name: 'code', colType: 'string', uniqRank: 1 },
+        { name: 'cust_name', colType: 'string' },
+      ],
+    });
+    expect((await applyDdl.apply(custId, false))?.applied).toBe(true);
+
+    // 참조원(it_orders): cust_code 가 it_cust.code 를 가리키고 표시는 cust_name(값≠표시).
+    const ordId = await seedEntity({
+      name: 'it_orders',
+      tableName: 'it_orders',
+      columns: [
+        { name: 'title', colType: 'string' },
+        {
+          name: 'cust_code',
+          colType: 'string',
+          refEntity: 'it_cust',
+          refValueField: 'code',
+          refDisplayField: 'cust_name',
+        },
+      ],
+    });
+    expect((await applyDdl.apply(ordId, false))?.applied).toBe(true);
+
+    // 참조 대상을 먼저 등록·시드(buildRefSpecs 가 레지스트리에서 실 테이블명을 푼다).
+    await data.saveBulk('it_cust', {
+      created: [
+        { code: 'C1', cust_name: '에이스상사' },
+        { code: 'C2', cust_name: '베스트물산' },
+      ],
+    });
+    await data.saveBulk('it_orders', {
+      created: [
+        { title: '주문1', cust_code: 'C1' },
+        { title: '주문2', cust_code: 'C2' },
+        { title: '주문3', cust_code: 'NOPE' },
+      ],
+    });
+
+    const page = await data.getPage('it_orders', { sort: 'title', dir: 'asc' });
+    const display = (title: string): unknown =>
+      page!.items.find((row) => row.title === title)?.cust_code__display;
+    // 매칭 행은 표시명(원본 code 아님), 미매칭(NOPE)은 null 폴백 — 조인이 실제로 돈 증거.
+    expect(display('주문1')).toBe('에이스상사');
+    expect(display('주문2')).toBe('베스트물산');
+    expect(display('주문3')).toBeNull();
+    // 원본 식별자 컬럼은 응답에 그대로 남는다(인라인 추가만·비파괴).
+    expect(page!.items.find((row) => row.title === '주문1')?.cust_code).toBe('C1');
+
+    // 참조 컬럼 URL 키 검색은 표시명 부분일치로 내려간다(원본 code 가 아니라 cust_name 기준).
+    const found = await data.getPage('it_orders', { cust_code: '에이스' });
+    expect(found!.items.map((row) => row.title)).toEqual(['주문1']);
   });
 });

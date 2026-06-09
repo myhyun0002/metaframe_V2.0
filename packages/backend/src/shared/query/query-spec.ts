@@ -70,3 +70,27 @@ export interface QuerySpec<T> {
  * 호출자(각 소비자의 out-어댑터)가 테넌트 컨텍스트에서 만들어 넘긴다 — 실행기는 TenantContext 를 모른다.
  */
 export type Scope = Record<string, unknown>;
+
+/**
+ * 참조 해석 명세 — 한 컬럼이 다른 엔티티의 식별자를 저장할 때, 그 식별자 대신(곁들여) 표시명을
+ * 조회·검색·정렬하도록 실행기에 주는 범용 지시. shared 는 entity_columns 를 모르므로 호출자(동적
+ * 저장소)가 메타에서 이 범용 형태로 조립해 queryPage 에 주입한다.
+ *
+ * 실행기는 refs 가 비면 기존 단일 테이블 경로 그대로 돌고(파리티 보존), 있으면 본 컬럼 값으로
+ * 참조 테이블을 leftJoin 해 표시 컬럼을 `displayAlias` 가상 컬럼으로 실어 응답 행에 인라인한다.
+ * 테이블·컬럼·별칭은 전부 식별자(SAFE_IDENTIFIER 검증)로만 SQL 에 들어가고 값은 바인딩된다.
+ */
+export interface RefSpec {
+  /** 본 테이블에서 식별자를 담은 컬럼명. 검색·정렬이 이 필드를 가리키면 표시 표현식으로 치환된다. */
+  column: string;
+  /** 단일 참조(식별자 1개) | 배열 참조(JSON 문자열 배열). 갈래별로 SQL 조각이 달라진다. */
+  kind: 'single' | 'array';
+  /** 참조 대상 엔티티의 실제 테이블명. */
+  refTable: string;
+  /** 참조측 매칭 컬럼 — 본 컬럼 값과 이 컬럼이 같은 행을 가리킨다(참조측 unique 전제). */
+  valueField: string;
+  /** 참조측 표시 컬럼 — 화면에 띄울 사람이 읽는 값. */
+  displayField: string;
+  /** 응답 행에 인라인할 가상 컬럼명(관례 `col__display`). */
+  displayAlias: string;
+}

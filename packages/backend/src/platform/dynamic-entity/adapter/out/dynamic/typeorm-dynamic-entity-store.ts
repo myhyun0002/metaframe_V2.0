@@ -12,7 +12,7 @@ import { buildDataSourceOptions } from '../../../../../shared/persistence/data-s
 import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
 import { GridPage } from '../../../../../shared/query/grid-query';
 import { queryPage } from '../../../../../shared/query/query-runner';
-import { QuerySpec } from '../../../../../shared/query/query-spec';
+import { QuerySpec, RefSpec } from '../../../../../shared/query/query-spec';
 import { TenantContext } from '../../../../domain/port/out/tenant-context';
 import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
 import {
@@ -197,7 +197,29 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
     const entry = this.require(entityName);
     // 정적 repo 와 동일한 실행기 — getRepository 경유라 같은 코드가 돈다. 스코프는 자체 테넌트.
     const repo = this.dataSource.getRepository<Record<string, unknown>>(entityName);
-    return queryPage(repo, spec, this.tenantScope(entry));
+    return queryPage(repo, spec, this.tenantScope(entry), this.buildRefSpecs(entry));
+  }
+
+  /**
+   * 참조 메타가 선언된 컬럼을 범용 RefSpec[] 으로 조립한다(shared 는 entity_columns 를 모름 — 여기서 주입).
+   * 참조 대상 엔티티명을 등록 레지스트리로 실 테이블명으로 푼다 — 미등록 대상은 표시를 생략한다(원본값 폴백).
+   */
+  private buildRefSpecs(entry: RegisteredDynamicEntity): RefSpec[] {
+    const refs: RefSpec[] = [];
+    for (const column of entry.columns) {
+      if (!column.refEntity || !column.refValueField || !column.refDisplayField) continue;
+      const target = this.registry.get(column.refEntity);
+      if (!target) continue;
+      refs.push({
+        column: column.name,
+        kind: 'single',
+        refTable: target.def.tableName,
+        valueField: column.refValueField,
+        displayField: column.refDisplayField,
+        displayAlias: `${column.name}__display`,
+      });
+    }
+    return refs;
   }
 
   async findById(entityName: string, id: string | number): Promise<Record<string, unknown> | null> {

@@ -8,7 +8,7 @@ import {
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { GridPage } from './grid-query';
 import { toFindOperator } from './operators';
-import { Condition, QuerySpec, Scope, Sort, WhereNode } from './query-spec';
+import { Condition, QuerySpec, RefSpec, Scope, Sort, WhereNode } from './query-spec';
 
 /**
  * SQL 푸시다운 실행기 — QuerySpec(코드 API 선언)을 TypeORM QueryBuilder 위에서 실제 SQL 로 실행한다.
@@ -114,22 +114,179 @@ function applyOrder<T extends ObjectLiteral>(qb: SelectQueryBuilder<T>, sorts: S
 }
 
 /**
+ * raw SQL 에 식별자(테이블·컬럼·별칭)를 직접 끼워 넣는 유일 지점의 안전 가드 — 값은 전부 바인딩되지만
+ * 참조 메타의 이름은 SQL 토큰으로 들어가므로 안전 패턴만 통과시킨다(인젝션 0). 어긋나면 잘못된 SQL 을
+ * 조용히 만들지 않고 무엇을 고칠지 알 수 있게 던진다.
+ */
+const SAFE_IDENTIFIER = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+function assertSafeIdentifier(name: string): string {
+  if (!SAFE_IDENTIFIER.test(name)) {
+    throw new Error(`안전하지 않은 SQL 식별자 '${name}' — 참조 메타의 테이블/컬럼 이름을 확인하세요.`);
+  }
+  return name;
+}
+
+/** 참조 컬럼의 검색·정렬 치환에 필요한 조인 별칭·표시 컬럼·표시 별칭. */
+interface RefBinding {
+  joinAlias: string;
+  displayField: string;
+  displayAlias: string;
+}
+
+/** 본 컬럼명 → 참조 바인딩 룩업 — where/orderBy 의 field 가 참조 컬럼이면 표시 표현식으로 치환한다. */
+function refBindings(refs: RefSpec[]): Map<string, RefBinding> {
+  const map = new Map<string, RefBinding>();
+  refs.forEach((ref, index) => {
+    map.set(ref.column, {
+      joinAlias: `ref${index}`,
+      displayField: assertSafeIdentifier(ref.displayField),
+      displayAlias: assertSafeIdentifier(ref.displayAlias),
+    });
+  });
+  return map;
+}
+
+/**
+ * 참조 1건의 leftJoin + 표시 컬럼 addSelect 를 단다 — ON 은 본 컬럼=참조키 + 스코프(테넌트) 일치.
+ * value_field 가 스코프 내 unique 라 본 테이블 행이 증식하지 않아 getCount·페이징이 정확하다.
+ */
+function applyRefJoin<T extends ObjectLiteral>(
+  qb: SelectQueryBuilder<T>,
+  ref: RefSpec,
+  scope: Scope,
+  index: number,
+): void {
+  const j = `ref${index}`;
+  const table = assertSafeIdentifier(ref.refTable);
+  const value = assertSafeIdentifier(ref.valueField);
+  const display = assertSafeIdentifier(ref.displayField);
+  const alias = assertSafeIdentifier(ref.displayAlias);
+  const column = assertSafeIdentifier(ref.column);
+  const params: ObjectLiteral = {};
+  let on = `${j}.${value} = ${ALIAS}.${column}`;
+  // 참조측을 본 행과 같은 스코프(테넌트)로 좁힌다 — 키는 식별자, 값은 바인딩.
+  Object.keys(scope).forEach((key, k) => {
+    const param = `ref_${index}_${k}`;
+    on += ` AND ${j}.${assertSafeIdentifier(key)} = :${param}`;
+    params[param] = scope[key];
+  });
+  qb.leftJoin(table, j, on, params);
+  qb.addSelect(`${j}.${display}`, alias);
+}
+
+/**
+ * 정규화된 노드를 참조 인지 조건으로 바꾼다 — 참조 컬럼 leaf 는 표시명 부분일치(ILIKE) raw 조각,
+ * 그 밖의 leaf 는 기존 FindOperator 객체리터럴. 별칭·컬럼만 식별자로 들어가고 검색 값은 바인딩된다.
+ */
+function nodeToCriteriaRefs<T>(
+  node: WhereNode<T>,
+  refs: Map<string, RefBinding>,
+  counter: { n: number },
+): ObjectLiteral | Brackets {
+  if (isLeaf(node)) {
+    const ref = refs.get(node.field);
+    if (ref) {
+      const param = `refq_${counter.n++}`;
+      return new Brackets((qb) =>
+        qb.where(`${ref.joinAlias}.${ref.displayField} ILIKE :${param}`, { [param]: node.value }),
+      );
+    }
+    return { [node.field]: toFindOperator(node.op, node.value) };
+  }
+  const isAnd = 'and' in node;
+  const children = 'and' in node ? node.and : node.or;
+  return new Brackets((qb) => {
+    children.forEach((child, index) => {
+      const criteria = nodeToCriteriaRefs(child, refs, counter);
+      if (index === 0) qb.where(criteria);
+      else if (isAnd) qb.andWhere(criteria);
+      else qb.orWhere(criteria);
+    });
+  });
+}
+
+/** 참조 경로의 where 적용 — 트리는 참조 인지 변환, 스코프는 최상위 andWhere 병합(비참조 경로와 동형). */
+function applyWhereRefs<T>(
+  qb: WhereExpressionBuilder,
+  where: Condition<T>[] | WhereNode<T> | undefined,
+  scope: Scope,
+  refs: Map<string, RefBinding>,
+): void {
+  const node = normalizeWhere(where);
+  const hasScope = Object.keys(scope).length > 0;
+  const counter = { n: 0 };
+  if (node) {
+    qb.where(nodeToCriteriaRefs(node, refs, counter));
+    if (hasScope) qb.andWhere(scope);
+  } else if (hasScope) {
+    qb.where(scope);
+  }
+}
+
+/** 참조 경로의 정렬 — 참조 컬럼은 표시 컬럼(조인 별칭.표시) 기준, 그 밖은 본 테이블 컬럼 기준. */
+function applyOrderRefs<T extends ObjectLiteral>(
+  qb: SelectQueryBuilder<T>,
+  sorts: Sort<T>[],
+  refs: Map<string, RefBinding>,
+): void {
+  sorts.forEach((sort, index) => {
+    const ref = refs.get(sort.field);
+    // 참조 컬럼은 addSelect 한 표시 별칭으로 정렬한다 — 조인 컬럼 직접 정렬은 페이징 distinct 래퍼와 충돌.
+    const path = ref ? ref.displayAlias : `${ALIAS}.${sort.field}`;
+    const dir = sort.dir === 'desc' ? 'DESC' : 'ASC';
+    if (index === 0) qb.orderBy(path, dir);
+    else qb.addOrderBy(path, dir);
+  });
+}
+
+/** raw 가상 컬럼(표시값)을 같은 순서의 엔티티에 인라인한다 — 미매칭(참조 부재·null 키)은 null 폴백. */
+function mergeDisplays<T extends ObjectLiteral>(
+  entity: T,
+  rawRow: ObjectLiteral | undefined,
+  refs: RefSpec[],
+): T {
+  for (const ref of refs) {
+    (entity as ObjectLiteral)[ref.displayAlias] = rawRow?.[ref.displayAlias] ?? null;
+  }
+  return entity;
+}
+
+/**
  * 한 페이지를 SQL 로 조회한다 — getCount 로 총건수·마지막 페이지를 구해 요청 page 를 [1,lastPage] 로
- * clamp 한 뒤 해당 슬라이스만 getMany 한다(초과 page 는 마지막 페이지를 돌려준다 — 빈 결과 아님).
+ * clamp 한 뒤 해당 슬라이스만 가져온다(초과 page 는 마지막 페이지를 돌려준다 — 빈 결과 아님).
+ *
+ * refs 가 비면 단일 테이블 경로(getMany) 그대로다. 참조 메타가 있으면 참조 테이블을 leftJoin 해
+ * 표시 컬럼을 가상 컬럼으로 싣고(getRawAndEntities), 참조 컬럼 검색·정렬은 표시 표현식으로 치환한 뒤
+ * 응답 행에 `col__display` 를 인라인한다.
  */
 export async function queryPage<T extends ObjectLiteral>(
   repo: Repository<T>,
   spec: QuerySpec<T>,
   scope: Scope = {},
+  refs: RefSpec[] = [],
 ): Promise<GridPage<T>> {
   const qb = repo.createQueryBuilder(ALIAS);
-  applyWhere(qb, spec.where, scope);
-  applyOrder(qb, spec.orderBy ?? []);
   const size = positiveIntOr(spec.size, DEFAULT_PAGE_SIZE);
+
+  if (refs.length === 0) {
+    applyWhere(qb, spec.where, scope);
+    applyOrder(qb, spec.orderBy ?? []);
+    const total = await qb.getCount();
+    const lastPage = Math.max(1, Math.ceil(total / size));
+    const page = Math.min(positiveIntOr(spec.page, 1), lastPage);
+    const items = await qb.skip((page - 1) * size).take(size).getMany();
+    return { items, total };
+  }
+
+  refs.forEach((ref, index) => applyRefJoin(qb, ref, scope, index));
+  const bindings = refBindings(refs);
+  applyWhereRefs(qb, spec.where, scope, bindings);
+  applyOrderRefs(qb, spec.orderBy ?? [], bindings);
   const total = await qb.getCount();
   const lastPage = Math.max(1, Math.ceil(total / size));
   const page = Math.min(positiveIntOr(spec.page, 1), lastPage);
-  const items = await qb.skip((page - 1) * size).take(size).getMany();
+  const { entities, raw } = await qb.skip((page - 1) * size).take(size).getRawAndEntities();
+  const items = entities.map((entity, i) => mergeDisplays(entity, raw[i], refs));
   return { items, total };
 }
 
