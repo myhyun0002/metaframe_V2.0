@@ -1,6 +1,7 @@
 import { Column, DataSource, Entity, Index, PrimaryGeneratedColumn, Repository } from 'typeorm';
 import { bigintNumberTransformer } from '../persistence/bigint-number.transformer';
 import { buildDataSourceOptions } from '../persistence/data-source-options';
+import { havingAnd, havingOr, queryFor } from './query-builder';
 import { queryAggregate } from './query-runner';
 import { AggregateRow, AggregateSpec } from './query-spec';
 
@@ -298,5 +299,49 @@ describe('queryAggregate (TypeORM/Postgres)', () => {
         scope,
       ),
     ).rejects.toThrow(/안전하지 않은 SQL 식별자/);
+  });
+
+  /**
+   * 타입드 빌더 staged 집계 체인이 실제 SQL 을 구동함을 끝까지 증명한다(빌더=死 메타 아님). queryFor(...)
+   * .where.groupBy.agg.having.orderBy.rows 가 queryAggregate 와 동일 결과를 내고, where 모집단 축소·
+   * 집계 별칭 정렬·having 트리·count(field)·스코프 격리가 빌더 경로로도 그대로 동작하는지 확인한다.
+   */
+  describe('queryFor 집계 빌더 체인 (end-to-end)', () => {
+    it('where→groupBy→agg→having→orderBy→rows 가 실 SQL 로 그룹을 거르고 정렬한다', async () => {
+      const rows = await queryFor(repo, scope)
+        .where((c) => c.qty.gt(0))
+        .groupBy((c) => [c.region])
+        .agg((a) => [a.sum('amount', 'total'), a.count('cnt')])
+        .having((h) => h.total.gt(400))
+        .orderBy((o) => o.total.desc())
+        .rows();
+      // east total=350(having 제외), west total=700(포함) → west 만.
+      expect(rows.map((r) => r.region)).toEqual(['west']);
+      expect(Number(rows[0].total)).toBe(700);
+      expect(Number(rows[0].cnt)).toBe(2);
+    });
+
+    it('count(field,별칭)·복합 그룹·having and/or 트리가 빌더 경로로 동작한다', async () => {
+      const rows = await queryFor(repo, scope)
+        .groupBy((c) => [c.region])
+        .agg((a) => [a.count('rows'), a.count('category', 'with_cat'), a.sum('qty', 'sum_qty')])
+        .having((h) => havingOr(havingAnd(h.sum_qty.gte(8), h.sum_qty.lt(20)), h.sum_qty.eq(5)))
+        .orderBy((o) => o.region.asc())
+        .rows();
+      const g = byRegion(rows);
+      // east sum_qty=10(첫 가지)·west sum_qty=5(둘째 가지) 둘 다. west 는 category null 하나라 with_cat=1.
+      expect(rows.map((r) => r.region)).toEqual(['east', 'west']);
+      expect(Number(g.west.rows)).toBe(2);
+      expect(Number(g.west.with_cat)).toBe(1);
+    });
+
+    it('스코프 격리 — 빌더도 다른 테넌트 행을 집계 모집단에서 제외한다', async () => {
+      const rows = await queryFor(repo, scope)
+        .groupBy((c) => [c.region])
+        .agg((a) => [a.count('cnt')])
+        .rows();
+      // 다른 테넌트의 east 행이 끼면 east cnt=4 — 3 이면 격리 정상.
+      expect(Number(byRegion(rows).east.cnt)).toBe(3);
+    });
   });
 });

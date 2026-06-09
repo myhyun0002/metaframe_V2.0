@@ -1,6 +1,7 @@
 import { Repository } from 'typeorm';
 import * as runner from './query-runner';
-import { and, or, queryFor } from './query-builder';
+import { and, havingAnd, havingOr, or, queryFor } from './query-builder';
+import { AggregateRow } from './query-spec';
 
 jest.mock('./query-runner');
 
@@ -89,6 +90,77 @@ describe('queryFor (컬럼 캡처·위임)', () => {
   });
 });
 
+describe('queryFor 집계 체인 (groupBy→AggregateBuilder 위임)', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('groupBy→agg→having→orderBy→rows 를 AggregateSpec 으로 모아 queryAggregate 에 위임한다', async () => {
+    await queryFor(repo, scope)
+      .where((c) => c.active.eq(true))
+      .groupBy((c) => [c.name])
+      .agg((a) => [a.count('n'), a.sum('price', 'total')])
+      .having((h) => h.total.gt(100))
+      .orderBy((o) => o.total.desc(), (o) => o.name.asc())
+      .rows();
+
+    expect(runner.queryAggregate).toHaveBeenCalledWith(
+      repo,
+      {
+        where: { field: 'active', op: 'eq', value: true },
+        groupBy: ['name'],
+        aggregates: [
+          { fn: 'count', as: 'n' },
+          { fn: 'sum', field: 'price', as: 'total' },
+        ],
+        having: { field: 'total', op: 'gt', value: 100 },
+        orderBy: [{ ref: 'total', dir: 'desc' }, { ref: 'name', dir: 'asc' }],
+      },
+      scope,
+    );
+  });
+
+  it('count(field,별칭) 은 비-null 수, having and/or 트리는 집계 별칭으로 결합한다', async () => {
+    await queryFor(repo)
+      .groupBy((c) => [c.name, c.active])
+      .agg((a) => [a.count('active', 'with_active'), a.avg('price', 'avg_price')])
+      .having((h) =>
+        havingOr(
+          havingAnd(h.avg_price.gte(10), h.avg_price.lt(100)),
+          h.with_active.eq(0),
+        ),
+      )
+      .rows();
+
+    expect(runner.queryAggregate).toHaveBeenCalledWith(
+      repo,
+      {
+        where: undefined,
+        groupBy: ['name', 'active'],
+        aggregates: [
+          { fn: 'count', field: 'active', as: 'with_active' },
+          { fn: 'avg', field: 'price', as: 'avg_price' },
+        ],
+        having: {
+          or: [
+            { and: [{ field: 'avg_price', op: 'gte', value: 10 }, { field: 'avg_price', op: 'lt', value: 100 }] },
+            { field: 'with_active', op: 'eq', value: 0 },
+          ],
+        },
+        orderBy: [],
+      },
+      {},
+    );
+  });
+
+  it('agg·having·orderBy 미지정이면 빈 집계로 그룹 키만 위임한다', async () => {
+    await queryFor(repo, scope).groupBy((c) => [c.name]).rows();
+    expect(runner.queryAggregate).toHaveBeenCalledWith(
+      repo,
+      { where: undefined, groupBy: ['name'], aggregates: [], having: undefined, orderBy: [] },
+      scope,
+    );
+  });
+});
+
 /**
  * 값 타입 강제(타입레벨) — 이 함수는 실행하지 않는다. @ts-expect-error 줄이 실제로 컴파일 오류를
  * 내야 통과한다(ts-jest 진단). 오류가 안 나면 'Unused @ts-expect-error' 로 빌드가 깨져 강제가 증명된다.
@@ -106,6 +178,19 @@ function typeChecks(): void {
   queryFor(repo).where((c) => c.price.between([1, 9])); // [number,number] OK
   // @ts-expect-error between 은 [number,number] — 문자열 끼면 거부
   queryFor(repo).where((c) => c.price.between([1, 'x']));
+
+  // 집계 staged 전이: .groupBy 후엔 집계 행을 내는 AggregateBuilder 로 바뀐다.
+  const aggRows: Promise<AggregateRow[]> = queryFor(repo)
+    .groupBy((c) => [c.name])
+    .agg((a) => [a.count('n')])
+    .rows();
+  void aggRows;
+  // @ts-expect-error .groupBy 후엔 엔티티 페이지 터미널(.page)이 없다 — 결과 모델이 집계 행으로 전이됨
+  queryFor(repo).groupBy((c) => [c.name]).page(1, 10);
+  // @ts-expect-error 그룹 키는 컬럼 변수여야 한다 — 문자열은 거부
+  queryFor(repo).groupBy(() => ['name']);
+  // @ts-expect-error sum 의 집계 대상은 keyof T — 없는 컬럼 거부
+  queryFor(repo).groupBy((c) => [c.name]).agg((a) => [a.sum('nope', 'x')]);
 }
 
 describe('값 타입 강제(타입레벨)', () => {

@@ -3,12 +3,24 @@ import { GridPage } from './grid-query';
 import {
   deleteRows,
   insertRows,
+  queryAggregate,
   queryOne,
   queryPage,
   updateRows,
   upsertRows,
 } from './query-runner';
-import { Condition, QueryOp, Scope, Sort, WhereNode } from './query-spec';
+import {
+  AggregateItem,
+  AggregateRow,
+  AggregateSort,
+  Condition,
+  HavingCondition,
+  HavingNode,
+  QueryOp,
+  Scope,
+  Sort,
+  WhereNode,
+} from './query-spec';
 
 /**
  * 타입드 플루언트 쿼리 빌더(정적 엔티티 전용) — 컬럼을 타입 안전한 변수로 두고 raw 문자열·비교기호
@@ -102,12 +114,182 @@ export function or<T>(...nodes: WhereNode<T>[]): WhereNode<T> {
   return { or: nodes };
 }
 
+/** HAVING 의 AND 결합자 — 집계 별칭 조건 노드들을 모두 충족해야 하는 그룹으로 묶는다(집계 별칭 대상). */
+export function havingAnd(...nodes: HavingNode[]): HavingNode {
+  return { and: nodes };
+}
+
+/** HAVING 의 OR 결합자 — 집계 별칭 조건 노드 중 하나라도 충족하면 되는 그룹으로 묶는다. */
+export function havingOr(...nodes: HavingNode[]): HavingNode {
+  return { or: nodes };
+}
+
+/**
+ * 집계 함수 접근자 — .agg() 콜백이 받는 a. count(별칭)=count(*), count(필드,별칭)=비-null 수,
+ * sum/avg/min/max(필드,별칭). 필드는 엔티티 프로퍼티명(keyof T)으로 강제하고 별칭이 결과 집계 행의 키다.
+ */
+export interface AggBuilders<T> {
+  count(as: string): AggregateItem<T>;
+  count(field: keyof T & string, as: string): AggregateItem<T>;
+  sum(field: keyof T & string, as: string): AggregateItem<T>;
+  avg(field: keyof T & string, as: string): AggregateItem<T>;
+  min(field: keyof T & string, as: string): AggregateItem<T>;
+  max(field: keyof T & string, as: string): AggregateItem<T>;
+}
+
+/** 집계 함수 접근자 구현 — 각 메서드가 AggregateItem 을 만든다. count 만 (별칭) 단항/(필드,별칭) 이항. */
+function makeAggBuilders<T extends ObjectLiteral>(): AggBuilders<T> {
+  const item = (fn: AggregateItem<T>['fn'], field: (keyof T & string) | undefined, as: string): AggregateItem<T> =>
+    field === undefined ? { fn, as } : { fn, field, as };
+  return {
+    count: (fieldOrAs: string, as?: string) =>
+      as === undefined ? item('count', undefined, fieldOrAs) : item('count', fieldOrAs as keyof T & string, as),
+    sum: (field, as) => item('sum', field, as),
+    avg: (field, as) => item('avg', field, as),
+    min: (field, as) => item('min', field, as),
+    max: (field, as) => item('max', field, as),
+  } as AggBuilders<T>;
+}
+
+/** 한 집계 별칭에 건 HAVING 조건 메서드 — 16 연산자가 집계 별칭 대상 leaf HavingCondition 을 만든다. */
+export interface HavingRef {
+  eq(value: unknown): HavingCondition;
+  ne(value: unknown): HavingCondition;
+  gt(value: unknown): HavingCondition;
+  gte(value: unknown): HavingCondition;
+  lt(value: unknown): HavingCondition;
+  lte(value: unknown): HavingCondition;
+  like(value: string): HavingCondition;
+  ilike(value: string): HavingCondition;
+  notLike(value: string): HavingCondition;
+  notIlike(value: string): HavingCondition;
+  in(values: unknown[]): HavingCondition;
+  notIn(values: unknown[]): HavingCondition;
+  between(range: [unknown, unknown]): HavingCondition;
+  notBetween(range: [unknown, unknown]): HavingCondition;
+  isNull(): HavingCondition;
+  isNotNull(): HavingCondition;
+}
+
+/** 집계 별칭(또는 그룹 키)을 HavingRef 로 노출하는 접근자 형상 — 어떤 별칭 문자열이든 받는다. */
+export type HavingColumns = Record<string, HavingRef>;
+
+/** 한 별칭에 묶인 HavingRef 를 만든다 — 각 메서드는 그 별칭 대상 leaf HavingCondition 을 반환한다. */
+function makeHavingRef(field: string): HavingRef {
+  const cond = (op: QueryOp, value?: unknown): HavingCondition => ({ field, op, value });
+  return {
+    eq: (value) => cond('eq', value),
+    ne: (value) => cond('ne', value),
+    gt: (value) => cond('gt', value),
+    gte: (value) => cond('gte', value),
+    lt: (value) => cond('lt', value),
+    lte: (value) => cond('lte', value),
+    like: (value) => cond('like', value),
+    ilike: (value) => cond('ilike', value),
+    notLike: (value) => cond('notLike', value),
+    notIlike: (value) => cond('notIlike', value),
+    in: (values) => cond('in', values),
+    notIn: (values) => cond('notIn', values),
+    between: (range) => cond('between', range),
+    notBetween: (range) => cond('notBetween', range),
+    isNull: () => cond('isNull'),
+    isNotNull: () => cond('isNotNull'),
+  };
+}
+
+/** 접근한 별칭명을 런타임 캡처해 HavingRef 를 돌려주는 Proxy — 집계 별칭 사전열거가 필요 없다. */
+function makeHavingColumns(): HavingColumns {
+  return new Proxy(
+    {},
+    { get: (_target, prop) => makeHavingRef(prop as string) },
+  ) as HavingColumns;
+}
+
+/** 집계 정렬 키 한 별칭(그룹 키/집계 별칭)에 건 방향 메서드 — asc/desc 가 AggregateSort 를 만든다. */
+export interface AggSortRef {
+  asc(): AggregateSort;
+  desc(): AggregateSort;
+}
+
+/** 집계 정렬 기준(그룹 키/집계 별칭)을 AggSortRef 로 노출하는 접근자 형상. */
+export type AggSortRefs = Record<string, AggSortRef>;
+
+/** 접근한 별칭명을 런타임 캡처해 AggSortRef 를 돌려주는 Proxy. */
+function makeAggSortRefs(): AggSortRefs {
+  return new Proxy(
+    {},
+    {
+      get: (_target, prop) => ({
+        asc: () => ({ ref: prop as string, dir: 'asc' as const }),
+        desc: () => ({ ref: prop as string, dir: 'desc' as const }),
+      }),
+    },
+  ) as AggSortRefs;
+}
+
+/**
+ * 집계 단계 빌더 — queryFor(...).groupBy(...) 가 반환하는 타입. 결과 모델이 엔티티 행이 아니라 집계 행이라
+ * 별도 인터페이스로 분리한다(.page/.one 같은 엔티티 터미널이 없어 타입 레벨에서 혼용을 막는다). 집계 항목·
+ * having·정렬을 누적한 뒤 .rows() 가 AggregateSpec 으로 모아 실행기 queryAggregate 에 위임한다(중복 0).
+ */
+export interface AggregateBuilder<T extends ObjectLiteral> {
+  /** 집계 항목을 정한다 — 콜백이 받은 a 로 count/sum/avg/min/max 와 별칭을 표현한다. */
+  agg(build: (a: AggBuilders<T>) => AggregateItem<T>[]): AggregateBuilder<T>;
+  /** 그룹 필터(HAVING) — 콜백이 받은 별칭 접근자 h 로 집계 별칭에 16연산자/havingAnd·havingOr 를 건다. */
+  having(build: (h: HavingColumns) => HavingNode): AggregateBuilder<T>;
+  /** 복합 집계 정렬 — 그룹 키/집계 별칭 기준. 콜백 순서가 곧 정렬 우선순위다. */
+  orderBy(...builders: ((o: AggSortRefs) => AggregateSort)[]): AggregateBuilder<T>;
+  /** 누적 선언+스코프로 집계 행을 조회 → 그룹키+집계값의 평면 맵 배열. */
+  rows(): Promise<AggregateRow[]>;
+}
+
+/**
+ * 집계 단계 빌더 진입 — groupBy 키와 함께 (앞 단계의) where·스코프를 이어받아 집계 선언을 누적한다.
+ * 터미널 rows() 에서 AggregateSpec 으로 모아 queryAggregate 에 위임한다.
+ */
+function makeAggregateBuilder<T extends ObjectLiteral>(
+  repo: Repository<T>,
+  scope: Scope,
+  where: WhereNode<T> | undefined,
+  groupBy: (keyof T & string)[],
+): AggregateBuilder<T> {
+  const aggApi = makeAggBuilders<T>();
+  const havingCols = makeHavingColumns();
+  const sortRefs = makeAggSortRefs();
+  let aggregates: AggregateItem<T>[] = [];
+  let having: HavingNode | undefined;
+  let orderBy: AggregateSort[] = [];
+  const builder: AggregateBuilder<T> = {
+    agg(build) {
+      aggregates = build(aggApi);
+      return builder;
+    },
+    having(build) {
+      having = build(havingCols);
+      return builder;
+    },
+    orderBy(...builders) {
+      orderBy = builders.map((build) => build(sortRefs));
+      return builder;
+    },
+    rows() {
+      return queryAggregate(repo, { where, groupBy, aggregates, having, orderBy }, scope);
+    },
+  };
+  return builder;
+}
+
 /** 조건/정렬을 누적하고 page/one/CRUD 로 실행하는 타입드 빌더. */
 export interface TypedQuery<T extends ObjectLiteral> {
   /** 조건 트리를 조립한다 — 콜백이 받은 컬럼 접근자로 and/or·16 연산자를 표현한다. */
   where(build: (c: Columns<T>) => WhereNode<T>): TypedQuery<T>;
   /** 복합 정렬 — 콜백 순서가 곧 정렬 우선순위다. */
   orderBy(...builders: ((c: Columns<T>) => Sort<T>)[]): TypedQuery<T>;
+  /**
+   * 그룹 키를 정해 집계 단계로 전이한다 — 누적 where 를 모집단으로 이어받아 AggregateBuilder<T> 를 연다.
+   * 이후 터미널은 엔티티 행이 아니라 집계 행(.rows())이라 .page/.one 으로 돌아올 수 없다(타입 레벨 분리).
+   */
+  groupBy(build: (c: Columns<T>) => ColumnRef<T, keyof T & string>[]): AggregateBuilder<T>;
   /** 한 페이지 조회(검색·정렬·페이징·clamp) → {items,total}. */
   page(page: number, size: number): Promise<GridPage<T>>;
   /** 누적 조건+스코프로 단건 조회 → 없으면 null. */
@@ -141,6 +323,12 @@ export function queryFor<T extends ObjectLiteral>(
     orderBy(...builders) {
       orderBy = builders.map((build) => build(columns));
       return builder;
+    },
+    groupBy(build) {
+      const groupKeys = build(columns).map(
+        (ref) => (ref as unknown as { [FIELD]: keyof T & string })[FIELD],
+      );
+      return makeAggregateBuilder(repo, scope, where, groupKeys);
     },
     page(page, size) {
       return queryPage(repo, { where, orderBy, page, size }, scope);
