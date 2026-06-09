@@ -95,6 +95,86 @@ export interface RefSpec {
   displayAlias: string;
 }
 
+/** join 종류 — TypeORM QueryBuilder 가 네이티브로 지원하는 inner·left 둘만. 기본은 left. */
+export type JoinType = 'inner' | 'left';
+
+/**
+ * join ON 등식 — 본 테이블 컬럼 = 조인 테이블 컬럼(값이 아니라 컬럼=컬럼). 복합 키는 `and` 로 묶는다.
+ * 실행기가 양쪽을 식별자(SAFE_IDENTIFIER)로만 SQL 에 넣으므로 raw 비교기호·문자열이 dev 코드에 없다.
+ */
+export type JoinOn = { leftField: string; rightField: string } | { and: JoinOn[] };
+
+/** select 별칭 한 항목 — 어느 alias(본 테이블 또는 조인)의 어느 컬럼을 어떤 결과 별칭으로 실을지. */
+export interface JoinSelectItem {
+  /** 컬럼이 속한 QueryBuilder 별칭(본 테이블 별칭 또는 join 별칭). */
+  alias: string;
+  /** 컬럼명. */
+  field: string;
+  /** 응답 행에 인라인할 결과 별칭. */
+  as: string;
+}
+
+/**
+ * join 명세 — 본 테이블(A)에 다른 테이블(B)을 묶는 범용 지시. shared 는 엔티티 메타를 모르므로 호출자
+ * (빌더)가 repoB 메타데이터에서 테이블명을 뽑아 이 형태로 조립해 실행기에 준다.
+ *
+ * 실행기는 type 에 따라 inner/leftJoin 하고, on 등식을 식별자로 조립하며(스코프는 B 측 ON 에 병합해 같은
+ * 테넌트만 매칭), select 항목을 가상 컬럼으로 실어 응답 행에 인라인한다(0043 표시 인라인과 동형).
+ */
+export interface JoinSpec {
+  /** 조인 대상 테이블명(B). */
+  table: string;
+  /** B 의 QueryBuilder 별칭. */
+  as: string;
+  /** inner | left. */
+  type: JoinType;
+  /** ON 등식 트리 — A 컬럼 = B 컬럼(복합은 and). */
+  on: JoinOn;
+  /** 결과 행에 인라인할 select 별칭 목록. 비면 A 엔티티 행만(B 는 필터/정렬 전용). */
+  select: JoinSelectItem[];
+}
+
+/** join where 의 단일 조건 — 어느 alias 의 어느 컬럼을 어떤 연산자·값으로 거를지(alias 한정). */
+export interface AliasCondition {
+  /** 조건 컬럼이 속한 QueryBuilder 별칭(본 테이블 또는 join). */
+  alias: string;
+  /** 컬럼명. */
+  field: string;
+  /** 비교 연산자 토큰(16종 재사용). */
+  op: QueryOp;
+  /** 비교 값 — where 와 동일 규약(in=배열·between=[lo,hi]·isNull/isNotNull 불필요). */
+  value?: unknown;
+}
+
+/**
+ * join where 조건 트리 — 단일 alias 한정 조건이거나 자식들을 AND/OR 로 묶은 그룹. WhereNode 와 동형이나
+ * leaf 가 alias 를 함께 실어 양쪽 테이블 컬럼을 한 트리에서 거른다(컬럼명 기반 FindOperator 가 alias 를
+ * 못 실어 별도 트리). 실행기가 operators 레지스트리(havingSql/havingParams)로 alias.컬럼 SQL 을 렌더한다.
+ */
+export type JoinWhereNode = AliasCondition | { and: JoinWhereNode[] } | { or: JoinWhereNode[] };
+
+/** join 정렬 한 키 — alias.컬럼 기준 오름/내림차순. 양쪽 테이블 컬럼을 정렬 기준으로 쓸 수 있다. */
+export interface JoinSort {
+  /** 정렬 컬럼이 속한 QueryBuilder 별칭. */
+  alias: string;
+  /** 정렬 컬럼명. */
+  field: string;
+  /** 정렬 방향. */
+  dir: 'asc' | 'desc';
+}
+
+/** 한 페이지 join 조회 선언 — alias 한정 where·정렬·페이징(전부 선택). join 자체는 JoinSpec 이 별도로 준다. */
+export interface JoinQuerySpec {
+  /** alias 한정 조건 트리 — 미지정이면 조건 없음(스코프만). */
+  where?: JoinWhereNode;
+  /** alias 한정 정렬 키 목록 — 앞에서부터 우선. */
+  orderBy?: JoinSort[];
+  /** 1-base 페이지 번호. */
+  page?: number;
+  /** 페이지당 행 수. */
+  size?: number;
+}
+
 /** 집계 함수 토큰 — count·sum·avg·min·max. SQL 함수명은 실행기 레지스트리 한 곳에서만 매핑된다. */
 export type AggregateFn = 'count' | 'sum' | 'avg' | 'min' | 'max';
 

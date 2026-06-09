@@ -15,6 +15,12 @@ import {
   AggregateSpec,
   Condition,
   HavingNode,
+  JoinOn,
+  JoinQuerySpec,
+  JoinSelectItem,
+  JoinSort,
+  JoinSpec,
+  JoinWhereNode,
   QuerySpec,
   RefSpec,
   Scope,
@@ -538,4 +544,135 @@ export async function queryAggregate<T extends ObjectLiteral>(
   }
   applyAggregateOrder(qb, spec.orderBy ?? []);
   return qb.getRawMany();
+}
+
+/** ON 등식 트리를 SQL 문자열로 렌더한다 — leaf 는 `A.left = B.right`(둘 다 식별자), 복합은 AND 괄호. */
+function renderJoinOn(on: JoinOn, joinAlias: string): string {
+  if ('and' in on) {
+    return `(${on.and.map((o) => renderJoinOn(o, joinAlias)).join(' AND ')})`;
+  }
+  const left = `${ALIAS}.${assertSafeIdentifier(on.leftField)}`;
+  const right = `${assertSafeIdentifier(joinAlias)}.${assertSafeIdentifier(on.rightField)}`;
+  return `${left} = ${right}`;
+}
+
+/**
+ * join where 트리를 하나의 SQL 문자열로 재귀 렌더하면서 바인딩 파라미터를 모은다 — leaf 는 alias.컬럼을
+ * 좌변으로 operators 레지스트리의 havingSql 조각(비교기호 단일 출처), and/or 그룹은 괄호 결합. 값은
+ * havingParams 로 전부 명명 파라미터에 바인딩한다(인젝션 0).
+ */
+function renderJoinWhere(node: JoinWhereNode, counter: { n: number }, params: ObjectLiteral): string {
+  if ('and' in node || 'or' in node) {
+    const isAnd = 'and' in node;
+    const children = isAnd ? node.and : node.or;
+    const joined = children
+      .map((child) => renderJoinWhere(child, counter, params))
+      .join(isAnd ? ' AND ' : ' OR ');
+    return `(${joined})`;
+  }
+  const lhs = `${assertSafeIdentifier(node.alias)}.${assertSafeIdentifier(node.field)}`;
+  const param = `jw_${counter.n++}`;
+  Object.assign(params, toHavingParams(node.op, param, node.value));
+  return toHavingSql(node.op, lhs, param);
+}
+
+/** 스코프를 한 alias 의 식별자 등식 조각으로 — `alias.key = :param` 들을 모아 SQL+바인딩으로 돌려준다. */
+function scopeEquals(alias: string, scope: Scope, prefix: string): { parts: string[]; params: ObjectLiteral } {
+  const parts: string[] = [];
+  const params: ObjectLiteral = {};
+  Object.keys(scope).forEach((key, k) => {
+    const param = `${prefix}_${k}`;
+    parts.push(`${assertSafeIdentifier(alias)}.${assertSafeIdentifier(key)} = :${param}`);
+    params[param] = scope[key];
+  });
+  return { parts, params };
+}
+
+/** join where(alias 한정 트리)와 본 테이블 스코프를 최상위 where 에 병합한다 — 둘 다 raw 식별자 SQL. */
+function applyJoinWhere(qb: SelectQueryBuilder<ObjectLiteral>, where: JoinWhereNode | undefined, scope: Scope): void {
+  const parts: string[] = [];
+  const params: ObjectLiteral = {};
+  if (where) parts.push(renderJoinWhere(where, { n: 0 }, params));
+  const aScope = scopeEquals(ALIAS, scope, 'jsc');
+  parts.push(...aScope.parts);
+  Object.assign(params, aScope.params);
+  if (parts.length > 0) qb.where(parts.join(' AND '), params);
+}
+
+/**
+ * join 정렬을 적용한다 — 본 테이블(A) 컬럼은 `e.컬럼` 직접 정렬, 조인(B) 컬럼은 addSelect 별칭으로 정렬한다.
+ * 조인 컬럼 직접 정렬은 페이징 distinct 래퍼와 충돌하므로 가상 별칭을 거친다. 배열 순서가 복합 정렬 우선순위.
+ */
+function applyJoinOrder(qb: SelectQueryBuilder<ObjectLiteral>, sorts: JoinSort[]): void {
+  sorts.forEach((sort, index) => {
+    const alias = assertSafeIdentifier(sort.alias);
+    const field = assertSafeIdentifier(sort.field);
+    const dir = sort.dir === 'desc' ? 'DESC' : 'ASC';
+    let path: string;
+    if (sort.alias === ALIAS) {
+      path = `${alias}.${field}`;
+    } else {
+      const ord = `__ord_${index}`;
+      qb.addSelect(`${alias}.${field}`, ord);
+      path = ord;
+    }
+    if (index === 0) qb.orderBy(path, dir);
+    else qb.addOrderBy(path, dir);
+  });
+}
+
+/** raw 가상 컬럼(select 별칭)을 같은 순서의 엔티티에 인라인한다 — 미매칭(left join 무매칭)은 null 폴백. */
+function mergeJoinSelect<A extends ObjectLiteral>(entity: A, rawRow: ObjectLiteral | undefined, select: JoinSelectItem[]): A {
+  for (const item of select) {
+    (entity as ObjectLiteral)[item.as] = rawRow?.[item.as] ?? null;
+  }
+  return entity;
+}
+
+/** join 종류 → TypeORM QueryBuilder 메서드명 단일 매핑 — 새 종류는 분기가 아니라 이 맵에 한 줄을 더한다. */
+const JOIN_METHOD: Record<JoinSpec['type'], 'innerJoin' | 'leftJoin'> = {
+  inner: 'innerJoin',
+  left: 'leftJoin',
+};
+
+/**
+ * 두 정적 엔티티를 join 해 한 페이지를 SQL 로 조회한다 — 본 테이블(A)에 B 를 inner/leftJoin 하고(ON=등식
+ * +B 측 스코프), alias 한정 where·정렬을 적용한 뒤 select 별칭을 가상 컬럼으로 실어 응답 행에 인라인한다
+ * (0043 표시 인라인과 동형·getRawAndEntities). getCount 는 B 측 조인 키가 스코프 내 unique 라 정확하다.
+ *
+ * queryPage/queryAggregate 경로는 일절 건드리지 않는다(순수 추가). 테이블·컬럼·별칭·정렬키는 전부 식별자
+ * 가드(SAFE_IDENTIFIER), where 값은 operators 레지스트리가 전부 바인딩한다(인젝션 0). 스코프는 A(최상위
+ * where)와 B(조인 ON) 양쪽에 식별자 등식으로 병합해 같은 테넌트만 매칭한다 — 스코프 키는 컬럼명이어야 한다.
+ */
+export async function queryJoinPage<A extends ObjectLiteral>(
+  repoA: Repository<A>,
+  join: JoinSpec,
+  spec: JoinQuerySpec,
+  scope: Scope = {},
+): Promise<GridPage<A>> {
+  const qb = repoA.createQueryBuilder(ALIAS);
+  const size = positiveIntOr(spec.size, DEFAULT_PAGE_SIZE);
+  const table = assertSafeIdentifier(join.table);
+  const as = assertSafeIdentifier(join.as);
+
+  // ON 은 등식 트리 + B 측 스코프(같은 테넌트만 매칭) — 값은 파라미터로 바인딩한다.
+  const bScope = scopeEquals(as, scope, 'jbs');
+  const onSql = bScope.parts.length > 0 ? `${renderJoinOn(join.on, as)} AND ${bScope.parts.join(' AND ')}` : renderJoinOn(join.on, as);
+  qb[JOIN_METHOD[join.type]](table, as, onSql, bScope.params);
+
+  // select 별칭을 가상 컬럼으로 — getRawAndEntities 가 raw 로 실어 엔티티에 인라인한다.
+  join.select.forEach((item) => {
+    const a = assertSafeIdentifier(item.alias);
+    const f = assertSafeIdentifier(item.field);
+    qb.addSelect(`${a}.${f}`, assertSafeIdentifier(item.as));
+  });
+
+  applyJoinWhere(qb as SelectQueryBuilder<ObjectLiteral>, spec.where, scope);
+  applyJoinOrder(qb as SelectQueryBuilder<ObjectLiteral>, spec.orderBy ?? []);
+  const total = await qb.getCount();
+  const lastPage = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(positiveIntOr(spec.page, 1), lastPage);
+  const { entities, raw } = await qb.skip((page - 1) * size).take(size).getRawAndEntities();
+  const items = entities.map((entity, i) => mergeJoinSelect(entity, raw[i], join.select));
+  return { items, total };
 }
