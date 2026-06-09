@@ -1,7 +1,7 @@
 # OVERVIEW.md — 전체 설계 누적 지도
 
 > **마지막 갱신: 2026-06-09**
-> (최신 설계: 쿼리 계층 완성 — 연산자 16종·AND/OR 트리·타입드 빌더, ADR 0042 — 설계만, 구현 전)
+> (최신 구현: 쿼리 계층 완성 — 연산자 16종·AND/OR 트리·타입드 빌더, ADR 0042 — 구현 완료·L2 통보 대기)
 > 이 파일은 "무엇이 있고 어떤 상태인지"의 지도다. 갱신은 바뀐 줄만(전체 재작성 금지).
 > 현황·이슈는 [STATUS.md](STATUS.md), 작업 이력은 [PROGRESS.md](PROGRESS.md), 규칙은 [CLAUDE.md](../CLAUDE.md)·[ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -16,7 +16,7 @@
 | **platform** | 메뉴·화면·컬럼·버튼·공통코드·용어 메타 레지스트리. Postgres 단일 원천 + Redis read-through 캐시 | 완료 | 컨트롤러 4종(menus·common-codes·terminologies·platform/cache). master-detail 메타 3테이블 포함 |
 | **platform/dynamic-entity** | 엔티티 self-hosting 엔진 — 메타 정의→DDL 게이트→제네릭 REST `/data/:entity`→화면 sync | 완료 | EntitySchema 핫 등록(전용 DataSource). 타입 변경 = 값 보존 ALTER 재작성(ADR 0037 개정 3) |
 | **credential** | 외부 API 키 보관소 — `CredentialStore` 포트 + TypeORM 어댑터(api_credential) | 완료 | HTTP 없음·읽기 전용. 유스케이스 없이 포트 주입만 |
-| **shared** | BaseOrmEntity(감사 타임스탬프)·선언적 쿼리(operators 9종 레지스트리·QuerySpec·SQL 실행기·grid-to-spec 매퍼, 0041)·grid-query(계산 읽기모델용 인메모리 applyGridQuery 잔존)·DataSource 빌더(`_test` DB 강제)·PG 오류 한국어 안내(5 SQLSTATE)·bigint 변환기 | 완료 | 전부 루트 진입점에서 export |
+| **shared** | BaseOrmEntity(감사 타임스탬프)·선언적 쿼리(operators 16종 레지스트리·WhereNode AND/OR 트리·QuerySpec·QueryBuilder 통일 실행기·정적 전용 타입드 빌더 queryFor·grid-to-spec 매퍼, 0041·0042)·grid-query(계산 읽기모델용 인메모리 applyGridQuery 잔존)·DataSource 빌더(`_test` DB 강제)·PG 오류 한국어 안내(5 SQLSTATE)·bigint 변환기 | 완료 | 전부 루트 진입점에서 export |
 | **시드 헬퍼 5종** | seedCommonCodes·seedScreen·seedSettingsScreens·seedDynamicEntities·cleanupRetiredScreens — 전부 멱등(name/path 수렴 upsert) | 완료 | **공개 API 계약**(CLAUDE.md §8.3) |
 
 ### @metaframe/web (`packages/web` — TS 소스 배포, react·next peer)
@@ -88,7 +88,7 @@
 | 0039 | ORM 표준 엔티티 베이스 | StandardOrmEntity 신설(공개 표면 추가·비파괴) + 정적 12개 상속 전환 + api_credential surrogate id — BaseOrmEntity·domains 불변 |
 | 0040 | 死 메타 소생 1차 | ignore_on_save·search_init_val 구현해서 살림 — I-40=클라 toWireValues 제외(서버 적용 기각: 화면 컨텍스트 부재)·I-41=URL 권위>initValue·리셋=화면 기본 복귀. 비파괴(행동 활성화 L2 통보) |
 | 0041 | 선언적 쿼리 계층 코어 | 명명 연산자 9종 단일 레지스트리(토큰→FindOperator)+QuerySpec 코드 API(복합 정렬·CRUD)+SQL 푸시다운 실행기(정적/동적 동일 경로). 인메모리 load-all 3소비자 SQL 전환. 와이어 불변·순수 추가(비파괴·L2 통보). 조인/집계 제외 |
-| 0042 | 쿼리 계층 완성 | 연산자 16종(+7: gt·lt·notLike·notIlike·notIn·notBetween·isNotNull)+AND/OR 중첩 조건 트리(WhereNode — Condition[] 암묵 AND 비파괴)+타입드 플루언트 빌더(queryFor·Proxy ColumnRef·and/or·CRUD 위임, 정적 전용). 실행기 QueryBuilder 한 경로 통일(FindOperator 재사용). 순수 추가·와이어 0 변경·파리티 it 하드 게이트·L2 통보. **설계만(구현 전)** |
+| 0042 | 쿼리 계층 완성 | 연산자 16종(+7: gt·lt·notLike·notIlike·notIn·notBetween·isNotNull)+AND/OR 중첩 조건 트리(WhereNode — Condition[] 암묵 AND 비파괴)+타입드 플루언트 빌더(queryFor·Proxy ColumnRef·and/or·CRUD 위임, 정적 전용). 실행기 QueryBuilder 한 경로 통일(FindOperator 재사용). 순수 추가·와이어 0 변경·파리티 it 하드 게이트·L2 통보. **구현 완료(a22ea24·d24e7b0 — 파리티 72 불변·死메타0 매트릭스 실측)** |
 
 ## 4. 스펙 인덱스 (docs/specs/)
 

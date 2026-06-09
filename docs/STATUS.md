@@ -8,7 +8,7 @@
 | 능력 | 상태 | 비고 |
 |------|------|------|
 | 메뉴·화면 메타 레지스트리(CRUD+Redis 캐시) | ✅ | menus 3테이블 + master-detail 3테이블, 캐시 수동 초기화 포함 |
-| 서버 그리드 쿼리(검색·정렬·페이징) | ✅ | **SQL 푸시다운**(0041) — 연산자 9종 단일 레지스트리(eq·ne·gte·lte·like·ilike·in·between·isNull→FindOperator)·QuerySpec 코드 API(복합 정렬·CRUD)·실행기(정적/동적 동일 경로). 3소비자(generic-data·common-codes·entity-defs) 인메모리 load-all→SQL 전환(회귀 0). 그리드 와이어는 단일 정렬·부분 연산자 유지. applyGridQuery 는 계산 읽기모델용 잔존 |
+| 서버 그리드 쿼리(검색·정렬·페이징) | ✅ | **SQL 푸시다운**(0041·0042) — 연산자 **16종** 단일 레지스트리(eq·ne·gt·gte·lt·lte·like·ilike·notLike·notIlike·in·notIn·between·notBetween·isNull·isNotNull→FindOperator)·**AND/OR 중첩 조건 트리**(WhereNode, Condition[]=암묵 AND 비파괴)·QuerySpec 코드 API(복합 정렬·CRUD)·**정적 전용 타입드 빌더**(queryFor·Proxy ColumnRef·and/or·값타입 강제)·실행기 **QueryBuilder 한 경로 통일**(정적/동적 동일·leaf=FindOperator 객체리터럴·그룹=Brackets·빈/단일자식 평탄화). 3소비자 SQL 푸시다운(파리티 회귀 0). 그리드 와이어는 단일 정렬·부분 연산자 유지(7종 신규·복합정렬은 코드 API/빌더 전용). applyGridQuery 는 계산 읽기모델용 잔존 |
 | 그리드 엑셀식 편집(2단계·범위선택·복붙·undo) | ✅ | TSV 복붙(행추가·타입 강제), undo 50, 미저장 이탈 경고 |
 | 그리드 크롬(sticky·틀고정·리사이즈·재정렬·CSV·3상태) | ✅ | 헤더 드래그 재정렬→gridRank PATCH |
 | 화면 엔진 — grid 템플릿·커스텀 화면(pageMap) | ✅ | 메타만으로 렌더, resource_url 없으면 안내 |
@@ -47,6 +47,6 @@
 - **앱 셸 메타화** — 탑바·브랜딩·계정 영역을 메타/설정 주도로
 - **인증/계정/권한(baseline H)** — authority 강제·creator/updater 기록(멀티유저·외부배포 트리거 시)
 - **검색 동적 옵션 소스** — optionSource 계약의 공통코드 원격 로드 구현
-- **쿼리 계층 완성(연산자 16종·AND/OR 트리·타입드 빌더)** — 설계 완료(ADR 0042·스펙 2026-06-09 — 코드 0), `/next` 구현 대기. 연산자 7종 추가·WhereNode 조건 트리(Condition[] 암묵 AND 비파괴)·실행기 QueryBuilder 통일(파리티 it 72 하드 게이트)·정적 전용 타입드 빌더(queryFor·Proxy ColumnRef). 와이어 0 변경
+- **쿼리 계층 완성(연산자 16종·AND/OR 트리·타입드 빌더)** — **구현 완료(2026-06-09·a22ea24·d24e7b0)**. 연산자 7종 추가(16종)·WhereNode 조건 트리(Condition[] 암묵 AND 비파괴)·실행기 QueryBuilder 통일(파리티 it 72 기대값 불변 통과)·정적 전용 타입드 빌더(queryFor·Proxy ColumnRef·값타입 강제 타입레벨). 와이어 0 변경·순수 추가(L2 통보 대기 — ADR 0042). 死 메타 0 매트릭스 실측. ADR 0042·스펙 2026-06-09
 - **선언적 쿼리 후속** — 조인(reference 해석)·group-by/집계·표시명으로 검색/정렬(별도 ADR — 0041 코어 위에 얹음). 그리드(URL키)에 gt/lt 범위·복합 정렬 노출도 이 후속 슬라이스에서 검토(0042는 7종 신규를 코드 API 전용으로 두고 그리드 노출 보류)
 - **마이그레이션 도입 재평가** — 스키마 안정·운영 근접 시점(ADR 0034 보류 해제 조건)
