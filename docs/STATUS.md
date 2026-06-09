@@ -1,6 +1,6 @@
 # STATUS.md — 저토큰 현황 보드
 
-> **마지막 갱신: 2026-06-08** · 갱신 규칙: **바뀐 줄만 델타 갱신**(전체 재작성 금지). 항목은 줄 단위로 독립.
+> **마지막 갱신: 2026-06-09** · 갱신 규칙: **바뀐 줄만 델타 갱신**(전체 재작성 금지). 항목은 줄 단위로 독립.
 > 이슈 번호는 **I-40부터** — I-39 이하는 추출 전 모노레포 원장 번호라 ADR·스펙 본문 인용(I-28·I-30 등)과의 충돌을 피해 재사용하지 않는다.
 
 ## 1. 능력 매트릭스 (2026-06-07 전수 실측 기준)
@@ -8,7 +8,7 @@
 | 능력 | 상태 | 비고 |
 |------|------|------|
 | 메뉴·화면 메타 레지스트리(CRUD+Redis 캐시) | ✅ | menus 3테이블 + master-detail 3테이블, 캐시 수동 초기화 포함 |
-| 서버 그리드 쿼리(검색·정렬·페이징) | ✅ | like/eq/gte/lte/in, 화이트리스트 권위, 단일 정렬만(복합 정렬 ❌) |
+| 서버 그리드 쿼리(검색·정렬·페이징) | ✅ | like/eq/gte/lte/in, 화이트리스트 권위, 단일 정렬만(복합 정렬 ❌). 목록은 인메모리 load-all(I-44 — 선언적 쿼리 코어로 SQL 푸시다운 설계됨·0041) |
 | 그리드 엑셀식 편집(2단계·범위선택·복붙·undo) | ✅ | TSV 복붙(행추가·타입 강제), undo 50, 미저장 이탈 경고 |
 | 그리드 크롬(sticky·틀고정·리사이즈·재정렬·CSV·3상태) | ✅ | 헤더 드래그 재정렬→gridRank PATCH |
 | 화면 엔진 — grid 템플릿·커스텀 화면(pageMap) | ✅ | 메타만으로 렌더, resource_url 없으면 안내 |
@@ -35,6 +35,7 @@
 | I-41 | 2026-06-07 | 해결(2026-06-08·소생) | **死 메타: `search_init_val`** — URL 권위>initValue·명시 빈 `?key=`·리셋=화면 기본 복귀 구현, 합성 규칙은 search-init 순수 모듈 한 곳(RSC 조회·nuqs 기본값·검색폼 patch·자식 초기 쿼리 4지점). nuqs clearOnDefault 실측 확인. ADR 0040·스펙 2026-06-07-dead-meta |
 | I-42 | 2026-06-07 | 미해결 | **死 메타: `menu_detail_buttons.logic`** — 빌더에 편집 칸 실재, 런타임 핸들러 0(§2 "설정 칸은 있는데 적용 0" 정의에 정확히 해당). menu_details 예약 4종(view_section·entity_id·association·custom_view)도 소비 0 |
 | I-43 | 2026-06-07 | 미해결 | **예약 메타(정의만·빌더 칸 없음)**: menu_columns의 formEditor·formValidator·refUrl(폼 엔진 미도입)·virtualField(web 소비 0)·entity_defs.ext_entity·entity_children 테이블. 폼/액션 엔진 설계 시 소생 또는 정리 결정 |
+| I-44 | 2026-06-08 | 설계 완료(0041) | **목록 조회 인메모리 load-all** — generic-data·list-common-codes·manage-entity-defs 가 테넌트 테이블/그룹을 통째로 load 후 applyGridQuery(앱 메모리 필터·정렬·페이징). 대용량 미대응. 선언적 쿼리 코어(연산자 레지스트리+QuerySpec+SQL 푸시다운)로 전환 설계 — 스펙 2026-06-08·ADR 0041. 구현 /next |
 
 > 의도적 예약(이슈 아님): authority·creator_id/updater_id(인증 H 때 강제)·domains(테넌트 골격) — ADR 0033 참조.
 
@@ -46,4 +47,6 @@
 - **앱 셸 메타화** — 탑바·브랜딩·계정 영역을 메타/설정 주도로
 - **인증/계정/권한(baseline H)** — authority 강제·creator/updater 기록(멀티유저·외부배포 트리거 시)
 - **검색 동적 옵션 소스** — optionSource 계약의 공통코드 원격 로드 구현
+- **선언적 쿼리 코어 구현** — I-44 소생: 연산자 레지스트리·QuerySpec·SQL 푸시다운 실행기·그리드 매퍼·3소비자 마이그레이션(스펙 2026-06-08·ADR 0041, /next)
+- **선언적 쿼리 후속** — 조인(reference 해석)·group-by/집계·표시명으로 검색/정렬(별도 ADR — 0041 코어 위에 얹음)
 - **마이그레이션 도입 재평가** — 스키마 안정·운영 근접 시점(ADR 0034 보류 해제 조건)

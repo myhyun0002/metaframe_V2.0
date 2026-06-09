@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-09 · 선언적 쿼리 계층 코어 설계 — 명명 연산자·SQL 푸시다운 (/design — 코드 0)
+
+- **무엇을**: 인메모리 load-all 한계(I-44 신규 등록)를 SQL 푸시다운으로 전환하는 범용 쿼리 계층 설계 — 스펙(2026-06-08-declarative-query-core) + ADR 0041. 코드로 현 상태 전수 실측(3소비자 load-all·matchesFilter 명명 op·deriveGridOptions 화이트리스트·동적 스토어 getRepository/applyBulk/tenantScope·SAFE_IDENTIFIER). **2층 설계**: ①코드 API(QuerySpec — 연산자 9종 단일 레지스트리[토큰→FindOperator]·복합 정렬·select/page·insert/update/delete/upsert·컬럼=프로퍼티/메타 참조로 문자열 0) ②HTTP 그리드 매퍼(현 와이어 보존). 사용자 합의 갈림길: 대소문자=동작 보존(like→ILIKE·eq/in 무시 일치)·페이지 clamp 보존(count→clamp)·연산자=코드 API 풀세트/그리드 부분 노출·복합 정렬=코드 API에만. **계약**: GridQuery/GridFilter/GridPage 와이어 0 변경·applyGridQuery 잔존(계산 읽기모델)·shared→platform 역의존 0(스코프는 호출자 주입)·순수 추가(비파괴, L2 통보 메모 ADR 수록). **死 메타 0**: 연산자×테스트 매트릭스(단위+it)로 모든 연산자·정렬·CRUD 동작 경로 증명을 성공 기준에 명시. 조인/집계/표시명 해석은 후속 슬라이스로 제외.
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: `/next`로 구현(스펙 §10 슬라이스 순서 — 연산자 레지스트리+QuerySpec+실행기 → 그리드 매퍼+3소비자 마이그레이션 → CRUD it 매트릭스 → 데모 스모크) → 완료 게이트 + 회귀 0 파리티 it → STATUS I-44 해결 표기 → L2 채널에 ADR 0041 통보.
+
 ## 2026-06-08 · 死 메타 소생 1차 구현 — I-40 ignore_on_save · I-41 search_init_val (/next)
 
 - **무엇을**: 스펙(2026-06-07-dead-meta)·ADR 0040 그대로 구현. **I-40**: types.ts 에 `omitIgnoredOnSave(columns, values, idField?)` 순수 함수 + 통합 GridColumn `ignoreOnSave?` 추가, columns.tsx 읽기 GridColumn `ignoreOnSave`·toGridColumns 매핑·`toWireValues` 3번째 인자 `idField?`(직렬화 후 제외 호출), server-grid-controls·master-detail 호출이 idField 전달(마스터=menu.idField·자식=DETAIL_ID_FIELD). defs.tsx readonly 주석 사실형 정돈. **I-41**: 새 순수 모듈 search-init.ts(initialFilterValues·mergeInitValues·resetPatch·clearedPatchValue) — URL 권위>initValue, 적용 4지점(grid-screen collectFilters→mergeInitValues / server-grid-controls nuqs 키별 withDefault=keys[0] initValue·나머지 '' / search-filters 빈 드래프트→clearedPatchValue·리셋→resetPatch / master-detail initialQuery→initialFilterValues, 재시드 effect 는 직렬화 키로 identity 보존). 메타 타입·HTTP·스키마·시드·props·backend 변경 0(계약 비파괴 — no-op→유효 행동 활성화).
