@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-10 · 객체 기반 CRUD 오버로드 설계 (/design — 코드 0)
+
+- **무엇을**: `queryFor` 타입드 빌더(`query-builder.ts`)에 객체 한 건 CRUD 오버로드를 더하는 설계 — 스펙(2026-06-10-object-based-crud) + ADR 0050. **실측**: typeorm `EntityMetadata.primaryColumns: ColumnMetadata[]`·`ColumnMetadata.propertyName: string`(클래스 프로퍼티명=`Condition.field` 규약과 동일) 타입 정의로 확인 — PK 자동 인식은 `repo.metadata.primaryColumns[0].propertyName`(id 하드코딩 금지). **설계 확정**: ① `insert(row: Partial<T>): Promise<T>` 단건 오버로드(`Array.isArray` 분기·기존 `insertRows([row])` 후 1행 반환) ② `update(obj, (c)=>[c.col]): Promise<void>` 객체 PK형(2인자 분기·obj 에서 PK 읽어 WHERE·select 지정 칼럼만 SET·`updateRows` 위임) ③ `delete(obj): Promise<void>` 객체 PK형(1인자 분기·`deleteRows` 위임) ④ PK 단일 전제(`primaryColumns.length!==1`=복합/부재 안내 throw)·PK 값 누락 throw(§7.6) ⑤ scope AND 병합(객체형도 다른 테넌트 못 건드림). **기각**: 문자열 칼럼명 select(→칼럼변수·타입안전)·이름 분리 메서드(→오버로드·인자형태 비중첩)·id 하드코딩(→메타)·복합 PK 자동(→이번 범위 밖·안내 throw). **계약**: `queryFor`/`TypedQuery` 순수 추가(기존 insert 배열·update 값·delete 0인자 시그니처·동작 불변·인자 형태 비중첩)·호환 불가 0·0041~0049 와 묶어 L2 1회 통보 합류.
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: `/next`로 query-builder.ts 오버로드 + PK 헬퍼(`primaryKeyField`) + 객체 CRUD it 매트릭스 구현 → 완료 게이트 전종 → 커밋·push.
+
 ## 2026-06-10 · web 표시 슬라이스 설계 — 참조/조인 표시 + 배열 col_type (/design — 코드 0·구현 보류)
 
 - **무엇을**: 백엔드가 0043 에서 만든 표시 자산(`col__display` 인라인·`col_type='array'`)이 web 그리드에서 死메타(소비 0)인 것을 살리는 렌더 설계 — 스펙(2026-06-10-web-display-reference-and-array) + ADR 0049. **실측**: `col__display` web grep 0(백엔드가 인라인하나 그리드는 원본만 렌더)·`array` col_type web 필드타입 0·빌더 드롭다운 0. **설계 확정**: ① 참조 표시=표시명 우선·원본 폴백(셀이 `row[col__display]` 있으면 표시명·없으면 `row[col]`·미매칭도 원본 코드로 정보 손실 0·원본은 툴팁) ② 참조 컬럼 감지=런타임 `${col}__display` 키 존재(추가 메타·계약 0·백엔드가 인라인한 컬럼만 자연 정합) ③ 배열 표시 필드타입 `array`(표시 전용·참조배열=col__display 콤마 분해 칩·비참조=JSON 파싱 칩·파싱 실패 원본 폴백·기존 badge/tag 토큰 재사용·편집기는 후속) ④ 빌더 col_type 'array' 노출(ENTITY_FIELD_TYPE 공통코드 시드 +1=시드 형상 변화=§8.3 계약·L2 통보 대상) ⑤ 시각=기존 토큰만(§7.3 흐릿 금지·하드코딩 hex 0). **구현 보류**: 렌더·상호작용이 본질이라 데모 시각 검증 없이 "동작 확인" 불가(§5.2)·자동 완주 금지 — 사용자가 데모 띄워 구현. **계약**: web 필드타입 +array(additive)·참조 표시는 런타임 감지(메타 0)·시드 +array(구현 시 L2 통보)·백엔드/HTTP/기존 필드타입 0 변경.
