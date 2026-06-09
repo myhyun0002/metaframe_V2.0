@@ -1,6 +1,6 @@
 import { Repository } from 'typeorm';
 import * as runner from './query-runner';
-import { and, havingAnd, havingOr, or, queryFor } from './query-builder';
+import { and, havingAnd, havingOr, on, or, queryFor } from './query-builder';
 import { AggregateRow } from './query-spec';
 
 jest.mock('./query-runner');
@@ -15,6 +15,11 @@ type Widget = { id: number; name: string; price: number; active: boolean };
 
 const repo = {} as Repository<Widget>;
 const scope = { domainId: 7 };
+
+type Entry = { id: number; name: string; owner_code: string; amount: number };
+type Owner = { id: number; code: string; label: string; region: string };
+const repoEntry = {} as Repository<Entry>;
+const repoOwner = { metadata: { tableName: 'q_owner' } } as unknown as Repository<Owner>;
 
 describe('and/or 결합자', () => {
   it('자식 노드를 and/or 그룹으로 묶는다', () => {
@@ -158,6 +163,113 @@ describe('queryFor 집계 체인 (groupBy→AggregateBuilder 위임)', () => {
       { where: undefined, groupBy: ['name'], aggregates: [], having: undefined, orderBy: [] },
       scope,
     );
+  });
+});
+
+describe('queryFor 타입드 join (.join→queryJoinPage 위임)', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('join→where→orderBy→select→page 를 JoinSpec+JoinQuerySpec 으로 queryJoinPage 에 위임한다', async () => {
+    (runner.queryJoinPage as jest.Mock).mockResolvedValue({ items: [], total: 0 });
+    await queryFor(repoEntry, scope)
+      .join(repoOwner, (a, b) => on(a.owner_code, b.code), { as: 'b', type: 'inner' })
+      .where((a, b) => and(a.amount.gt(50), b.region.ilike('%west%')))
+      .orderBy((a, b) => b.label.asc(), (a, b) => a.name.desc())
+      .select((a, b) => ({ owner_label: b.label, owner_region: b.region }))
+      .page(2, 10);
+
+    expect(runner.queryJoinPage).toHaveBeenCalledWith(
+      repoEntry,
+      {
+        table: 'q_owner',
+        as: 'b',
+        type: 'inner',
+        on: { leftField: 'owner_code', rightField: 'code' },
+        select: [
+          { alias: 'b', field: 'label', as: 'owner_label' },
+          { alias: 'b', field: 'region', as: 'owner_region' },
+        ],
+      },
+      {
+        where: {
+          and: [
+            { alias: 'e', field: 'amount', op: 'gt', value: 50 },
+            { alias: 'b', field: 'region', op: 'ilike', value: '%west%' },
+          ],
+        },
+        orderBy: [
+          { alias: 'b', field: 'label', dir: 'asc' },
+          { alias: 'e', field: 'name', dir: 'desc' },
+        ],
+        page: 2,
+        size: 10,
+      },
+      scope,
+    );
+  });
+
+  it('복합 ON 은 and(on,on) 로 묶이고 기본 type 은 left, select 미지정은 빈 배열로 위임한다', async () => {
+    (runner.queryJoinPage as jest.Mock).mockResolvedValue({ items: [], total: 0 });
+    await queryFor(repoEntry)
+      .join(repoOwner, (a, b) => and(on(a.owner_code, b.code), on(a.amount, b.id)), { as: 'b' })
+      .page(1, 20);
+
+    expect(runner.queryJoinPage).toHaveBeenCalledWith(
+      repoEntry,
+      {
+        table: 'q_owner',
+        as: 'b',
+        type: 'left',
+        on: {
+          and: [
+            { leftField: 'owner_code', rightField: 'code' },
+            { leftField: 'amount', rightField: 'id' },
+          ],
+        },
+        select: [],
+      },
+      { where: undefined, orderBy: [], page: 1, size: 20 },
+      {},
+    );
+  });
+
+  it('one 은 page(1,1) 로 위임하고 첫 행(없으면 null)을 돌려준다', async () => {
+    (runner.queryJoinPage as jest.Mock).mockResolvedValue({ items: [], total: 0 });
+    const row = await queryFor(repoEntry).join(repoOwner, (a, b) => on(a.owner_code, b.code), { as: 'b' }).one();
+    expect(row).toBeNull();
+    expect(runner.queryJoinPage).toHaveBeenCalledWith(
+      repoEntry,
+      expect.objectContaining({ as: 'b', type: 'left' }),
+      expect.objectContaining({ page: 1, size: 1 }),
+      {},
+    );
+  });
+});
+
+/**
+ * join 타입 강제(타입레벨) — 실행하지 않는다. select 별칭이 결과 타입에 나타나고, 없는 컬럼·잘못된 ON
+ * 컬럼을 @ts-expect-error 가 컴파일 단계에서 거부해야 통과한다(잘못된 경우 'Unused @ts-expect-error' 빌드 실패).
+ */
+async function joinTypeChecks(): Promise<void> {
+  const page = await queryFor(repoEntry)
+    .join(repoOwner, (a, b) => on(a.owner_code, b.code), { as: 'b' })
+    .select((a, b) => ({ ownerLabel: b.label, ownerRegion: b.region }))
+    .page(1, 10);
+  const label: string = page.items[0].ownerLabel; // select 별칭이 결과 타입에 나타난다(string)
+  const region: string = page.items[0].ownerRegion;
+  void label;
+  void region;
+  // @ts-expect-error B 에 없는 컬럼은 거부(select)
+  queryFor(repoEntry).join(repoOwner, (a, b) => on(a.owner_code, b.code), { as: 'b' }).select((a, b) => ({ x: b.nope }));
+  // @ts-expect-error ON 좌변은 A 의 keyof — 없는 컬럼 거부
+  queryFor(repoEntry).join(repoOwner, (a, b) => on(a.nope, b.code), { as: 'b' });
+  // @ts-expect-error where 의 A 컬럼 값 타입 강제 — amount(number)에 문자열 거부
+  queryFor(repoEntry).join(repoOwner, (a, b) => on(a.owner_code, b.code), { as: 'b' }).where((a) => a.amount.gt('x'));
+}
+
+describe('join 타입 강제(타입레벨)', () => {
+  it('joinTypeChecks 는 컴파일 단계에서 잘못된 컬럼/값을 거부한다(@ts-expect-error 로 증명)', () => {
+    expect(typeof joinTypeChecks).toBe('function');
   });
 });
 

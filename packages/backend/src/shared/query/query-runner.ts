@@ -43,8 +43,8 @@ import {
 /** 기본 페이지 크기 — 매퍼가 size 를 항상 채우지만 누락 시의 방어적 폴백. */
 const DEFAULT_PAGE_SIZE = 20;
 
-/** QueryBuilder 별칭 — 정렬 키를 별칭.프로퍼티명으로 적어 TypeORM 이 컬럼으로 해석하게 한다. */
-const ALIAS = 'e';
+/** QueryBuilder 별칭 — 정렬 키를 별칭.프로퍼티명으로 적어 TypeORM 이 컬럼으로 해석하게 한다. join 빌더의 본 테이블 alias 단일 출처. */
+export const ALIAS = 'e';
 
 /** 양의 정수면 그대로, 아니면 fallback. 0·음수·소수·NaN 을 걸러낸다. */
 function positiveIntOr(value: number | undefined, fallback: number): number {

@@ -1,9 +1,11 @@
 import { ObjectLiteral, Repository } from 'typeorm';
 import { GridPage } from './grid-query';
 import {
+  ALIAS,
   deleteRows,
   insertRows,
   queryAggregate,
+  queryJoinPage,
   queryOne,
   queryPage,
   updateRows,
@@ -13,9 +15,16 @@ import {
   AggregateItem,
   AggregateRow,
   AggregateSort,
+  AliasCondition,
   Condition,
   HavingCondition,
   HavingNode,
+  JoinOn,
+  JoinSelectItem,
+  JoinSort,
+  JoinSpec,
+  JoinType,
+  JoinWhereNode,
   QueryOp,
   Scope,
   Sort,
@@ -104,13 +113,23 @@ function makeColumns<T extends ObjectLiteral>(): Columns<T> {
   ) as Columns<T>;
 }
 
-/** AND 결합자 — 자식 노드들을 모두 충족해야 하는 그룹으로 묶는다(빈/단일 자식은 실행기가 평탄화). */
-export function and<T>(...nodes: WhereNode<T>[]): WhereNode<T> {
+/**
+ * AND 결합자 — 자식 노드들을 모두 충족해야 하는 그룹으로 묶는다(빈/단일 자식은 실행기가 평탄화).
+ * 세 문맥에 같은 결합자를 쓴다: 단일 테이블 where(WhereNode), join where(JoinWhereNode·alias 한정 leaf),
+ * 복합 join ON(JoinOn·등식 leaf). 오버로드 순서는 더 좁은 leaf(alias 필수·등식 전용)를 먼저 시도해
+ * 문맥별로 올바른 노드 타입을 돌려준다 — 명시 `<T>` 호출은 제네릭 WhereNode 오버로드로만 해석된다.
+ */
+export function and(...nodes: JoinWhereNode[]): JoinWhereNode;
+export function and(...nodes: JoinOn[]): JoinOn;
+export function and<T>(...nodes: WhereNode<T>[]): WhereNode<T>;
+export function and(...nodes: unknown[]): unknown {
   return { and: nodes };
 }
 
-/** OR 결합자 — 자식 노드 중 하나라도 충족하면 되는 그룹으로 묶는다. */
-export function or<T>(...nodes: WhereNode<T>[]): WhereNode<T> {
+/** OR 결합자 — 자식 노드 중 하나라도 충족하면 되는 그룹으로 묶는다(단일 테이블·join where 공용). */
+export function or(...nodes: JoinWhereNode[]): JoinWhereNode;
+export function or<T>(...nodes: WhereNode<T>[]): WhereNode<T>;
+export function or(...nodes: unknown[]): unknown {
   return { or: nodes };
 }
 
@@ -302,6 +321,16 @@ export interface TypedQuery<T extends ObjectLiteral> {
   delete(): Promise<void>;
   /** 충돌 컬럼(접근자 배열) 기준 멱등 upsert. */
   upsert(rows: Partial<T>[], conflict: (c: Columns<T>) => ColumnRef<T, keyof T & string>[]): Promise<void>;
+  /**
+   * 다른 정적 엔티티(B)와 join 한다 — 본 테이블(A)과 B 를 칼럼 변수로 묶어 join 빌더로 전이한다.
+   * ON 은 `on(a.fk, b.key)` 등식(복합은 and), 종류는 inner|left(기본 left). 이후 where/orderBy/select 는
+   * 양쪽 Columns 를 받아 표현하고, page/one 이 별칭 인라인된 결과를 낸다.
+   */
+  join<B extends ObjectLiteral>(
+    repoB: Repository<B>,
+    on: (a: AliasColumns<T>, b: AliasColumns<B>) => JoinOn,
+    options: { as: string; type?: JoinType },
+  ): TypedJoinQuery<T, B>;
 }
 
 /**
@@ -350,6 +379,188 @@ export function queryFor<T extends ObjectLiteral>(
         (ref) => (ref as unknown as { [FIELD]: keyof T & string })[FIELD],
       );
       return upsertRows(repo, rows as Record<string, unknown>[], conflictColumns, scope);
+    },
+    join<B extends ObjectLiteral>(
+      repoB: Repository<B>,
+      on: (a: AliasColumns<T>, b: AliasColumns<B>) => JoinOn,
+      options: { as: string; type?: JoinType },
+    ) {
+      const aCols = makeAliasColumns<T>(ALIAS);
+      const bCols = makeAliasColumns<B>(options.as);
+      const joinSpec: JoinSpec = {
+        table: repoB.metadata.tableName,
+        as: options.as,
+        type: options.type ?? 'left',
+        on: on(aCols, bCols),
+        select: [],
+      };
+      return makeJoinQuery<T, B, unknown>(repo, joinSpec, aCols, bCols, where, scope);
+    },
+  };
+  return builder;
+}
+
+/** 식별자(컬럼)·alias 를 ColumnRef 에 숨겨 싣는 키 — on()·select 가 별칭/필드를 추출하는 데 쓴다. */
+const ALIAS_SYM = Symbol('alias');
+
+/**
+ * join 한쪽 테이블의 alias 한정 컬럼 — 연산자는 alias 를 실은 AliasCondition 을, 정렬은 JoinSort 를 낸다.
+ * 값 타입 T[K]를 강제하고(단일 빌더와 동일), 결과 select 별칭의 값 타입을 환영 필드 __col 로 실어 나른다.
+ */
+export interface AliasColumnRef<T, K extends keyof T & string> {
+  eq(value: T[K]): AliasCondition;
+  ne(value: T[K]): AliasCondition;
+  gt(value: T[K]): AliasCondition;
+  gte(value: T[K]): AliasCondition;
+  lt(value: T[K]): AliasCondition;
+  lte(value: T[K]): AliasCondition;
+  like(value: T[K] & string): AliasCondition;
+  ilike(value: T[K] & string): AliasCondition;
+  notLike(value: T[K] & string): AliasCondition;
+  notIlike(value: T[K] & string): AliasCondition;
+  in(values: T[K][]): AliasCondition;
+  notIn(values: T[K][]): AliasCondition;
+  between(range: [T[K], T[K]]): AliasCondition;
+  notBetween(range: [T[K], T[K]]): AliasCondition;
+  isNull(): AliasCondition;
+  isNotNull(): AliasCondition;
+  asc(): JoinSort;
+  desc(): JoinSort;
+  /** select 별칭의 결과 값 타입을 싣는 환영 필드 — 런타임 없음(타입 추론 전용). */
+  readonly __col?: T[K];
+}
+
+/** Proxy alias 컬럼 접근자 형상 — 엔티티의 모든 프로퍼티명을 alias 한정 ColumnRef 로 노출한다. */
+export type AliasColumns<T> = { [K in keyof T & string]: AliasColumnRef<T, K> };
+
+/** 한 alias·컬럼에 묶인 AliasColumnRef 를 만든다 — 각 메서드가 alias 를 실은 leaf 를 반환한다. */
+function makeAliasColumnRef<T extends ObjectLiteral, K extends keyof T & string>(
+  alias: string,
+  field: K,
+): AliasColumnRef<T, K> {
+  const cond = (op: QueryOp, value?: unknown): AliasCondition => ({ alias, field, op, value });
+  return {
+    [FIELD]: field,
+    [ALIAS_SYM]: alias,
+    eq: (value) => cond('eq', value),
+    ne: (value) => cond('ne', value),
+    gt: (value) => cond('gt', value),
+    gte: (value) => cond('gte', value),
+    lt: (value) => cond('lt', value),
+    lte: (value) => cond('lte', value),
+    like: (value) => cond('like', value),
+    ilike: (value) => cond('ilike', value),
+    notLike: (value) => cond('notLike', value),
+    notIlike: (value) => cond('notIlike', value),
+    in: (values) => cond('in', values),
+    notIn: (values) => cond('notIn', values),
+    between: (range) => cond('between', range),
+    notBetween: (range) => cond('notBetween', range),
+    isNull: () => cond('isNull'),
+    isNotNull: () => cond('isNotNull'),
+    asc: () => ({ alias, field, dir: 'asc' }),
+    desc: () => ({ alias, field, dir: 'desc' }),
+  } as AliasColumnRef<T, K>;
+}
+
+/** 접근한 프로퍼티명을 런타임 캡처해 alias 한정 ColumnRef 를 돌려주는 Proxy. */
+function makeAliasColumns<T extends ObjectLiteral>(alias: string): AliasColumns<T> {
+  return new Proxy(
+    {},
+    { get: (_target, prop) => makeAliasColumnRef<T, keyof T & string>(alias, prop as keyof T & string) },
+  ) as AliasColumns<T>;
+}
+
+/** AliasColumnRef 에 숨긴 alias·field 를 꺼낸다 — on()·select 가 컬럼 식별자를 IR 로 옮기는 단일 경로. */
+function refParts(ref: unknown): { alias: string; field: string } {
+  const r = ref as { [FIELD]: string; [ALIAS_SYM]: string };
+  return { alias: r[ALIAS_SYM], field: r[FIELD] };
+}
+
+/** ON 등식 한 쌍 — 본 컬럼(A) = 조인 컬럼(B). 복합 ON 은 and(on(...), on(...)) 로 묶는다. */
+export function on<A, KA extends keyof A & string, B, KB extends keyof B & string>(
+  left: AliasColumnRef<A, KA>,
+  right: AliasColumnRef<B, KB>,
+): JoinOn {
+  return { leftField: refParts(left).field, rightField: refParts(right).field };
+}
+
+/** AliasColumnRef 의 환영 값 타입을 꺼내 select 별칭의 결과 값 타입을 만든다. */
+type InlineValue<R> = R extends AliasColumnRef<infer T, infer K>
+  ? K extends keyof T
+    ? T[K]
+    : unknown
+  : unknown;
+
+/** select 빌더가 반환한 {별칭: ColumnRef} 맵을 {별칭: 값타입} 결과 인라인 타입으로 바꾼다. */
+type InlineOf<S> = { [P in keyof S]: InlineValue<S[P]> };
+
+/**
+ * join 빌더 — 두 정적 엔티티(A·B)를 묶어 where/orderBy/select 를 양쪽 alias 컬럼으로 누적한 뒤 page/one 으로
+ * 실행한다. 결과는 A 엔티티 + select 별칭 인라인(타입 Inlined). 런타임은 실행기 queryJoinPage 에 위임한다.
+ * select 를 거치면 결과 타입이 별칭을 포함하도록 진화한다(타입 레벨).
+ */
+export interface TypedJoinQuery<A extends ObjectLiteral, B extends ObjectLiteral, Inlined = unknown> {
+  /** alias 한정 조건 트리 — 콜백이 양쪽 Columns 를 받아 and/or·16 연산자로 표현한다. */
+  where(build: (a: AliasColumns<A>, b: AliasColumns<B>) => JoinWhereNode): TypedJoinQuery<A, B, Inlined>;
+  /** 복합 정렬 — 콜백 순서가 곧 정렬 우선순위(양쪽 alias 컬럼 가능). */
+  orderBy(...builders: ((a: AliasColumns<A>, b: AliasColumns<B>) => JoinSort)[]): TypedJoinQuery<A, B, Inlined>;
+  /** 결과에 실을 컬럼을 별칭에 매핑한다 — 결과 타입이 그 별칭들을 포함하도록 진화한다. */
+  select<S extends Record<string, AliasColumnRef<A, keyof A & string> | AliasColumnRef<B, keyof B & string>>>(
+    build: (a: AliasColumns<A>, b: AliasColumns<B>) => S,
+  ): TypedJoinQuery<A, B, InlineOf<S>>;
+  /** 한 페이지 조회(검색·정렬·페이징·clamp) → {items,total}, 각 행에 select 별칭 인라인. */
+  page(page: number, size: number): Promise<GridPage<A & Inlined>>;
+  /** 누적 조건+스코프로 단건 조회 → 없으면 null(별칭 인라인 포함). */
+  one(): Promise<(A & Inlined) | null>;
+}
+
+/** join 빌더 구현 — where/orderBy/select 를 누적하고 page/one 에서 JoinSpec+JoinQuerySpec 으로 위임한다. */
+function makeJoinQuery<A extends ObjectLiteral, B extends ObjectLiteral, Inlined>(
+  repoA: Repository<A>,
+  joinSpec: JoinSpec,
+  aCols: AliasColumns<A>,
+  bCols: AliasColumns<B>,
+  carriedWhere: WhereNode<A> | undefined,
+  scope: Scope,
+): TypedJoinQuery<A, B, Inlined> {
+  let where: JoinWhereNode | undefined;
+  let orderBy: JoinSort[] = [];
+  let select: JoinSelectItem[] = [];
+  const run = async (): Promise<GridPage<A & Inlined>> => {
+    const spec = { where, orderBy, page: pageArgs.page, size: pageArgs.size };
+    const result = await queryJoinPage(repoA, { ...joinSpec, select }, spec, scope);
+    return result as unknown as GridPage<A & Inlined>;
+  };
+  const pageArgs: { page?: number; size?: number } = {};
+  void carriedWhere; // 단일 테이블 where 는 join where(alias 한정)와 형이 달라 join 진입 시 이어받지 않는다.
+  const builder: TypedJoinQuery<A, B, Inlined> = {
+    where(build) {
+      where = build(aCols, bCols);
+      return builder as TypedJoinQuery<A, B, Inlined>;
+    },
+    orderBy(...builders) {
+      orderBy = builders.map((b) => b(aCols, bCols));
+      return builder as TypedJoinQuery<A, B, Inlined>;
+    },
+    select(build) {
+      const map = build(aCols, bCols);
+      select = Object.entries(map).map(([as, ref]) => {
+        const { alias, field } = refParts(ref);
+        return { alias, field, as };
+      });
+      return builder as unknown as TypedJoinQuery<A, B, never>;
+    },
+    page(page, size) {
+      pageArgs.page = page;
+      pageArgs.size = size;
+      return run();
+    },
+    async one() {
+      pageArgs.page = 1;
+      pageArgs.size = 1;
+      const { items } = await run();
+      return items[0] ?? null;
     },
   };
   return builder;

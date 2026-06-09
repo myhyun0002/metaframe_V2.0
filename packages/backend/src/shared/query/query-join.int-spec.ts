@@ -1,6 +1,7 @@
 import { Column, DataSource, Entity, Index, PrimaryGeneratedColumn, Repository } from 'typeorm';
 import { bigintNumberTransformer } from '../persistence/bigint-number.transformer';
 import { buildDataSourceOptions } from '../persistence/data-source-options';
+import { and, on, queryFor } from './query-builder';
 import { queryJoinPage } from './query-runner';
 import { JoinSpec } from './query-spec';
 
@@ -60,6 +61,7 @@ class QRefEntryOrmEntity {
 describe('queryJoinPage (TypeORM/Postgres)', () => {
   let dataSource: DataSource;
   let repoEntry: Repository<QRefEntryOrmEntity>;
+  let repoOwner: Repository<QRefOwnerOrmEntity>;
   const scope = { domain_id: TENANT };
 
   /** 참조 테이블 — 같은 테넌트의 code 'A'/'B', 다른 테넌트의 동일 code 'A'(스코프 격리 확인용). */
@@ -96,7 +98,8 @@ describe('queryJoinPage (TypeORM/Postgres)', () => {
     await dataSource.initialize();
     await dataSource.synchronize(true);
     repoEntry = dataSource.getRepository(QRefEntryOrmEntity);
-    await dataSource.getRepository(QRefOwnerOrmEntity).save(owners);
+    repoOwner = dataSource.getRepository(QRefOwnerOrmEntity);
+    await repoOwner.save(owners);
   });
 
   afterAll(async () => {
@@ -222,5 +225,50 @@ describe('queryJoinPage (TypeORM/Postgres)', () => {
     await expect(
       queryJoinPage(repoEntry, { ...singleOn('inner'), table: 'q_ref_owner; DROP TABLE q_ref_entry' }, {}, scope),
     ).rejects.toThrow(/안전하지 않은 SQL 식별자/);
+  });
+
+  /**
+   * 타입드 빌더 join 체인이 실제 SQL 을 구동함을 끝까지 증명한다(빌더=死 메타 아님). queryFor(...).join(...)
+   * .where.orderBy.select.page 가 queryJoinPage 와 동일 결과를 내고, 복합 ON·양쪽 where·select 별칭 인라인이
+   * 빌더 경로로도 동작하는지 확인한다. on()/and(ON 오버로드)/alias 컬럼 접근자가 올바른 IR 을 만든다는 증명.
+   */
+  describe('queryFor 타입드 join 빌더 (end-to-end)', () => {
+    it('left join + select 별칭 인라인 — 매칭은 표시명, 무매칭은 null', async () => {
+      const { items, total } = await queryFor(repoEntry, scope)
+        .join(repoOwner, (a, b) => on(a.owner_code, b.code), { as: 'b', type: 'left' })
+        .orderBy((a) => a.name.asc())
+        .select((a, b) => ({ owner_label: b.label, owner_region: b.region }))
+        .page(1, 20);
+      expect(total).toBe(5);
+      const g = byName(items);
+      expect(g.e1.owner_label).toBe('Owner A');
+      expect(g.e1.owner_region).toBe('east');
+      expect(g.e3.owner_label).toBeNull();
+      expect(g.e4.owner_label).toBeNull();
+    });
+
+    it('inner + 복합 ON(and) + where 양쪽 + orderBy B — 빌더가 올바른 SQL 을 만든다', async () => {
+      const { items, total } = await queryFor(repoEntry, scope)
+        .join(repoOwner, (a, b) => and(on(a.owner_code, b.code), on(a.owner_tier, b.tier)), { as: 'b', type: 'inner' })
+        .where((a, b) => and(a.amount.gt(50), b.region.ilike('%e%')))
+        .orderBy((a, b) => b.label.desc())
+        .select((a, b) => ({ owner_label: b.label }))
+        .page(1, 20);
+      // 복합 ON: e1(A/gold)·e2(B/silver) 매칭(e5 tier 불일치 제외). amount>50: e1·e2. region '%e%': east·west 둘 다.
+      // label desc: 'Owner B'(e2) → 'Owner A'(e1).
+      expect(total).toBe(2);
+      expect(items.map((it) => it.name)).toEqual(['e2', 'e1']);
+      expect(byName(items).e2.owner_label).toBe('Owner B');
+    });
+
+    it('one — 첫 행을 별칭 인라인과 함께 돌려준다', async () => {
+      const row = await queryFor(repoEntry, scope)
+        .join(repoOwner, (a, b) => on(a.owner_code, b.code), { as: 'b', type: 'inner' })
+        .where((a) => a.name.eq('e2'))
+        .select((a, b) => ({ owner_label: b.label }))
+        .one();
+      expect(row?.name).toBe('e2');
+      expect((row as unknown as Record<string, unknown>).owner_label).toBe('Owner B');
+    });
   });
 });
