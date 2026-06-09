@@ -13,6 +13,7 @@ function def(name: string, description: string | null = null): EntityDef {
 function setup(all: EntityDef[]) {
   const defs = {
     findAll: jest.fn().mockResolvedValue(all),
+    findDefsPage: jest.fn().mockResolvedValue({ items: [], total: 0 }),
     findById: jest.fn((id: string) => Promise.resolve(all.find((d) => d.id === id) ?? null)),
     findColumns: jest.fn().mockResolvedValue([{ name: 'title' }]),
     applyEntityChanges: jest.fn().mockResolvedValue(undefined),
@@ -22,11 +23,20 @@ function setup(all: EntityDef[]) {
 }
 
 describe('ManageEntityDefsService (엔티티 메타 관리)', () => {
-  it('목록을 그리드 계약으로 — 화이트리스트 필터(name like)·페이징이 적용된다', async () => {
-    const { service } = setup([def('widgets'), def('orders'), def('wid_extra')]);
-    const page = await service.listPage({ filters: [{ field: 'name', op: 'like', value: 'wid' }] });
-    expect(page.total).toBe(2);
-    expect(page.items.map((d) => d.name)).toEqual(['wid_extra', 'widgets']); // 기본 정렬 name asc
+  it('목록은 URL키를 화이트리스트 QuerySpec 으로 바꿔 저장소 SQL 페이지에 위임한다', async () => {
+    const { service, defs } = setup([]);
+    const expected = { items: [def('widgets')], total: 1 };
+    (defs.findDefsPage as jest.Mock).mockResolvedValue(expected);
+
+    const page = await service.listPage({ name: 'wid' });
+
+    expect(page).toBe(expected);
+    expect(defs.findDefsPage).toHaveBeenCalledWith({
+      where: [{ field: 'name', op: 'ilike', value: '%wid%' }],
+      orderBy: [{ field: 'name', dir: 'asc' }],
+      page: undefined,
+      size: 20,
+    });
   });
 
   it('상세는 정의 + 컬럼 목록을 합친다(자식 그리드의 dataProp "columns")', async () => {

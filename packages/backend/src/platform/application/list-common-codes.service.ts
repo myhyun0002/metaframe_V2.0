@@ -1,9 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { applyGridQuery, GridPage, GridQuery } from '../../shared/query/grid-query';
+import { GridPage } from '../../shared/query/grid-query';
+import { gridRawToSpec } from '../../shared/query/grid-to-spec';
 import {
   CodeMap,
   CommonCode,
-  COMMON_CODE_GRID_OPTIONS,
+  COMMON_CODE_GRID_SPEC,
 } from '../domain/model/common-code';
 import {
   COMMON_CODE_REPOSITORY,
@@ -33,10 +34,9 @@ export class ListCommonCodesService implements ListCommonCodesUseCase {
     return this.repository.findAllGroups();
   }
 
-  // 그룹 목록을 그리드 계약({items,total})으로 — 전체를 읽어 메모리에서 필터·정렬·페이징한다(어드민 규모).
-  async listGroupsPage(query: GridQuery): Promise<GridPage<CommonCode>> {
-    const groups = await this.repository.findAllGroups();
-    return applyGridQuery(groups, query, COMMON_CODE_GRID_OPTIONS);
+  // 그룹 목록을 그리드 계약({items,total})으로 — URL 키 화이트리스트를 QuerySpec 으로 바꿔 SQL 로 내린다.
+  listGroupsPage(raw: Record<string, string>): Promise<GridPage<CommonCode>> {
+    return this.repository.findGroupsPage(gridRawToSpec(raw, COMMON_CODE_GRID_SPEC));
   }
 
   async getGroup(id: string): Promise<CommonCodeGroupDetail | null> {

@@ -1,4 +1,4 @@
-import { GridQueryOptions } from '../../../../shared/query/grid-query';
+import { GridSpec } from '../../../../shared/query/grid-to-spec';
 
 /**
  * 동적 엔티티 정의의 순수 도메인 표현 — "화면에서 정의한 엔티티" 메타 3테이블의 도메인 타입.
@@ -68,17 +68,15 @@ export interface EntityColumnDef {
 /**
  * 엔티티 목록 그리드 쿼리 화이트리스트 — 관리 화면 마스터 그리드(GET /entities/grid)가 쓰는
  * 검색·정렬 허용 필드. 여기 없는 필터·정렬 키는 무시된다(클라 필드명 불신·공통코드 동형).
+ * 이름·테이블명·설명은 부분일치(대소문자 무시)로 SQL 에 내려간다.
  */
-export const ENTITY_DEF_GRID_OPTIONS: GridQueryOptions<EntityDef> = {
+export const ENTITY_DEF_GRID_SPEC: GridSpec<EntityDef> = {
   filterable: {
-    name: { op: 'like', extract: (def) => def.name },
-    tableName: { op: 'like', extract: (def) => def.tableName },
-    description: { op: 'like', extract: (def) => def.description ?? '' },
+    name: { field: 'name', op: 'ilike', value: 'contains' },
+    tableName: { field: 'tableName', op: 'ilike', value: 'contains' },
+    description: { field: 'description', op: 'ilike', value: 'contains' },
   },
-  sortKeys: {
-    name: (def) => def.name,
-    tableName: (def) => def.tableName,
-  },
+  sortable: ['name', 'tableName'],
   defaultSort: 'name',
   defaultDir: 'asc',
   defaultSize: 20,

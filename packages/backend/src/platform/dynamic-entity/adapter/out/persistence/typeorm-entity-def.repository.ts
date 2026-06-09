@@ -2,6 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { In, Repository } from 'typeorm';
+import { GridPage } from '../../../../../shared/query/grid-query';
+import { queryPage } from '../../../../../shared/query/query-runner';
+import { QuerySpec } from '../../../../../shared/query/query-spec';
 import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
 import {
   EntityColumnChanges,
@@ -50,6 +53,16 @@ export class TypeOrmEntityDefRepository implements EntityDefRepository {
       order: { name: 'ASC' },
     });
     return rows.map((row) => EntityDefMapper.toDef(row));
+  }
+
+  // 엔티티 정의 한 페이지를 SQL 로 — 검색·정렬·페이징을 DB 에 내리고 현재 테넌트로 스코프한다.
+  async findDefsPage(spec: QuerySpec<EntityDef>): Promise<GridPage<EntityDef>> {
+    const page = await queryPage(
+      this.defs,
+      spec as QuerySpec<EntityDefOrmEntity>,
+      { domainId: this.tenant.domainId() },
+    );
+    return { items: page.items.map((row) => EntityDefMapper.toDef(row)), total: page.total };
   }
 
   async findById(id: string): Promise<EntityDef | null> {

@@ -1,7 +1,8 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { pgUserMessage } from '../../../shared/persistence/pg-user-message';
-import { applyGridQuery, GridPage, GridQuery } from '../../../shared/query/grid-query';
-import { ENTITY_DEF_GRID_OPTIONS, EntityDef } from '../domain/model/entity-def';
+import { GridPage } from '../../../shared/query/grid-query';
+import { gridRawToSpec } from '../../../shared/query/grid-to-spec';
+import { ENTITY_DEF_GRID_SPEC, EntityDef } from '../domain/model/entity-def';
 import {
   ENTITY_DEF_REPOSITORY,
   EntityColumnChanges,
@@ -29,9 +30,8 @@ export class ManageEntityDefsService implements ManageEntityDefsUseCase {
     @Inject(ENTITY_DEF_REPOSITORY) private readonly defs: EntityDefRepository,
   ) {}
 
-  async listPage(query: GridQuery): Promise<GridPage<EntityDef>> {
-    const all = await this.defs.findAll();
-    return applyGridQuery(all, query, ENTITY_DEF_GRID_OPTIONS);
+  listPage(raw: Record<string, string>): Promise<GridPage<EntityDef>> {
+    return this.defs.findDefsPage(gridRawToSpec(raw, ENTITY_DEF_GRID_SPEC));
   }
 
   async getDetail(id: string): Promise<EntityDefDetail | null> {

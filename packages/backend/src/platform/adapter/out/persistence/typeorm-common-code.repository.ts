@@ -2,6 +2,9 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 import { In, Repository } from 'typeorm';
+import { GridPage } from '../../../../shared/query/grid-query';
+import { queryPage } from '../../../../shared/query/query-runner';
+import { QuerySpec } from '../../../../shared/query/query-spec';
 import { CommonCode, CommonCodeDetail } from '../../../domain/model/common-code';
 import {
   CommonCodeDetailChanges,
@@ -48,6 +51,16 @@ export class TypeOrmCommonCodeRepository implements CommonCodeRepository {
       order: { name: 'ASC' },
     });
     return rows.map((row) => CommonCodeMapper.toGroup(row));
+  }
+
+  // 그룹 한 페이지를 SQL 로 — 검색·정렬·페이징을 DB 에 내리고 현재 테넌트로 스코프한다.
+  async findGroupsPage(spec: QuerySpec<CommonCode>): Promise<GridPage<CommonCode>> {
+    const page = await queryPage(
+      this.groups,
+      spec as QuerySpec<CommonCodeOrmEntity>,
+      { domainId: this.tenant.domainId() },
+    );
+    return { items: page.items.map((row) => CommonCodeMapper.toGroup(row)), total: page.total };
   }
 
   async findGroupById(id: string): Promise<CommonCode | null> {

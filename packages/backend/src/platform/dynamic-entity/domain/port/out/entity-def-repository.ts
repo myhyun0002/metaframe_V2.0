@@ -1,3 +1,5 @@
+import { GridPage } from '../../../../../shared/query/grid-query';
+import { QuerySpec } from '../../../../../shared/query/query-spec';
 import { ColType, EntityColumnDef, EntityDef, IdType } from '../../model/entity-def';
 
 export const ENTITY_DEF_REPOSITORY = Symbol('ENTITY_DEF_REPOSITORY');
@@ -59,6 +61,8 @@ export interface EntityColumnChanges {
 export interface EntityDefRepository {
   /** 현재 테넌트의 전체 엔티티 정의(부팅 재등록용). */
   findAll(): Promise<EntityDef[]>;
+  /** 엔티티 정의 한 페이지를 SQL 푸시다운으로 조회한다 — 테넌트 스코프는 구현이 주입한다. */
+  findDefsPage(spec: QuerySpec<EntityDef>): Promise<GridPage<EntityDef>>;
   /** id 로 1건 — 없으면 null. */
   findById(id: string): Promise<EntityDef | null>;
   /** /data/:entity 경로 세그먼트(name)로 1건 — 없으면 null(=404). */

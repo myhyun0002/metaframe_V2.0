@@ -1,6 +1,5 @@
 import { EntityColumnDef } from './entity-def';
 import {
-  comparableValue,
   deserializeValue,
   sanitizeWriteValues,
   stripHiddenColumns,
@@ -42,14 +41,5 @@ describe('row-codec (와이어 값 변환 순수 함수)', () => {
       created_at: 'ts', updated_at: 'ts',
     });
     expect(row).toEqual({ id: 'r1', title: '의자', created_at: 'ts', updated_at: 'ts' });
-  });
-
-  it('비교값 추출 — 날짜류는 epoch 숫자로(수치 gte/lte 비교 축), null 은 빈 문자열', () => {
-    const epoch = Date.parse('2026-06-06T00:00:00Z');
-    expect(comparableValue('datetime', new Date(epoch))).toBe(epoch);
-    expect(comparableValue('date', '2026-06-06T00:00:00Z')).toBe(epoch);
-    expect(comparableValue('number', 5)).toBe(5);
-    expect(comparableValue('boolean', true)).toBe(1);
-    expect(comparableValue('string', null)).toBe('');
   });
 });

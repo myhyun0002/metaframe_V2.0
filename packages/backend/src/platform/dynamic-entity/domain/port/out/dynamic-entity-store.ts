@@ -1,3 +1,5 @@
+import { GridPage } from '../../../../../shared/query/grid-query';
+import { QuerySpec } from '../../../../../shared/query/query-spec';
 import { EntityColumnDef, EntityDef } from '../../model/entity-def';
 
 export const DYNAMIC_ENTITY_STORE = Symbol('DYNAMIC_ENTITY_STORE');
@@ -41,8 +43,11 @@ export interface DynamicEntityStore {
   /** 파괴적 변경의 영향 추정용 행 수 — 테이블이 없으면 0. */
   countRows(tableName: string): Promise<number>;
 
-  /** 현재 테넌트의 전체 행(제네릭 grid 는 인메모리 applyGridQuery — 기존 모듈 동형). */
-  findAll(entityName: string): Promise<Record<string, unknown>[]>;
+  /** 현재 테넌트의 한 페이지를 SQL 푸시다운으로 조회한다(검색·정렬·페이징) — 테넌트 스코프는 자체 주입. */
+  findPage(
+    entityName: string,
+    spec: QuerySpec<Record<string, unknown>>,
+  ): Promise<GridPage<Record<string, unknown>>>;
   /** id_field 값으로 1건 — 없으면 null. */
   findById(entityName: string, id: string | number): Promise<Record<string, unknown> | null>;
   /** created/updated/deleted 를 단일 트랜잭션으로 반영한다 — 표준 컬럼은 서버 권위로 채운다. */

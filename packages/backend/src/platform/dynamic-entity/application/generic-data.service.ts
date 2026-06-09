@@ -1,19 +1,13 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { pgUserMessage } from '../../../shared/persistence/pg-user-message';
-import {
-  applyGridQuery,
-  GridPage,
-  GridQuery,
-  parseGridFilters,
-  parsePositiveInt,
-  SortDir,
-} from '../../../shared/query/grid-query';
+import { GridPage } from '../../../shared/query/grid-query';
+import { gridRawToSpec } from '../../../shared/query/grid-to-spec';
 import {
   MANAGE_PLATFORM_USE_CASE,
   ManagePlatformUseCase,
 } from '../../application/port/in/manage-platform.use-case';
 import { EntityColumnDef, EntityDef } from '../domain/model/entity-def';
-import { deriveGridOptions, normalizeFilterValues } from '../domain/model/grid-options';
+import { deriveGridSpec } from '../domain/model/grid-options';
 import { sanitizeWriteValues, stripHiddenColumns } from '../domain/model/row-codec';
 import {
   DYNAMIC_ENTITY_STORE,
@@ -64,17 +58,9 @@ export class GenericDataService implements GenericDataUseCase {
     if (!found) return null;
     const { def, columns } = found;
 
-    const options = deriveGridOptions(def, columns, DEFAULT_PAGE_SIZE);
-    const query: GridQuery = {
-      // 날짜류 필터 값은 비교 추출기와 같은 축(epoch)으로 정규화한다.
-      filters: normalizeFilterValues(columns, parseGridFilters(raw, options.filterable)),
-      sort: raw.sort || undefined,
-      dir: raw.dir === 'asc' || raw.dir === 'desc' ? (raw.dir as SortDir) : undefined,
-      page: parsePositiveInt(raw.page),
-      size: parsePositiveInt(raw.size),
-    };
-    const rows = await this.guarded(def, () => this.store.findAll(def.name));
-    const page = applyGridQuery(rows, query, options);
+    // entity_columns 파생 화이트리스트로 URL 키를 QuerySpec 으로 바꿔 SQL 로 검색·정렬·페이징한다.
+    const spec = gridRawToSpec(raw, deriveGridSpec(def, columns, DEFAULT_PAGE_SIZE));
+    const page = await this.guarded(def, () => this.store.findPage(def.name, spec));
     return { items: page.items.map(stripHiddenColumns), total: page.total };
   }
 

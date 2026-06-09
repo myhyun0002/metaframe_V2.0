@@ -57,15 +57,3 @@ export function stripHiddenColumns(row: Record<string, unknown>): Record<string,
   const hidden = new Set<string>(HIDDEN_RESPONSE_COLUMNS);
   return Object.fromEntries(Object.entries(row).filter(([key]) => !hidden.has(key)));
 }
-
-/** 검색/정렬 비교값 추출 — 날짜류는 epoch(ms) 숫자로(수치 gte/lte 가 그대로 탄다), 나머지는 원시값. */
-export function comparableValue(colType: ColType | undefined, value: unknown): string | number {
-  if (value === null || value === undefined) return '';
-  if (colType === 'date' || colType === 'datetime') {
-    const time = value instanceof Date ? value.getTime() : Date.parse(String(value));
-    return Number.isNaN(time) ? '' : time;
-  }
-  if (typeof value === 'number') return value;
-  if (typeof value === 'boolean') return value ? 1 : 0;
-  return String(value);
-}

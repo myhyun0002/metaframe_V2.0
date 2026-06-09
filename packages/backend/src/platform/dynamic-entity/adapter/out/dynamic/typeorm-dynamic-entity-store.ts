@@ -10,6 +10,9 @@ import {
 } from 'typeorm';
 import { buildDataSourceOptions } from '../../../../../shared/persistence/data-source-options';
 import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
+import { GridPage } from '../../../../../shared/query/grid-query';
+import { queryPage } from '../../../../../shared/query/query-runner';
+import { QuerySpec } from '../../../../../shared/query/query-spec';
 import { TenantContext } from '../../../../domain/port/out/tenant-context';
 import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
 import {
@@ -187,11 +190,14 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
     }
   }
 
-  async findAll(entityName: string): Promise<Record<string, unknown>[]> {
+  async findPage(
+    entityName: string,
+    spec: QuerySpec<Record<string, unknown>>,
+  ): Promise<GridPage<Record<string, unknown>>> {
     const entry = this.require(entityName);
-    return this.dataSource
-      .getRepository<Record<string, unknown>>(entityName)
-      .find({ where: this.tenantScope(entry) });
+    // 정적 repo 와 동일한 실행기 — getRepository 경유라 같은 코드가 돈다. 스코프는 자체 테넌트.
+    const repo = this.dataSource.getRepository<Record<string, unknown>>(entityName);
+    return queryPage(repo, spec, this.tenantScope(entry));
   }
 
   async findById(entityName: string, id: string | number): Promise<Record<string, unknown> | null> {

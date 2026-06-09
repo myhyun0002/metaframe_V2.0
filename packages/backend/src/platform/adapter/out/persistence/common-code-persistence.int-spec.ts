@@ -86,9 +86,7 @@ describe('공통코드 통합 (TypeORM/Postgres + Redis)', () => {
     await manage.createGroup({ name: 'ALIGNMENT', description: '셀 정렬' });
     await manage.createGroup({ name: 'SEARCH_OPER', description: '연산자' });
 
-    const page = await list.listGroupsPage({
-      filters: [{ field: 'name', op: 'like', value: 's' }],
-    });
+    const page = await list.listGroupsPage({ name: 's' });
     expect(page.total).toBe(2);
     expect(page.items.map((g) => g.name)).toEqual(['SEARCH_OPER', 'STATUS']);
   });

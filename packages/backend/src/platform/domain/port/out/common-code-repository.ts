@@ -1,3 +1,5 @@
+import { GridPage } from '../../../../shared/query/grid-query';
+import { QuerySpec } from '../../../../shared/query/query-spec';
 import { CommonCode, CommonCodeDetail } from '../../model/common-code';
 
 export const COMMON_CODE_REPOSITORY = Symbol('COMMON_CODE_REPOSITORY');
@@ -45,6 +47,8 @@ export interface CommonCodeGroupChanges {
  */
 export interface CommonCodeRepository {
   findAllGroups(): Promise<CommonCode[]>;
+  /** 그룹 한 페이지를 SQL 푸시다운으로 조회한다(검색·정렬·페이징) — 테넌트 스코프는 구현이 주입한다. */
+  findGroupsPage(spec: QuerySpec<CommonCode>): Promise<GridPage<CommonCode>>;
   findGroupById(id: string): Promise<CommonCode | null>;
   findGroupByName(name: string): Promise<CommonCode | null>;
   /** 한 그룹의 코드값 전부(rank 오름차순). */

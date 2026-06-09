@@ -1,4 +1,4 @@
-import { GridQueryOptions } from '../../../shared/query/grid-query';
+import { GridSpec } from '../../../shared/query/grid-to-spec';
 
 /**
  * 공통코드의 순수 도메인 표현 — 선택지(enum·상태값)를 DB 행으로 관리하는 2단계 레지스트리.
@@ -39,19 +39,16 @@ export type CodeMap = Record<string, CommonCodeDetail[]>;
 
 /**
  * 그룹 목록 그리드 쿼리 화이트리스트 — 메타 화면의 마스터 그리드(GET /common-codes/grid)가 쓰는
- * 검색·정렬 허용 필드. 여기 없는 필터·정렬 키는 무시된다(클라 필드명 불신).
+ * 검색·정렬 허용 필드. 여기 없는 필터·정렬 키는 무시된다(클라 필드명 불신). 이름·설명은 부분일치
+ * (대소문자 무시), bundle 은 정확일치(대소문자 무시)로 SQL 에 내려간다.
  */
-export const COMMON_CODE_GRID_OPTIONS: GridQueryOptions<CommonCode> = {
+export const COMMON_CODE_GRID_SPEC: GridSpec<CommonCode> = {
   filterable: {
-    name: { op: 'like', extract: (group) => group.name },
-    description: { op: 'like', extract: (group) => group.description ?? '' },
-    bundle: { op: 'eq', extract: (group) => group.bundle ?? '' },
+    name: { field: 'name', op: 'ilike', value: 'contains' },
+    description: { field: 'description', op: 'ilike', value: 'contains' },
+    bundle: { field: 'bundle', op: 'ilike', value: 'exact' },
   },
-  sortKeys: {
-    name: (group) => group.name,
-    description: (group) => group.description ?? '',
-    bundle: (group) => group.bundle ?? '',
-  },
+  sortable: ['name', 'description', 'bundle'],
   defaultSort: 'name',
   defaultDir: 'asc',
   defaultSize: 20,

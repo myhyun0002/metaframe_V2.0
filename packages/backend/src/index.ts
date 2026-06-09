@@ -29,6 +29,7 @@ export * from './shared/query/grid-query';
 export * from './shared/query/query-spec';
 export * from './shared/query/operators';
 export * from './shared/query/query-runner';
+export * from './shared/query/grid-to-spec';
 
 // 시드 헬퍼 — 멱등 화면/공통코드/동적 엔티티 시드. 서비스 시드 스크립트가 조립해 호출한다.
 export {

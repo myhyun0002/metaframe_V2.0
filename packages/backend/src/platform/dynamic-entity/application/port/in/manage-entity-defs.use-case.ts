@@ -1,4 +1,4 @@
-import { GridPage, GridQuery } from '../../../../../shared/query/grid-query';
+import { GridPage } from '../../../../../shared/query/grid-query';
 import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
 import {
   EntityColumnChanges,
@@ -15,8 +15,8 @@ export type EntityDefDetail = EntityDef & { columns: EntityColumnDef[] };
  * 공통코드 관리(/common-codes)와 동형: 마스터=entities·자식=entity_columns.
  */
 export interface ManageEntityDefsUseCase {
-  /** 엔티티 목록을 그리드 계약({items,total})으로 — 검색·정렬 키는 화이트리스트가 권위. */
-  listPage(query: GridQuery): Promise<GridPage<EntityDef>>;
+  /** 엔티티 목록을 그리드 계약({items,total})으로 — URL 키 화이트리스트로 SQL 검색·정렬·페이징한다. */
+  listPage(raw: Record<string, string>): Promise<GridPage<EntityDef>>;
   /** 엔티티 1건 + 컬럼 목록 — 없으면 null. */
   getDetail(id: string): Promise<EntityDefDetail | null>;
   /** 엔티티 정의 bulk(단일 트랜잭션) — 삭제는 컬럼·자식 관계 정의 동반 삭제. */

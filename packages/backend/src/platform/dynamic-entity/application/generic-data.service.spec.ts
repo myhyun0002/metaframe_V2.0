@@ -27,7 +27,7 @@ function setup(over: { def?: EntityDef | null; rows?: Record<string, unknown>[] 
     findColumns: jest.fn().mockResolvedValue(COLUMNS),
   } as unknown as EntityDefRepository;
   const store = {
-    findAll: jest.fn().mockResolvedValue(over.rows ?? []),
+    findPage: jest.fn().mockResolvedValue({ items: over.rows ?? [], total: (over.rows ?? []).length }),
     findById: jest.fn().mockResolvedValue({ id: 'r1', title: '의자', domain_id: 1, creator_id: null, updater_id: null }),
     applyBulk: jest.fn().mockResolvedValue(undefined),
   } as unknown as DynamicEntityStore;
@@ -37,16 +37,28 @@ function setup(over: { def?: EntityDef | null; rows?: Record<string, unknown>[] 
 }
 
 describe('GenericDataService (제네릭 /data 본체)', () => {
-  it('grid — 메타 파생 화이트리스트로 거르고 응답에서 테넌트·감사 컬럼을 뗀다', async () => {
-    const { service } = setup({
-      rows: [
-        { id: 'a', title: '의자', price: 1000, domain_id: 1, creator_id: null, updater_id: null },
-        { id: 'b', title: '책상', price: 3000, domain_id: 1, creator_id: null, updater_id: null },
-      ],
+  it('grid — 메타 파생 화이트리스트로 QuerySpec 을 만들어 저장소에 위임하고 응답에서 테넌트·감사 컬럼을 뗀다', async () => {
+    const { store, service } = setup();
+    (store.findPage as jest.Mock).mockResolvedValue({
+      items: [{ id: 'a', title: '의자', price: 1000, domain_id: 1, creator_id: null, updater_id: null }],
+      total: 1,
     });
-    const page = await service.getPage('widgets', { title: '의자' });
+
+    const page = await service.getPage('widgets', { title: '의자', price_gte: '500' });
+
     expect(page?.total).toBe(1);
     expect(page?.items[0]).toEqual({ id: 'a', title: '의자', price: 1000 });
+    // 메타 파생: title=ilike 부분일치, price_gte=gte 숫자, 기본 정렬 id asc.
+    expect(store.findPage).toHaveBeenCalledWith(
+      'widgets',
+      expect.objectContaining({
+        where: expect.arrayContaining([
+          { field: 'title', op: 'ilike', value: '%의자%' },
+          { field: 'price', op: 'gte', value: 500 },
+        ]),
+        orderBy: [{ field: 'id', dir: 'asc' }],
+      }),
+    );
   });
 
   it('미등록 엔티티는 null(컨트롤러가 404 로 바꾼다)', async () => {
@@ -90,7 +102,7 @@ describe('GenericDataService (제네릭 /data 본체)', () => {
 
   it('테이블 미존재(42P01) DB 에러는 apply 안내로 바뀐다(§7.6)', async () => {
     const { store, service } = setup();
-    (store.findAll as jest.Mock).mockRejectedValue(Object.assign(new Error('x'), { code: '42P01' }));
+    (store.findPage as jest.Mock).mockRejectedValue(Object.assign(new Error('x'), { code: '42P01' }));
     await expect(service.getPage('widgets', {})).rejects.toThrow(/엔티티 생성\/적용/);
   });
 });

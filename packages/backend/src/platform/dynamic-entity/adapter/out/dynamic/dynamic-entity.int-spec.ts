@@ -568,7 +568,7 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
   });
 
   it('편입 진화 — 편입 테이블도 이후 컬럼 추가/삭제가 같은 게이트로 반영된다(편입=초기 계획 0일 뿐)', async () => {
-    const adopt = await defs.listPage({ filters: [{ field: 'name', op: 'like', value: 'it_terms' }] });
+    const adopt = await defs.listPage({ name: 'it_terms' });
     const adoptId = adopt.items[0].id;
 
     // 컬럼 추가=가산적 — 즉시 실행되고 실제 terminologies 테이블에 컬럼이 생긴다.
@@ -625,7 +625,7 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
       updated: [],
       deleted: [],
     });
-    const page = await defs.listPage({ filters: [{ field: 'name', op: 'like', value: 'it_meta_' }] });
+    const page = await defs.listPage({ name: 'it_meta_' });
     expect(page.total).toBe(2);
     const metaA = page.items.find((d) => d.name === 'it_meta_a')!;
     const metaB = page.items.find((d) => d.name === 'it_meta_b')!;
@@ -709,7 +709,7 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
   });
 
   it('편입 엔티티 동기화 — 표준 컬럼이 노출 정책대로 행이 된다(감사 컬럼=숨김)', async () => {
-    const adopt = await defs.listPage({ filters: [{ field: 'name', op: 'like', value: 'it_terms' }] });
+    const adopt = await defs.listPage({ name: 'it_terms' });
     const result = await sync.sync(adopt.items[0].id);
     expect(result?.createdMenu).toBe(true);
 

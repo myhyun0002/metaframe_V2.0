@@ -1,5 +1,5 @@
 import { CodeMap, CommonCode, CommonCodeDetail } from '../../../domain/model/common-code';
-import { GridPage, GridQuery } from '../../../../shared/query/grid-query';
+import { GridPage } from '../../../../shared/query/grid-query';
 
 export const LIST_COMMON_CODES_USE_CASE = Symbol('LIST_COMMON_CODES_USE_CASE');
 
@@ -18,7 +18,8 @@ export interface CommonCodeGroupDetail extends CommonCode {
  */
 export interface ListCommonCodesUseCase {
   listGroups(): Promise<CommonCode[]>;
-  listGroupsPage(query: GridQuery): Promise<GridPage<CommonCode>>;
+  /** 그룹 한 페이지 — 컬럼별 URL 키 쿼리스트링을 화이트리스트로 풀어 SQL 검색·정렬·페이징한다. */
+  listGroupsPage(raw: Record<string, string>): Promise<GridPage<CommonCode>>;
   getGroup(id: string): Promise<CommonCodeGroupDetail | null>;
   getCodes(groups: string[]): Promise<CodeMap>;
 }

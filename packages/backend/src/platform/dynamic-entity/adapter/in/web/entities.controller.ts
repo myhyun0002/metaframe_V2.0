@@ -9,16 +9,9 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import {
-  GridPage,
-  GridQuery,
-  parseGridFilters,
-  parsePositiveInt,
-  SortDir,
-} from '../../../../../shared/query/grid-query';
+import { GridPage } from '../../../../../shared/query/grid-query';
 import {
   ColType,
-  ENTITY_DEF_GRID_OPTIONS,
   EntityDef,
   IdType,
 } from '../../../domain/model/entity-def';
@@ -188,17 +181,10 @@ export class EntitiesController {
   ) {}
 
   // 엔티티 목록을 그리드 계약({items,total})으로 — 관리 화면 마스터 그리드(resource_url)가 읽는다.
-  // 정적 경로라 :id 보다 먼저 선언한다. 검색·정렬 키는 화이트리스트(ENTITY_DEF_GRID_OPTIONS)가 권위.
+  // 정적 경로라 :id 보다 먼저 선언한다. 검색·정렬 키 해석·화이트리스트 권위는 유스케이스가 가진다.
   @Get('grid')
   grid(@Query() raw: Record<string, string>): Promise<GridPage<EntityDef>> {
-    const query: GridQuery = {
-      filters: parseGridFilters(raw, ENTITY_DEF_GRID_OPTIONS.filterable),
-      sort: raw.sort || undefined,
-      dir: raw.dir === 'asc' || raw.dir === 'desc' ? (raw.dir as SortDir) : undefined,
-      page: parsePositiveInt(raw.page),
-      size: parsePositiveInt(raw.size),
-    };
-    return this.manage.listPage(query);
+    return this.manage.listPage(raw);
   }
 
   // 엔티티 bulk 저장 — 마스터 그리드의 created/updated/deleted 를 단일 트랜잭션으로 반영한다.
