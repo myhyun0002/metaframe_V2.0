@@ -22,6 +22,9 @@ export { bigintNumberTransformer } from './shared/persistence/bigint-number.tran
 export { buildDataSourceOptions } from './shared/persistence/data-source-options';
 export { pgErrorCode, pgUserMessage } from './shared/persistence/pg-user-message';
 
+// 서버측 액션 핸들러 레지스트리 — 화면 버튼 서버 커스텀 동작의 확장점(L2 가 핸들러 등록).
+export * from './shared/action/action-registry';
+
 // 그리드 서버 쿼리 엔진 — 검색/정렬/페이징 화이트리스트 해석.
 export * from './shared/query/grid-query';
 

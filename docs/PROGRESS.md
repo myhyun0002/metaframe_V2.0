@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-10 · 死 메타 정리 2차 골격 구현 — 액션 프레임워크(I-42) (/next)
+
+- **무엇을**: 스펙(2026-06-10-action-framework-and-reserved-meta)·ADR 0048 그대로 백엔드 골격 구현. `shared/action/action-registry.ts` 신설 — `ActionHandler{key,run}` 포트·`ActionContext{logic,input}`·`ActionResult{ok,message?,data?}`·`ActionRegistry`(register[중복 거부]·has·dispatch[미등록 안내 거부·async 라 reject]·keys·키→핸들러 맵·분기 0). 도메인/프레임워크 무지 순수 클래스(NestJS 의존 0). index.ts 에 `export *`(L2 확장점 공개). 버튼 `logic` 메타가 `ActionContext.logic` 으로 흘러 핸들러가 소비하는 소생 경로. **I-43 은 코드 0**(ADR 판정만·STATUS 원장 갱신). **이번 범위=골격+단위 it 까지** — web 버튼→dispatch 와이어·HTTP 엔드포인트는 보류(소비 화면 0=死메타라·데모 확인 필요).
+- **검증**: 완료 게이트 전종 green — ① build · ② test 192(불변 187 + action-registry 단위 5: 등록·디스패치·logic/input 소비·logic null 전달·has/keys·미등록 안내 거부·중복 거부) · ③ test:it 126(**★0041~0047 파리티 불변** — 순수 추가) · ④ depcruise 0위반(backend 143+demo 58·shared→platform 역의존 0) · ⑤ dist 실재 · demo:check(web TS) green. **死 메타 0**: ActionRegistry 가 실제 핸들러 등록·디스패치·logic 소비를 단위 it 로 증명(골격 liveness·깡통 아님). **I-42 완전 해소 아님**(web 와이어 보류 — `logic` 화면 경로 0). **화면(web) 미변경**.
+- **다음 할 일**: ActionRegistry web 와이어 슬라이스(별도·데모 확인 필요) — 버튼 action/logic→`POST /actions/:key` dispatch 엔드포인트·web 버튼 클릭 핸들러. I-43 메타 소생은 각 큰 기능(폼 엔진·계산 컬럼·동적 master-detail) 사이클. 또는 STATUS §3 다른 후보.
+
 ## 2026-06-10 · 死 메타 정리 2차 설계 — 액션 프레임워크(I-42) + 예약 메타 판정(I-43) (/design — 코드 0)
 
 - **무엇을**: 미해결 死메타 I-42·I-43 소생 경로 설계 — 스펙(2026-06-10-action-framework-and-reserved-meta) + ADR 0048. **실측**: web `buttons.ts` 에 action 핸들러 레지스트리 존재(등록된 action 만 렌더 — `action` 은 死메타 아님)·死메타는 `menu_detail_buttons.logic`(자유텍스트 "커스텀 동작/핸들러 키"·소비 0). `action`=클라측이라 web 충분, `logic`=서버측 커스텀 동작 확장점 필요(본질 L2 영역→L1 은 프레임워크만·§8.2). **I-42 설계**: 서버측 `ActionRegistry`(register 중복거부·has·dispatch 미등록안내·keys·키→핸들러 맵·분기 0)+`ActionHandler{key,run}`+`ActionContext{logic,input}`(버튼 logic 이 핸들러 입력으로 흐름=소생 경로)+`ActionResult{ok,message?,data?}`. shared 도메인/프레임워크 무지 순수 인프라·index.ts 공개(L2 확장점). 흐름(web 보류): 버튼→`POST /actions/:key`(보류)→dispatch→handler. **이번 범위=백엔드 골격+단위 it 까지**(web 버튼→dispatch 와이어·HTTP 엔드포인트는 소비 화면 0=死메타라 보류·데모 확인 필요). **I-43 판정**(구현 0): form_editor·form_validator(폼 엔진)·ref_url(폼/참조 링크)·virtual_field(계산 컬럼)·ext_entity·entity_children(동적 master-detail — EntityChildDef 정의 인프라 존재·소비만 미도입) **전부 소생 보류(로드맵 합류)·제거 0**(우발 cruft 아님). **死메타0**: ActionRegistry 가 실제 핸들러 등록·디스패치·logic 소비를 단위 it 로 증명(골격 liveness). I-42 완전 해소 아님(web 와이어 보류)·I-43 판정만. **계약**: 순수 추가(ActionHandler·ActionRegistry·ActionContext·ActionResult 신규 export·L2 확장점)·기존 표면/메타/HTTP/시드/web 0 변경·shared→platform 역의존 0·호환 불가 0.

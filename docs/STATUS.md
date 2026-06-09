@@ -23,7 +23,7 @@
 | 검색 동적 옵션 소스(optionSource) | 부분 | **백엔드 API 구현 완료(0047·test:it 126)** — 공통코드는 기존 `/common-codes/codes` 재사용·엔티티 컬럼 distinct 는 신규 `GET /data/:entity/options/:column`(store distinctValues=queryAggregate groupBy). web OptionSource 등록·렌더 보류(데모 확인 필요). 편집은 bake-in으로 동작 |
 | 인증/계정/권한(baseline H) | ❌ | authority·creator_id/updater_id 예약 스키마만(의도적 deferred) |
 | 폼/입력 엔진 | ❌ | formEditor·formValidator·refUrl 메타 정의만(I-43) |
-| 버튼 커스텀 로직(logic) 핸들러 | ❌ | 키 정의·빌더 칸만(I-42) |
+| 버튼 커스텀 로직(logic) 핸들러 | 부분 | 서버측 `ActionRegistry` 확장점 백엔드 골격 구현(0048·단위 it·index.ts 공개 L2 확장점). web 버튼→dispatch 와이어·HTTP 보류(데모 확인 필요·I-42) |
 | 화면 검증 하니스(apps/demo 데모 앱) | ✅ | 스모크 통과(2026-06-07 — 셸·self-hosting 1바퀴·빌더·死 메타 실증·에러 UX) — §5.2 개정 완료. 화면 변경은 데모에서 확인 |
 | ORM 표준 엔티티 베이스(StandardOrmEntity) | ✅ | 구현 완료(2026-06-07) — 12종 상속 전환+api_credential surrogate id+표준 정합 단위 테스트(ADR 0039·스펙 2026-06-07). L2 상속 표면 공개 |
 
@@ -33,8 +33,8 @@
 |---|------|------|------|
 | I-40 | 2026-06-07 | 해결(2026-06-08·소생) | **死 메타: `ignore_on_save`** — 클라 toWireValues 단일 지점에서 제외 구현(omitIgnoredOnSave·idField 면제·마스터/자식 동일). 동작 고정 단위 테스트. ADR 0040·스펙 2026-06-07-dead-meta |
 | I-41 | 2026-06-07 | 해결(2026-06-08·소생) | **死 메타: `search_init_val`** — URL 권위>initValue·명시 빈 `?key=`·리셋=화면 기본 복귀 구현, 합성 규칙은 search-init 순수 모듈 한 곳(RSC 조회·nuqs 기본값·검색폼 patch·자식 초기 쿼리 4지점). nuqs clearOnDefault 실측 확인. ADR 0040·스펙 2026-06-07-dead-meta |
-| I-42 | 2026-06-07 | 미해결 | **死 메타: `menu_detail_buttons.logic`** — 빌더에 편집 칸 실재, 런타임 핸들러 0(§2 "설정 칸은 있는데 적용 0" 정의에 정확히 해당). menu_details 예약 4종(view_section·entity_id·association·custom_view)도 소비 0 |
-| I-43 | 2026-06-07 | 미해결 | **예약 메타(정의만·빌더 칸 없음)**: menu_columns의 formEditor·formValidator·refUrl(폼 엔진 미도입)·virtualField(web 소비 0)·entity_defs.ext_entity·entity_children 테이블. 폼/액션 엔진 설계 시 소생 또는 정리 결정 |
+| I-42 | 2026-06-07 | 부분(2026-06-10·골격·0048) | **死 메타: `menu_detail_buttons.logic`** — 서버측 `ActionRegistry` 확장점 백엔드 골격 구현(register/dispatch·키→핸들러 맵·logic 소비·단위 it 5·index.ts 공개 L2 확장점). **web 버튼→dispatch 와이어·HTTP 엔드포인트 보류(화면 검증 필요)** — `logic` 의 화면 경로는 아직 0이라 완전 해소 아님. menu_details 예약 4종(view_section·entity_id·association·custom_view)도 소비 0 |
+| I-43 | 2026-06-07 | 판정(2026-06-10·0048·소생 보류) | **예약 메타**: formEditor·formValidator(폼 엔진)·refUrl(폼/참조 링크)·virtualField(계산 컬럼)·entity_defs.ext_entity·entity_children(동적 master-detail — EntityChildDef 정의 인프라 존재·소비 미도입). **판정=전부 소생 보류(로드맵 기능 합류·제거 0)** — 우발 cruft 아님. 각 큰 기능 사이클에서 소생 |
 | I-44 | 2026-06-08 | 해결(2026-06-09·3248e11) | **목록 조회 인메모리 load-all** — 선언적 쿼리 코어(연산자 레지스트리+QuerySpec+SQL 실행기+그리드 매퍼)로 3소비자(generic-data·list-common-codes·manage-entity-defs)를 SQL 푸시다운 전환. 와이어 0 변경·회귀 0(파리티 it)·死 메타 0(연산자×테스트 매트릭스 it). 스펙 2026-06-08·ADR 0041 |
 
 > 의도적 예약(이슈 아님): authority·creator_id/updater_id(인증 H 때 강제)·domains(테넌트 골격) — ADR 0033 참조.
@@ -43,7 +43,7 @@
 
 - **폼/입력 엔진** — formEditor·formValidator·refUrl 소생(I-43과 합류). 그리드 밖 단건 입력 화면의 메타화
 - **액션 프레임워크** — 버튼 logic 핸들러 확장 지점(I-42 소생): 레지스트리 등록형, 분기 금지(§3.2)
-- **死 메타 정리 2차** — **설계 완료(2026-06-10·ADR 0048)**. I-42(buttons.logic)=서버측 ActionRegistry 확장점 백엔드 골격 설계(web 와이어 보류)·I-43(예약 메타)=전부 소생 보류 판정(로드맵 합류·제거 0)
+- **死 메타 정리 2차** — **골격 구현 완료(2026-06-10·ADR 0048·test 192)**. I-42(buttons.logic)=서버측 ActionRegistry 확장점 백엔드 골격 구현(단위 it 5·web 버튼→dispatch 와이어 보류)·I-43(예약 메타)=전부 소생 보류 판정(로드맵 합류·제거 0). 후속: ActionRegistry web 와이어+HTTP dispatch(데모 확인 필요)
 - **앱 셸 메타화** — 탑바·브랜딩·계정 영역을 메타/설정 주도로
 - **인증/계정/권한(baseline H)** — authority 강제·creator/updater 기록(멀티유저·외부배포 트리거 시)
 - **검색 동적 옵션 소스** — optionSource 계약의 공통코드 원격 로드 구현
