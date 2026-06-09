@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-10 · web 표시 슬라이스 설계 — 참조/조인 표시 + 배열 col_type (/design — 코드 0·구현 보류)
+
+- **무엇을**: 백엔드가 0043 에서 만든 표시 자산(`col__display` 인라인·`col_type='array'`)이 web 그리드에서 死메타(소비 0)인 것을 살리는 렌더 설계 — 스펙(2026-06-10-web-display-reference-and-array) + ADR 0049. **실측**: `col__display` web grep 0(백엔드가 인라인하나 그리드는 원본만 렌더)·`array` col_type web 필드타입 0·빌더 드롭다운 0. **설계 확정**: ① 참조 표시=표시명 우선·원본 폴백(셀이 `row[col__display]` 있으면 표시명·없으면 `row[col]`·미매칭도 원본 코드로 정보 손실 0·원본은 툴팁) ② 참조 컬럼 감지=런타임 `${col}__display` 키 존재(추가 메타·계약 0·백엔드가 인라인한 컬럼만 자연 정합) ③ 배열 표시 필드타입 `array`(표시 전용·참조배열=col__display 콤마 분해 칩·비참조=JSON 파싱 칩·파싱 실패 원본 폴백·기존 badge/tag 토큰 재사용·편집기는 후속) ④ 빌더 col_type 'array' 노출(ENTITY_FIELD_TYPE 공통코드 시드 +1=시드 형상 변화=§8.3 계약·L2 통보 대상) ⑤ 시각=기존 토큰만(§7.3 흐릿 금지·하드코딩 hex 0). **구현 보류**: 렌더·상호작용이 본질이라 데모 시각 검증 없이 "동작 확인" 불가(§5.2)·자동 완주 금지 — 사용자가 데모 띄워 구현. **계약**: web 필드타입 +array(additive)·참조 표시는 런타임 감지(메타 0)·시드 +array(구현 시 L2 통보)·백엔드/HTTP/기존 필드타입 0 변경.
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: 사용자가 데모(`demo:seed`·`demo:service`·`demo:web`→:4001)에서 구현·확인 — 참조 표시 우선 렌더(columns)·array 표시 필드타입 등록·ENTITY_FIELD_TYPE +array 시드·스모크(참조 표시·배열 칩·빌더 드롭다운). 배열/참조 편집기는 후속 슬라이스.
+
 ## 2026-06-10 · 死 메타 정리 2차 골격 구현 — 액션 프레임워크(I-42) (/next)
 
 - **무엇을**: 스펙(2026-06-10-action-framework-and-reserved-meta)·ADR 0048 그대로 백엔드 골격 구현. `shared/action/action-registry.ts` 신설 — `ActionHandler{key,run}` 포트·`ActionContext{logic,input}`·`ActionResult{ok,message?,data?}`·`ActionRegistry`(register[중복 거부]·has·dispatch[미등록 안내 거부·async 라 reject]·keys·키→핸들러 맵·분기 0). 도메인/프레임워크 무지 순수 클래스(NestJS 의존 0). index.ts 에 `export *`(L2 확장점 공개). 버튼 `logic` 메타가 `ActionContext.logic` 으로 흘러 핸들러가 소비하는 소생 경로. **I-43 은 코드 0**(ADR 판정만·STATUS 원장 갱신). **이번 범위=골격+단위 it 까지** — web 버튼→dispatch 와이어·HTTP 엔드포인트는 보류(소비 화면 0=死메타라·데모 확인 필요).
