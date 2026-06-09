@@ -25,11 +25,11 @@ export class EntityDefOrmEntity extends StandardOrmEntity {
   @Column({ name: 'description', type: 'varchar', nullable: true })
   description!: string | null;
 
-  // 그리드 조회 URL(기본 /data/{name}) — 동기화(S3)가 menus.resource_url 에 넣을 값.
+  // 그리드 조회 URL(기본 /data/{name}) — 동기화가 menus.resource_url 에 넣을 값.
   @Column({ name: 'resource_url', type: 'varchar' })
   resourceUrl!: string;
 
-  // 그리드 저장 URL(기본 /data/{name}/bulk) — 동기화(S3)가 menus.grid_save_url 에 넣을 값.
+  // 그리드 저장 URL(기본 /data/{name}/bulk) — 동기화가 menus.grid_save_url 에 넣을 값.
   @Column({ name: 'save_url', type: 'varchar' })
   saveUrl!: string;
 

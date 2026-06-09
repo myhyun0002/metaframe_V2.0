@@ -49,7 +49,7 @@ export class EntityColumnDefOrmEntity extends StandardOrmEntity {
   @Column({ name: 'uniq_rank', type: 'int', nullable: true })
   uniqRank!: number | null;
 
-  // 용어 키(null 허용) — 동기화(S3) 시 menu_columns.term 으로 전달된다.
+  // 용어 키(null 허용) — 동기화 시 menu_columns.term 으로 전달된다.
   @Column({ name: 'term', type: 'varchar', nullable: true })
   term!: string | null;
 

@@ -125,7 +125,7 @@ export class MenuColumnOrmEntity extends StandardOrmEntity {
   defVal!: string | null;
 
   // --- 참조 바인딩(옵션 소스) ---
-  // 옵션 소스 종류('OptionSet'=프론트 정적 세트 | 'CommonCode'=공통코드 그룹, S3~S5). null=바인딩 없음.
+  // 옵션 소스 종류('OptionSet'=프론트 정적 세트 | 'CommonCode'=공통코드 그룹). null=바인딩 없음.
   @Column({ name: 'ref_type', type: 'varchar', nullable: true })
   refType!: string | null;
   // 바인딩 이름(옵션셋 키 또는 공통코드 그룹명) — select 류 편집/검색 위젯의 선택지 출처.
