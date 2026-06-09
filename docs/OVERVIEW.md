@@ -1,7 +1,7 @@
 # OVERVIEW.md — 전체 설계 누적 지도
 
 > **마지막 갱신: 2026-06-09**
-> (최신 구현: 쿼리 계층 5종 0041~0045 전부 구현 완료 — 코어·연산자16/AND-OR 트리·타입드 빌더·참조/조인 표시·group-by 집계·집계 빌더 체인·queryFor 타입드 join(단일·inner/left·복합 ON·select 인라인). test:it 121·파리티 110 불변. **L2 1회 통보 대기**(ADR 0041~0045·전부 순수 추가). 후속: 다중 join·동적 join·집계/join HTTP+화면)
+> (최신 구현: 쿼리 계층 5종 0041~0045 전부 구현 완료 — 코어·연산자16/AND-OR 트리·타입드 빌더·참조/조인 표시·group-by 집계·집계 빌더 체인·queryFor 타입드 join(단일·inner/left·복합 ON·select 인라인). test:it 121·파리티 110 불변. **L2 1회 통보 대기**(ADR 0041~0045·전부 순수 추가). **다중 join 체인 + 동적 엔티티 join 설계 완료(ADR 0046 — 가변 제네릭 스파이크 GO)**. 후속: 집계/join HTTP+화면)
 > 이 파일은 "무엇이 있고 어떤 상태인지"의 지도다. 갱신은 바뀐 줄만(전체 재작성 금지).
 > 현황·이슈는 [STATUS.md](STATUS.md), 작업 이력은 [PROGRESS.md](PROGRESS.md), 규칙은 [CLAUDE.md](../CLAUDE.md)·[ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -92,6 +92,7 @@
 | 0043 | 엔티티 참조/조인 | 컬럼 참조 표시명 해석·검색·정렬 — entity_columns +3컬럼(ref_entity·ref_value_field·ref_display_field)·메타 주도 SQL leftJoin(FK 0·SAFE_IDENTIFIER)·단일=join+getRawAndEntities·배열(col_type='array')=상관 서브쿼리(string_agg·EXISTS·::jsonb 가드)·`/data` items 에 `col__display` 인라인. 순수 추가·파리티 85 보존. **슬라이스1(메타+sync)·2(단일)·3(배열 — ColType+'array'·REF_KIND 갈래 레지스트리·가드) 구현 완료(2026-06-09·test:it 95). 빌더/web 표시·편집 노출은 별도 web 슬라이스 보류** |
 | 0044 | group-by/집계 | 별도 AggregateSpec(groupBy·count/sum/avg/min/max·having)+queryAggregate 실행기+타입드 빌더 staged 집계 체인(.groupBy 후 집계행 전이·타입레벨). having=operators 레지스트리 엔트리에 havingSql 렌더 추가(비교 의미 단일 출처). HTTP 미노출(엔드포인트+화면은 별도 사이클). 순수 추가·파리티 85 보존. **슬라이스4(집계 코어 — AggregateSpec·queryAggregate·operators havingSql/havingParams 단일출처·집계값 타입 실측 고정) + 슬라이스5(queryFor 타입드 빌더 staged 집계 체인 — .groupBy→AggregateBuilder 전이·.agg/.having(havingAnd·havingOr 트리)/.orderBy/.rows·queryAggregate 위임·타입레벨 @ts-expect-error+빌더 e2e it) 구현 완료(2026-06-09·test:it 110·파리티 85 불변)** |
 | 0045 | queryFor 타입드 join | 단일 join(A↔B 하나)을 칼럼 변수로 — `queryFor(repoA).join(repoB,(a,b)=>on(a.fk,b.key),{type})`·ON 등식(복합=and(on,on))·inner/left(기본 left)·where/orderBy 양쪽 alias·select 별칭 인라인(0043 getRawAndEntities 동형)·결과=A+별칭 타입드. 실행기 단일 경로 확장(queryPage/queryAggregate 무변경)·순수 추가·파리티 110 게이트. raw 문자열·테이블명·비교기호 dev 0. 다중 join·동적 join·join HTTP 범위 밖(후속). **s1(JoinSpec IR+queryJoinPage 실행기·JOIN_METHOD/renderJoinOn/applyJoinWhere[operators toHavingSql]/B별칭정렬·it 8) + s2(queryFor.join 빌더·on()·and/or 오버로드[JoinWhereNode·JoinOn disjoint]·AliasColumnRef 값타입강제·select→InlineOf 결과진화·타입레벨+빌더 e2e it) 구현 완료(2026-06-09·test:it 121·파리티 110 불변). 쿼리 5종(0041~0045) 완료 — L2 1회 통보 대기** |
+| 0046 | 다중 join 체인 + 동적 엔티티 join | 단일 join(0045) 위에 순수 추가 — (A)다중 join: `queryFor(repoA).join(repoB,..).join(repoC,..)` 누적 체인·where/orderBy/select/on 콜백이 누적 alias 전부 받음·**가변 제네릭 TS 타입 스파이크로 성립 확인(GO)**(AliasColsTuple/AnyAliasRefOf)·JoinOn leaf +leftAlias?/rightAlias?(미지정=기존=파리티)·queryJoinPage JoinSpec[] 확장(단일=길이1)·빌더 TypedJoinQuery 가변 튜플 `<E>`. (B)동적 join: `DynamicEntityStore.findPageJoined(entityName, DynamicJoinSpec, spec)`·entity→table 해석 후 queryJoinPage 위임·HTTP 미노출. 순수 추가(TypedJoinQuery arity 변경은 L2 통보 미발송=라이브 계약 아님·추론 경유 불변)·shared→platform 역의존 0·파리티 110 게이트. s1(IR alias+실행기 배열) s2(빌더 가변 튜플) s3(동적 findPageJoined). **설계 완료(2026-06-09)** |
 
 ## 4. 스펙 인덱스 (docs/specs/)
 
@@ -124,3 +125,4 @@
 | 2026-06-09 query-builder-and-full-operators | 쿼리 계층 완성 — 연산자 16종(7종 추가)·AND/OR 중첩 조건 트리 IR(WhereNode, 하위호환)·실행기 QueryBuilder 통일(FindOperator 재사용)·타입드 플루언트 빌더(queryFor·Proxy ColumnRef·and/or·값타입 강제·CRUD 위임, 정적 전용)·연산자/그룹×테스트 매트릭스·파리티 it 하드 게이트 |
 | 2026-06-09 reference-join-and-aggregate | 쿼리 계층 마무리 — (A)참조/조인: entity_columns 참조 3컬럼·RefSpec 주입·메타 주도 leftJoin/상관 서브쿼리·단일/배열 표시·검색·정렬·`col__display` 인라인·sync 전파 (B)집계: AggregateSpec·queryAggregate·having 레지스트리 단일출처·빌더 staged 타입·HTTP 미노출. 실측 고정 3종(스파이크 폐기)·기능×테스트 매트릭스·파리티 85 게이트·구현 슬라이스 |
 | 2026-06-09 queryfor-typed-join | queryFor 타입드 단일 join — `on(a.fk,b.key)` 칼럼변수 ON(복합=and)·inner/left·where/orderBy 양쪽 alias·select 별칭 인라인(getRawAndEntities 0043 동형)·결과 A+별칭 타입드·실행기 단일 경로 확장(queryPage/queryAggregate 무변경)·기능×테스트 매트릭스·파리티 110 게이트·슬라이스 s1(IR+실행기)·s2(빌더) |
+| 2026-06-09 multi-join-and-dynamic-join | 다중 join 체인 + 동적 엔티티 join — (A)queryFor 누적 체인(가변 제네릭 튜플·스파이크 GO)·JoinOn alias 옵션·queryJoinPage JoinSpec[] 확장·TypedJoinQuery 가변 `<E>` (B)동적 store findPageJoined(entity→table 해석·queryJoinPage 위임·HTTP 미노출). 순수 추가·파리티 110 게이트·슬라이스 s1(IR+실행기)·s2(빌더)·s3(동적) |
