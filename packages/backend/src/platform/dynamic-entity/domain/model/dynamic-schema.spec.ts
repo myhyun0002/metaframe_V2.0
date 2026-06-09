@@ -20,6 +20,9 @@ function column(over: Partial<EntityColumnDef> & Pick<EntityColumnDef, 'name'>):
     rank: 0,
     uniqRank: null,
     term: null,
+    refEntity: null,
+    refValueField: null,
+    refDisplayField: null,
     ...over,
   };
 }

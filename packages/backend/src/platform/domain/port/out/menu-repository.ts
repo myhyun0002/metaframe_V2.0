@@ -54,6 +54,9 @@ export interface NewMenuColumn {
   refType?: RefType | null;
   refName?: string | null;
   refUrl?: string | null;
+  refEntity?: string | null;
+  refValueField?: string | null;
+  refDisplayField?: string | null;
 }
 
 export type MenuColumnPatch = Partial<Omit<NewMenuColumn, 'menuId'>>;

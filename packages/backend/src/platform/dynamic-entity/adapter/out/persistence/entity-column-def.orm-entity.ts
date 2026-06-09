@@ -52,4 +52,16 @@ export class EntityColumnDefOrmEntity extends StandardOrmEntity {
   // 용어 키(null 허용) — 동기화(S3) 시 menu_columns.term 으로 전달된다.
   @Column({ name: 'term', type: 'varchar', nullable: true })
   term!: string | null;
+
+  // 참조 대상 엔티티명(dynamic-entity 레지스트리 name) — 이 컬럼 값이 그 엔티티를 가리킨다. null=참조 아님.
+  @Column({ name: 'ref_entity', type: 'varchar', nullable: true })
+  refEntity!: string | null;
+
+  // 참조측 매칭 컬럼(PK 아닐 수 있는 unique 키) — 이 컬럼 값 = 본 컬럼 값으로 조인한다.
+  @Column({ name: 'ref_value_field', type: 'varchar', nullable: true })
+  refValueField!: string | null;
+
+  // 참조측 표시 컬럼 — 화면에 띄울 사람이 읽는 값. 조회가 원본값 대신(곁들여) 이 값을 싣는다.
+  @Column({ name: 'ref_display_field', type: 'varchar', nullable: true })
+  refDisplayField!: string | null;
 }

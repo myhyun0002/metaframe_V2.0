@@ -13,8 +13,8 @@ const DEF: EntityDef = {
 };
 
 const COLUMNS: EntityColumnDef[] = [
-  { id: 'c1', entityId: 'e1', name: 'title', description: null, colType: 'string', colSize: null, nullable: true, pk: false, rank: 1, uniqRank: null, term: null },
-  { id: 'c2', entityId: 'e1', name: 'price', description: null, colType: 'number', colSize: null, nullable: true, pk: false, rank: 2, uniqRank: null, term: null },
+  { id: 'c1', entityId: 'e1', name: 'title', description: null, colType: 'string', colSize: null, nullable: true, pk: false, rank: 1, uniqRank: null, term: null, refEntity: null, refValueField: null, refDisplayField: null },
+  { id: 'c2', entityId: 'e1', name: 'price', description: null, colType: 'number', colSize: null, nullable: true, pk: false, rank: 2, uniqRank: null, term: null, refEntity: null, refValueField: null, refDisplayField: null },
 ];
 
 function setup(over: { def?: EntityDef | null; rows?: Record<string, unknown>[] } = {}) {

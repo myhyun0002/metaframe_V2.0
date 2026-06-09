@@ -87,4 +87,12 @@ export interface MenuColumn {
   refName: string | null;
   // 원격 룩업 URL(동적 옵션 소스 — 정의만).
   refUrl: string | null;
+
+  // --- 엔티티 참조 해석(표시명) — 옵션 소스(refType/refName)와 별개 ---
+  // 참조 대상 엔티티명 — 이 컬럼 값이 가리키는 엔티티. null 이면 참조 아님(동기화로 entity_columns 에서 전파).
+  refEntity: string | null;
+  // 참조측 매칭 컬럼(PK 아닐 수 있는 unique 키).
+  refValueField: string | null;
+  // 참조측 표시 컬럼 — 조회가 원본 식별자 대신(곁들여) 띄울 사람이 읽는 값.
+  refDisplayField: string | null;
 }

@@ -10,6 +10,7 @@ function column(name: string, colType: EntityColumnDef['colType']): EntityColumn
   return {
     id: 'c-' + name, entityId: 'e1', name, description: null, colType,
     colSize: null, nullable: true, pk: false, rank: 0, uniqRank: null, term: null,
+    refEntity: null, refValueField: null, refDisplayField: null,
   };
 }
 

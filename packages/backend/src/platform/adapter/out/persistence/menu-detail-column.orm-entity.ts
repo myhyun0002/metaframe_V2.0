@@ -138,4 +138,15 @@ export class MenuDetailColumnOrmEntity extends StandardOrmEntity {
   // 연관 컬럼 연동(부모 선택에 따라 옵션 갱신). 정의만(소비처 없음).
   @Column({ name: 'ref_related', type: 'varchar', nullable: true })
   refRelated!: string | null;
+
+  // --- 엔티티 참조 해석(표시명) — 옵션 소스(ref_type/ref_name)와 별개 ---
+  // 참조 대상 엔티티명 — 이 컬럼 값이 가리키는 엔티티(레지스트리 name). null=참조 아님.
+  @Column({ name: 'ref_entity', type: 'varchar', nullable: true })
+  refEntity!: string | null;
+  // 참조측 매칭 컬럼(PK 아닐 수 있는 unique 키) — 본 컬럼 값과 같은 행을 가리킨다.
+  @Column({ name: 'ref_value_field', type: 'varchar', nullable: true })
+  refValueField!: string | null;
+  // 참조측 표시 컬럼 — 조회가 원본 식별자 대신(곁들여) 띄울 사람이 읽는 값.
+  @Column({ name: 'ref_display_field', type: 'varchar', nullable: true })
+  refDisplayField!: string | null;
 }

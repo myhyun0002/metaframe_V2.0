@@ -15,6 +15,7 @@ const DEF: EntityDef = {
 const COLUMN = {
   id: 'c1', entityId: 'e1', name: 'title', description: '제목', colType: 'string' as const,
   colSize: null, nullable: true, pk: false, rank: 1, uniqRank: null, term: null,
+  refEntity: null, refValueField: null, refDisplayField: null,
 };
 
 function setup(existingScreens: Record<string, { menu: { id: string }; columns: { name: string }[] }>) {

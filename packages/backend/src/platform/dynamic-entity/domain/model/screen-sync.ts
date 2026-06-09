@@ -76,6 +76,10 @@ export interface SyncColumnSpec {
   searchRank: number | null;
   searchEditor: string | null;
   searchOper: string | null;
+  // 엔티티 참조 해석(표시명) — entity_columns 참조 메타를 menu_columns 로 그대로 옮긴다. null=참조 아님.
+  refEntity: string | null;
+  refValueField: string | null;
+  refDisplayField: string | null;
   label: string;
 }
 
@@ -131,6 +135,10 @@ export function composeSyncScreen(
       searchRank: searchable ? searchRank : null,
       searchEditor: searchable ? 'text' : null,
       searchOper: searchable ? 'like' : null,
+      // 참조 메타는 그대로 옮긴다 — 해석(표시·검색·정렬)은 실행기가 menu_columns 의 이 값으로 한다.
+      refEntity: column.refEntity,
+      refValueField: column.refValueField,
+      refDisplayField: column.refDisplayField,
       label: column.description ?? column.name,
     };
   });
@@ -152,6 +160,10 @@ export function composeSyncScreen(
         searchRank: null,
         searchEditor: null,
         searchOper: null,
+        // 표준 컬럼(식별·테넌트·감사·시각)은 참조가 아니다.
+        refEntity: null,
+        refValueField: null,
+        refDisplayField: null,
         label: spec.label,
       };
     },

@@ -61,6 +61,9 @@ export function columnFields(
     refType: orm.refType as RefType | null,
     refName: orm.refName,
     refUrl: orm.refUrl,
+    refEntity: orm.refEntity,
+    refValueField: orm.refValueField,
+    refDisplayField: orm.refDisplayField,
   };
 }
 
@@ -98,6 +101,9 @@ export function assignNewColumnFields(
   orm.refType = input.refType ?? null;
   orm.refName = input.refName ?? null;
   orm.refUrl = input.refUrl ?? null;
+  orm.refEntity = input.refEntity ?? null;
+  orm.refValueField = input.refValueField ?? null;
+  orm.refDisplayField = input.refDisplayField ?? null;
 }
 
 export const MenuMapper = {

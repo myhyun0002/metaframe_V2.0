@@ -62,6 +62,9 @@ export const EntityDefMapper = {
       rank: orm.rank,
       uniqRank: orm.uniqRank,
       term: orm.term,
+      refEntity: orm.refEntity,
+      refValueField: orm.refValueField,
+      refDisplayField: orm.refDisplayField,
     };
   },
 
@@ -83,6 +86,9 @@ export const EntityDefMapper = {
     orm.rank = input.rank ?? 0;
     orm.uniqRank = input.uniqRank ?? null;
     orm.term = input.term ?? null;
+    orm.refEntity = input.refEntity ?? null;
+    orm.refValueField = input.refValueField ?? null;
+    orm.refDisplayField = input.refDisplayField ?? null;
     orm.creatorId = null;
     orm.updaterId = null;
     return orm;

@@ -63,6 +63,12 @@ export interface EntityColumnDef {
   uniqRank: number | null;
   // 용어 키(null 허용) — 동기화 시 menu_columns.term 으로 전달된다.
   term: string | null;
+  // 참조 대상 엔티티명 — 이 컬럼이 가리키는 엔티티(레지스트리 name). null 이면 참조 아님.
+  refEntity: string | null;
+  // 참조측 매칭 컬럼(PK 아닐 수 있는 unique 키) — 본 컬럼 값과 이 컬럼이 같은 행을 가리킨다.
+  refValueField: string | null;
+  // 참조측 표시 컬럼 — 조회가 원본 식별자 대신(곁들여) 띄울 사람이 읽는 값.
+  refDisplayField: string | null;
 }
 
 /**

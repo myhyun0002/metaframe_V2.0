@@ -38,6 +38,9 @@ export interface NewEntityColumnDef {
   rank?: number;
   uniqRank?: number | null;
   term?: string | null;
+  refEntity?: string | null;
+  refValueField?: string | null;
+  refDisplayField?: string | null;
 }
 
 /** 컬럼 정의 부분 수정 입력 — 보낸 필드만 갱신한다. */

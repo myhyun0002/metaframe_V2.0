@@ -44,7 +44,7 @@ import { EntityColumnDefOrmEntity } from '../persistence/entity-column-def.orm-e
 import { EntityDefOrmEntity } from '../persistence/entity-def.orm-entity';
 
 /** 테스트용 동적 테이블들 — 매 실행 전 깨끗이 지운다(동적 테이블은 synchronize 가 안 만지므로 수동). */
-const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict'];
+const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs'];
 
 /**
  * 동적 엔티티 엔진 통합 테스트 — 실제 Postgres('_test' DB)+Redis 위에서 엔진의 사활 경로 전부.
@@ -78,6 +78,9 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
       colSize?: number;
       nullable?: boolean;
       uniqRank?: number;
+      refEntity?: string;
+      refValueField?: string;
+      refDisplayField?: string;
     }>;
   }): Promise<string> {
     const domainId = tenant.domainId();
@@ -111,6 +114,9 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
         rank: index + 1,
         uniqRank: column.uniqRank ?? null,
         term: null,
+        refEntity: column.refEntity ?? null,
+        refValueField: column.refValueField ?? null,
+        refDisplayField: column.refDisplayField ?? null,
         creatorId: null,
         updaterId: null,
       })),
@@ -722,5 +728,45 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
     const byName = new Map(screen!.columns.map((c) => [c.name, c]));
     expect(byName.get('creator_id')?.gridRank).toBeNull();
     expect(byName.get('updater_id')?.gridRank).toBeNull();
+  });
+
+  it('참조 메타 동기화 — entity_columns 참조 3컬럼이 menu_columns 로 전파되고 재동기화 멱등', async () => {
+    const refId = await seedEntity({
+      name: 'it_refs',
+      tableName: 'it_refs',
+      columns: [
+        {
+          name: 'owner_code',
+          colType: 'string',
+          refEntity: 'it_widgets',
+          refValueField: 'title',
+          refDisplayField: 'title',
+        },
+        { name: 'plain', colType: 'string' },
+      ],
+    });
+    expect((await applyDdl.apply(refId, false))?.applied).toBe(true);
+    expect((await sync.sync(refId))?.createdMenu).toBe(true);
+
+    // 참조 컬럼은 menu_columns 에 ref_entity·ref_value_field·ref_display_field 가 전파된다.
+    const [owner] = await dataSource.query(
+      `SELECT ref_entity, ref_value_field, ref_display_field FROM menu_columns mc
+         JOIN menus m ON m.id = mc.menu_id
+        WHERE m.path = '/settings/it_refs' AND mc.name = 'owner_code'`,
+    );
+    expect(owner).toMatchObject({
+      ref_entity: 'it_widgets',
+      ref_value_field: 'title',
+      ref_display_field: 'title',
+    });
+    // 참조 미선언 컬럼은 null(참조 아님).
+    const [plain] = await dataSource.query(
+      `SELECT ref_entity FROM menu_columns mc JOIN menus m ON m.id = mc.menu_id
+        WHERE m.path = '/settings/it_refs' AND mc.name = 'plain'`,
+    );
+    expect(plain.ref_entity).toBeNull();
+
+    // 재동기화 멱등 — 새 컬럼 0(기존 컬럼·참조 메타 불변).
+    expect((await sync.sync(refId))?.createdColumns).toBe(0);
   });
 });

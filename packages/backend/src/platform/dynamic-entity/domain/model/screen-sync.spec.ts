@@ -11,6 +11,7 @@ function column(partial: Partial<EntityColumnDef> & Pick<EntityColumnDef, 'name'
   return {
     id: `c-${partial.name}`, entityId: 'e1', description: null, colSize: null,
     nullable: true, pk: false, rank: 0, uniqRank: null, term: null,
+    refEntity: null, refValueField: null, refDisplayField: null,
     ...partial,
   };
 }
@@ -61,6 +62,38 @@ describe('composeSyncScreen (화면 동기화 산출)', () => {
       ALL_STANDARD,
     );
     expect(plan.columns[0].term).toBe('label.termValue');
+  });
+
+  it('참조 메타(ref_entity·ref_value_field·ref_display_field)를 컬럼 행에 그대로 옮긴다', () => {
+    const plan = composeSyncScreen(
+      DEF,
+      [
+        column({
+          name: 'owner_code',
+          colType: 'string',
+          refEntity: 'partners',
+          refValueField: 'code',
+          refDisplayField: 'name',
+        }),
+        column({ name: 'plain', colType: 'string' }),
+      ],
+      ALL_STANDARD,
+    );
+    expect(plan.columns[0]).toMatchObject({
+      name: 'owner_code',
+      refEntity: 'partners',
+      refValueField: 'code',
+      refDisplayField: 'name',
+    });
+    // 참조 미선언 컬럼은 null 그대로(참조 아님).
+    expect(plan.columns[1]).toMatchObject({
+      refEntity: null,
+      refValueField: null,
+      refDisplayField: null,
+    });
+    // 표준 컬럼도 참조가 아니다.
+    const idCol = plan.columns.find((c) => c.name === 'id')!;
+    expect(idCol.refEntity).toBeNull();
   });
 
   it('표준 컬럼 노출 정책 — 식별/테넌트/감사=숨김(gridRank null)·시각=읽기전용 표시', () => {
