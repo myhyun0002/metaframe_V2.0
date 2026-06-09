@@ -25,6 +25,11 @@ export { pgErrorCode, pgUserMessage } from './shared/persistence/pg-user-message
 // 그리드 서버 쿼리 엔진 — 검색/정렬/페이징 화이트리스트 해석.
 export * from './shared/query/grid-query';
 
+// 선언적 쿼리 코드 API — 명명 연산자·QuerySpec·SQL 푸시다운 실행기.
+export * from './shared/query/query-spec';
+export * from './shared/query/operators';
+export * from './shared/query/query-runner';
+
 // 시드 헬퍼 — 멱등 화면/공통코드/동적 엔티티 시드. 서비스 시드 스크립트가 조립해 호출한다.
 export {
   GRID_BUTTONS,
