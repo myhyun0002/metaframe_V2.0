@@ -38,13 +38,14 @@ import {
 import {
   DYNAMIC_ENTITY_STORE,
   DynamicEntityStore,
+  DynamicJoinSpec,
 } from '../../../domain/port/out/dynamic-entity-store';
 import { DynamicEntityModule } from '../../dynamic-entity.module';
 import { EntityColumnDefOrmEntity } from '../persistence/entity-column-def.orm-entity';
 import { EntityDefOrmEntity } from '../persistence/entity-def.orm-entity';
 
 /** 테스트용 동적 테이블들 — 매 실행 전 깨끗이 지운다(동적 테이블은 synchronize 가 안 만지므로 수동). */
-const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders', 'it_tags', 'it_baskets'];
+const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders', 'it_tags', 'it_baskets', 'it_djl', 'it_djr'];
 
 /**
  * 동적 엔티티 엔진 통합 테스트 — 실제 Postgres('_test' DB)+Redis 위에서 엔진의 사활 경로 전부.
@@ -886,5 +887,68 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
     // 표시명 부분일치 EXISTS 검색 — '바나나' 는 A,B 를 가진 바구니1만(invalid 행 무오류).
     const found = await data.getPage('it_baskets', { tag_codes: '바나나' });
     expect(found!.items.map((row) => row.title)).toEqual(['바구니1']);
+  });
+
+  it('동적 엔티티 join — 두 동적 엔티티를 findPageJoined 로 묶어 표시 인라인·where·테넌트 격리(死 메타 아님)', async () => {
+    // 조인 대상(it_djr): code=매칭키(unique)·r_label=표시 컬럼.
+    const rId = await seedEntity({
+      name: 'it_djr',
+      tableName: 'it_djr',
+      columns: [
+        { name: 'code', colType: 'string', uniqRank: 1 },
+        { name: 'r_label', colType: 'string' },
+      ],
+    });
+    expect((await applyDdl.apply(rId, false))?.applied).toBe(true);
+
+    // 본 엔티티(it_djl): ref_code 가 it_djr.code 를 가리킨다(참조 메타 없이 코드 API join 으로 묶는다).
+    const lId = await seedEntity({
+      name: 'it_djl',
+      tableName: 'it_djl',
+      columns: [
+        { name: 'name', colType: 'string' },
+        { name: 'ref_code', colType: 'string' },
+      ],
+    });
+    expect((await applyDdl.apply(lId, false))?.applied).toBe(true);
+
+    await data.saveBulk('it_djr', {
+      created: [
+        { code: 'R1', r_label: '오른쪽1' },
+        { code: 'R2', r_label: '오른쪽2' },
+      ],
+    });
+    await data.saveBulk('it_djl', {
+      created: [
+        { name: 'L1', ref_code: 'R1' },
+        { name: 'L2', ref_code: 'R2' },
+        { name: 'L3', ref_code: 'NOPE' }, // 무매칭(left join → 별칭 null)
+      ],
+    });
+
+    const join: DynamicJoinSpec = {
+      entity: 'it_djr',
+      as: 'r',
+      type: 'left',
+      on: { leftField: 'ref_code', rightField: 'code' },
+      select: [{ alias: 'r', field: 'r_label', as: 'r_label' }],
+    };
+
+    // 표시 인라인 — 매칭은 r_label, 무매칭(NOPE)은 null. 본 엔티티 행은 left join 으로 전부 유지된다.
+    const all = await store.findPageJoined('it_djl', join, {
+      orderBy: [{ alias: 'e', field: 'name', dir: 'asc' }],
+    });
+    expect(all.total).toBe(3);
+    expect(all.items.map((row) => row.name)).toEqual(['L1', 'L2', 'L3']);
+    const labelOf = (name: string): unknown => all.items.find((row) => row.name === name)?.r_label;
+    expect(labelOf('L1')).toBe('오른쪽1');
+    expect(labelOf('L2')).toBe('오른쪽2');
+    expect(labelOf('L3')).toBeNull();
+
+    // alias 한정 where — 조인 테이블 컬럼(r.r_label)으로 거른다(검색이 실제로 조인을 탄 증거).
+    const filtered = await store.findPageJoined('it_djl', { ...join, type: 'inner' }, {
+      where: { alias: 'r', field: 'r_label', op: 'ilike', value: '%2%' },
+    });
+    expect(filtered.items.map((row) => row.name)).toEqual(['L2']);
   });
 });

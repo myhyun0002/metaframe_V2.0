@@ -99,10 +99,16 @@ export interface RefSpec {
 export type JoinType = 'inner' | 'left';
 
 /**
- * join ON 등식 — 본 테이블 컬럼 = 조인 테이블 컬럼(값이 아니라 컬럼=컬럼). 복합 키는 `and` 로 묶는다.
+ * join ON 등식 — 한 컬럼 = 다른 컬럼(값이 아니라 컬럼=컬럼). 복합 키는 `and` 로 묶는다.
  * 실행기가 양쪽을 식별자(SAFE_IDENTIFIER)로만 SQL 에 넣으므로 raw 비교기호·문자열이 dev 코드에 없다.
+ *
+ * leftAlias/rightAlias 는 컬럼이 속한 QueryBuilder 별칭이다. 단일 join 에선 생략 가능 — 실행기가
+ * 좌변=본 테이블 별칭(ALIAS), 우변=그 join 의 별칭으로 기본 해석한다. 다중 join 체인에선 후속 join 의
+ * ON 이 앞서 묶인 임의 별칭(예: 두 번째 테이블)을 좌·우변으로 가리킬 수 있어 별칭을 함께 싣는다.
  */
-export type JoinOn = { leftField: string; rightField: string } | { and: JoinOn[] };
+export type JoinOn =
+  | { leftField: string; rightField: string; leftAlias?: string; rightAlias?: string }
+  | { and: JoinOn[] };
 
 /** select 별칭 한 항목 — 어느 alias(본 테이블 또는 조인)의 어느 컬럼을 어떤 결과 별칭으로 실을지. */
 export interface JoinSelectItem {

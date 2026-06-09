@@ -323,14 +323,14 @@ export interface TypedQuery<T extends ObjectLiteral> {
   upsert(rows: Partial<T>[], conflict: (c: Columns<T>) => ColumnRef<T, keyof T & string>[]): Promise<void>;
   /**
    * 다른 정적 엔티티(B)와 join 한다 — 본 테이블(A)과 B 를 칼럼 변수로 묶어 join 빌더로 전이한다.
-   * ON 은 `on(a.fk, b.key)` 등식(복합은 and), 종류는 inner|left(기본 left). 이후 where/orderBy/select 는
-   * 양쪽 Columns 를 받아 표현하고, page/one 이 별칭 인라인된 결과를 낸다.
+   * ON 은 `on(a.fk, b.key)` 등식(복합은 and), 종류는 inner|left(기본 left). 이후 다시 .join 으로 엔티티를
+   * 누적할 수 있고, where/orderBy/select 콜백은 누적된 모든 테이블의 alias 컬럼을 받는다.
    */
   join<B extends ObjectLiteral>(
     repoB: Repository<B>,
-    on: (a: AliasColumns<T>, b: AliasColumns<B>) => JoinOn,
+    on: (...cols: AliasColsTuple<readonly [T, B]>) => JoinOn,
     options: { as: string; type?: JoinType },
-  ): TypedJoinQuery<T, B>;
+  ): TypedJoinQuery<readonly [T, B]>;
 }
 
 /**
@@ -382,19 +382,26 @@ export function queryFor<T extends ObjectLiteral>(
     },
     join<B extends ObjectLiteral>(
       repoB: Repository<B>,
-      on: (a: AliasColumns<T>, b: AliasColumns<B>) => JoinOn,
+      on: (...cols: AliasColsTuple<readonly [T, B]>) => JoinOn,
       options: { as: string; type?: JoinType },
     ) {
       const aCols = makeAliasColumns<T>(ALIAS);
       const bCols = makeAliasColumns<B>(options.as);
+      const cols = [aCols, bCols] as unknown as AliasColsTuple<readonly [T, B]>;
       const joinSpec: JoinSpec = {
         table: repoB.metadata.tableName,
         as: options.as,
         type: options.type ?? 'left',
-        on: on(aCols, bCols),
+        on: on(...cols),
         select: [],
       };
-      return makeJoinQuery<T, B, unknown>(repo, joinSpec, aCols, bCols, where, scope);
+      const colsList = [aCols, bCols] as unknown as AliasColumns<ObjectLiteral>[];
+      return makeJoinQuery(
+        repo as unknown as Repository<ObjectLiteral>,
+        [joinSpec],
+        colsList,
+        scope,
+      ) as TypedJoinQuery<readonly [T, B]>;
     },
   };
   return builder;
@@ -477,12 +484,18 @@ function refParts(ref: unknown): { alias: string; field: string } {
   return { alias: r[ALIAS_SYM], field: r[FIELD] };
 }
 
-/** ON 등식 한 쌍 — 본 컬럼(A) = 조인 컬럼(B). 복합 ON 은 and(on(...), on(...)) 로 묶는다. */
+/**
+ * ON 등식 한 쌍 — 한 컬럼 = 다른 컬럼. 복합 ON 은 and(on(...), on(...)) 로 묶는다. 양쪽의 alias 를 함께
+ * 실어 다중 join 체인에서 후속 join 이 앞서 묶인 임의 테이블 컬럼을 ON 좌·우변으로 가리킬 수 있게 한다
+ * (단일 join 에선 좌=본 테이블·우=조인 테이블이라 실행기 기본값과 같은 SQL).
+ */
 export function on<A, KA extends keyof A & string, B, KB extends keyof B & string>(
   left: AliasColumnRef<A, KA>,
   right: AliasColumnRef<B, KB>,
 ): JoinOn {
-  return { leftField: refParts(left).field, rightField: refParts(right).field };
+  const l = refParts(left);
+  const r = refParts(right);
+  return { leftField: l.field, rightField: r.field, leftAlias: l.alias, rightAlias: r.alias };
 }
 
 /** AliasColumnRef 의 환영 값 타입을 꺼내 select 별칭의 결과 값 타입을 만든다. */
@@ -495,63 +508,99 @@ type InlineValue<R> = R extends AliasColumnRef<infer T, infer K>
 /** select 빌더가 반환한 {별칭: ColumnRef} 맵을 {별칭: 값타입} 결과 인라인 타입으로 바꾼다. */
 type InlineOf<S> = { [P in keyof S]: InlineValue<S[P]> };
 
+/** 누적 엔티티 튜플 E 를 각 엔티티의 alias 컬럼 접근자 튜플로 매핑한다 — 콜백이 모든 테이블의 컬럼을 펼쳐 받는다. */
+type AliasColsTuple<E extends readonly ObjectLiteral[]> = { [I in keyof E]: AliasColumns<E[I]> };
+
+/** 누적 엔티티 튜플의 첫 엔티티(본 테이블 A) — 결과 행의 베이스 타입. */
+type HeadOf<E extends readonly ObjectLiteral[]> = E extends readonly [infer A, ...unknown[]] ? A : never;
+
 /**
- * join 빌더 — 두 정적 엔티티(A·B)를 묶어 where/orderBy/select 를 양쪽 alias 컬럼으로 누적한 뒤 page/one 으로
- * 실행한다. 결과는 A 엔티티 + select 별칭 인라인(타입 Inlined). 런타임은 실행기 queryJoinPage 에 위임한다.
+ * 누적된 모든 엔티티의 AliasColumnRef 유니온 — select 빌더가 받는 ref 타입. 각 엔티티의 컬럼별 ref 를 보존해
+ * (`AliasColumns<E[I]>[keyof E[I]&string]`) 결과 인라인 값 타입이 무너지지 않게 한다(컬럼 K 통째 유니온화 금지).
+ */
+type AnyAliasRefOf<E extends readonly ObjectLiteral[]> = {
+  [I in keyof E]: AliasColumns<E[I]>[keyof E[I] & string];
+}[number];
+
+/**
+ * join 빌더 — 누적 엔티티 튜플 E(본 테이블 A + 조인된 테이블들)를 묶어 where/orderBy/select 를 모든 alias
+ * 컬럼으로 누적한 뒤 page/one 으로 실행한다. 결과는 A 엔티티 + select 별칭 인라인(타입 Inlined). 런타임은
+ * 실행기 queryJoinPage 에 위임한다. .join 으로 엔티티를 더 누적하면 콜백이 받는 컬럼 튜플이 늘어나고,
  * select 를 거치면 결과 타입이 별칭을 포함하도록 진화한다(타입 레벨).
  */
-export interface TypedJoinQuery<A extends ObjectLiteral, B extends ObjectLiteral, Inlined = unknown> {
-  /** alias 한정 조건 트리 — 콜백이 양쪽 Columns 를 받아 and/or·16 연산자로 표현한다. */
-  where(build: (a: AliasColumns<A>, b: AliasColumns<B>) => JoinWhereNode): TypedJoinQuery<A, B, Inlined>;
-  /** 복합 정렬 — 콜백 순서가 곧 정렬 우선순위(양쪽 alias 컬럼 가능). */
-  orderBy(...builders: ((a: AliasColumns<A>, b: AliasColumns<B>) => JoinSort)[]): TypedJoinQuery<A, B, Inlined>;
+export interface TypedJoinQuery<E extends readonly ObjectLiteral[], Inlined = unknown> {
+  /** 다른 정적 엔티티(N)를 체인에 더 묶는다 — ON 콜백이 누적된 모든 alias 컬럼(N 포함)을 받는다. */
+  join<N extends ObjectLiteral>(
+    repoN: Repository<N>,
+    on: (...cols: AliasColsTuple<readonly [...E, N]>) => JoinOn,
+    options: { as: string; type?: JoinType },
+  ): TypedJoinQuery<readonly [...E, N], Inlined>;
+  /** alias 한정 조건 트리 — 콜백이 누적된 모든 alias 컬럼을 받아 and/or·16 연산자로 표현한다. */
+  where(build: (...cols: AliasColsTuple<E>) => JoinWhereNode): TypedJoinQuery<E, Inlined>;
+  /** 복합 정렬 — 콜백 순서가 곧 정렬 우선순위(누적된 모든 alias 컬럼 가능). */
+  orderBy(...builders: ((...cols: AliasColsTuple<E>) => JoinSort)[]): TypedJoinQuery<E, Inlined>;
   /** 결과에 실을 컬럼을 별칭에 매핑한다 — 결과 타입이 그 별칭들을 포함하도록 진화한다. */
-  select<S extends Record<string, AliasColumnRef<A, keyof A & string> | AliasColumnRef<B, keyof B & string>>>(
-    build: (a: AliasColumns<A>, b: AliasColumns<B>) => S,
-  ): TypedJoinQuery<A, B, InlineOf<S>>;
+  select<S extends Record<string, AnyAliasRefOf<E>>>(
+    build: (...cols: AliasColsTuple<E>) => S,
+  ): TypedJoinQuery<E, InlineOf<S>>;
   /** 한 페이지 조회(검색·정렬·페이징·clamp) → {items,total}, 각 행에 select 별칭 인라인. */
-  page(page: number, size: number): Promise<GridPage<A & Inlined>>;
+  page(page: number, size: number): Promise<GridPage<HeadOf<E> & Inlined>>;
   /** 누적 조건+스코프로 단건 조회 → 없으면 null(별칭 인라인 포함). */
-  one(): Promise<(A & Inlined) | null>;
+  one(): Promise<(HeadOf<E> & Inlined) | null>;
 }
 
-/** join 빌더 구현 — where/orderBy/select 를 누적하고 page/one 에서 JoinSpec+JoinQuerySpec 으로 위임한다. */
-function makeJoinQuery<A extends ObjectLiteral, B extends ObjectLiteral, Inlined>(
-  repoA: Repository<A>,
-  joinSpec: JoinSpec,
-  aCols: AliasColumns<A>,
-  bCols: AliasColumns<B>,
-  carriedWhere: WhereNode<A> | undefined,
+/** join 빌더 콜백의 런타임 형태 — 누적된 alias 컬럼 접근자들을 펼쳐 받는다(타입은 공개 인터페이스가 강제). */
+type JoinCallback<R> = (...cols: AliasColumns<ObjectLiteral>[]) => R;
+
+/**
+ * join 빌더 구현 — 누적된 join 명세(joins)와 alias 컬럼 접근자(colsList)를 들고 where/orderBy/select 를 모아
+ * page/one 에서 queryJoinPage 에 위임한다. .join 은 새 엔티티의 alias 컬럼을 만들어 콜백에 펼쳐 넣고 명세를
+ * 누적한 새 빌더를 돌려준다. 누적 select 는 첫 join 에 실어 실행기가 모든 join 의 select 를 평탄 병합하게 한다.
+ */
+function makeJoinQuery(
+  repoA: Repository<ObjectLiteral>,
+  joins: JoinSpec[],
+  colsList: AliasColumns<ObjectLiteral>[],
   scope: Scope,
-): TypedJoinQuery<A, B, Inlined> {
+): TypedJoinQuery<readonly ObjectLiteral[]> {
   let where: JoinWhereNode | undefined;
   let orderBy: JoinSort[] = [];
   let select: JoinSelectItem[] = [];
-  const run = async (): Promise<GridPage<A & Inlined>> => {
-    const spec = { where, orderBy, page: pageArgs.page, size: pageArgs.size };
-    const result = await queryJoinPage(repoA, { ...joinSpec, select }, spec, scope);
-    return result as unknown as GridPage<A & Inlined>;
-  };
   const pageArgs: { page?: number; size?: number } = {};
-  void carriedWhere; // 단일 테이블 where 는 join where(alias 한정)와 형이 달라 join 진입 시 이어받지 않는다.
-  const builder: TypedJoinQuery<A, B, Inlined> = {
-    where(build) {
-      where = build(aCols, bCols);
-      return builder as TypedJoinQuery<A, B, Inlined>;
+  const run = (): Promise<GridPage<ObjectLiteral>> => {
+    const specJoins = joins.map((j, index) => (index === 0 ? { ...j, select } : j));
+    return queryJoinPage(repoA, specJoins, { where, orderBy, page: pageArgs.page, size: pageArgs.size }, scope);
+  };
+  const builder = {
+    join(repoN: Repository<ObjectLiteral>, on: JoinCallback<JoinOn>, options: { as: string; type?: JoinType }) {
+      const nCols = makeAliasColumns<ObjectLiteral>(options.as);
+      const nextCols = [...colsList, nCols];
+      const joinSpec: JoinSpec = {
+        table: repoN.metadata.tableName,
+        as: options.as,
+        type: options.type ?? 'left',
+        on: on(...nextCols),
+        select: [],
+      };
+      return makeJoinQuery(repoA, [...joins, joinSpec], nextCols, scope);
     },
-    orderBy(...builders) {
-      orderBy = builders.map((b) => b(aCols, bCols));
-      return builder as TypedJoinQuery<A, B, Inlined>;
+    where(build: JoinCallback<JoinWhereNode>) {
+      where = build(...colsList);
+      return builder;
     },
-    select(build) {
-      const map = build(aCols, bCols);
+    orderBy(...builders: JoinCallback<JoinSort>[]) {
+      orderBy = builders.map((b) => b(...colsList));
+      return builder;
+    },
+    select(build: JoinCallback<Record<string, unknown>>) {
+      const map = build(...colsList);
       select = Object.entries(map).map(([as, ref]) => {
         const { alias, field } = refParts(ref);
         return { alias, field, as };
       });
-      return builder as unknown as TypedJoinQuery<A, B, never>;
+      return builder;
     },
-    page(page, size) {
+    page(page: number, size: number) {
       pageArgs.page = page;
       pageArgs.size = size;
       return run();
@@ -563,5 +612,5 @@ function makeJoinQuery<A extends ObjectLiteral, B extends ObjectLiteral, Inlined
       return items[0] ?? null;
     },
   };
-  return builder;
+  return builder as unknown as TypedJoinQuery<readonly ObjectLiteral[]>;
 }

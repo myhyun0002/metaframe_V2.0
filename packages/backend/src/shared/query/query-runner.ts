@@ -546,13 +546,17 @@ export async function queryAggregate<T extends ObjectLiteral>(
   return qb.getRawMany();
 }
 
-/** ON 등식 트리를 SQL 문자열로 렌더한다 — leaf 는 `A.left = B.right`(둘 다 식별자), 복합은 AND 괄호. */
+/**
+ * ON 등식 트리를 SQL 문자열로 렌더한다 — leaf 는 `좌별칭.좌컬럼 = 우별칭.우컬럼`(전부 식별자), 복합은
+ * AND 괄호. 별칭이 생략된 leaf 는 좌변=본 테이블 별칭(ALIAS)·우변=현재 join 별칭으로 기본 해석한다(단일
+ * join 동형). 다중 join 체인은 후속 join 의 ON 이 앞서 묶인 임의 별칭을 가리키도록 별칭을 명시한다.
+ */
 function renderJoinOn(on: JoinOn, joinAlias: string): string {
   if ('and' in on) {
     return `(${on.and.map((o) => renderJoinOn(o, joinAlias)).join(' AND ')})`;
   }
-  const left = `${ALIAS}.${assertSafeIdentifier(on.leftField)}`;
-  const right = `${assertSafeIdentifier(joinAlias)}.${assertSafeIdentifier(on.rightField)}`;
+  const left = `${assertSafeIdentifier(on.leftAlias ?? ALIAS)}.${assertSafeIdentifier(on.leftField)}`;
+  const right = `${assertSafeIdentifier(on.rightAlias ?? joinAlias)}.${assertSafeIdentifier(on.rightField)}`;
   return `${left} = ${right}`;
 }
 
@@ -636,32 +640,41 @@ const JOIN_METHOD: Record<JoinSpec['type'], 'innerJoin' | 'leftJoin'> = {
 };
 
 /**
- * 두 정적 엔티티를 join 해 한 페이지를 SQL 로 조회한다 — 본 테이블(A)에 B 를 inner/leftJoin 하고(ON=등식
- * +B 측 스코프), alias 한정 where·정렬을 적용한 뒤 select 별칭을 가상 컬럼으로 실어 응답 행에 인라인한다
- * (0043 표시 인라인과 동형·getRawAndEntities). getCount 는 B 측 조인 키가 스코프 내 unique 라 정확하다.
+ * 본 테이블(A)에 한 개 이상의 테이블을 join 해 한 페이지를 SQL 로 조회한다 — 각 join 을 inner/leftJoin 하고
+ * (ON=등식 트리 + 그 join 별칭의 스코프), alias 한정 where·정렬을 적용한 뒤 모든 join 의 select 별칭을 가상
+ * 컬럼으로 실어 응답 행에 인라인한다(0043 표시 인라인과 동형·getRawAndEntities). getCount 는 각 join 키가
+ * 스코프 내 unique 라 정확하다(행 비증식).
  *
- * queryPage/queryAggregate 경로는 일절 건드리지 않는다(순수 추가). 테이블·컬럼·별칭·정렬키는 전부 식별자
- * 가드(SAFE_IDENTIFIER), where 값은 operators 레지스트리가 전부 바인딩한다(인젝션 0). 스코프는 A(최상위
- * where)와 B(조인 ON) 양쪽에 식별자 등식으로 병합해 같은 테넌트만 매칭한다 — 스코프 키는 컬럼명이어야 한다.
+ * join 은 단일 JoinSpec 또는 JoinSpec[] — 단일은 길이 1 배열과 동형이다(파리티). 다중 join 체인은 후속
+ * join 의 ON 이 앞서 묶인 별칭을 가리킬 수 있다(JoinOn.leftAlias/rightAlias). queryPage/queryAggregate
+ * 경로는 일절 건드리지 않는다(순수 추가). 테이블·컬럼·별칭·정렬키는 전부 식별자 가드(SAFE_IDENTIFIER),
+ * where 값은 operators 레지스트리가 전부 바인딩한다(인젝션 0). 스코프는 A(최상위 where)와 각 join(ON)에
+ * 식별자 등식으로 병합해 같은 테넌트만 매칭한다 — 스코프 키는 join 하는 모든 테이블의 컬럼명이어야 한다.
  */
 export async function queryJoinPage<A extends ObjectLiteral>(
   repoA: Repository<A>,
-  join: JoinSpec,
+  join: JoinSpec | JoinSpec[],
   spec: JoinQuerySpec,
   scope: Scope = {},
 ): Promise<GridPage<A>> {
+  const joins = Array.isArray(join) ? join : [join];
   const qb = repoA.createQueryBuilder(ALIAS);
   const size = positiveIntOr(spec.size, DEFAULT_PAGE_SIZE);
-  const table = assertSafeIdentifier(join.table);
-  const as = assertSafeIdentifier(join.as);
 
-  // ON 은 등식 트리 + B 측 스코프(같은 테넌트만 매칭) — 값은 파라미터로 바인딩한다.
-  const bScope = scopeEquals(as, scope, 'jbs');
-  const onSql = bScope.parts.length > 0 ? `${renderJoinOn(join.on, as)} AND ${bScope.parts.join(' AND ')}` : renderJoinOn(join.on, as);
-  qb[JOIN_METHOD[join.type]](table, as, onSql, bScope.params);
+  joins.forEach((j, index) => {
+    const table = assertSafeIdentifier(j.table);
+    const as = assertSafeIdentifier(j.as);
+    // ON 은 등식 트리 + 이 join 별칭의 스코프(같은 테넌트만 매칭) — 파라미터 prefix 를 join 인덱스로 격리한다.
+    const jScope = scopeEquals(as, scope, `jbs${index}`);
+    const onSql = jScope.parts.length > 0
+      ? `${renderJoinOn(j.on, as)} AND ${jScope.parts.join(' AND ')}`
+      : renderJoinOn(j.on, as);
+    qb[JOIN_METHOD[j.type]](table, as, onSql, jScope.params);
+  });
 
-  // select 별칭을 가상 컬럼으로 — getRawAndEntities 가 raw 로 실어 엔티티에 인라인한다.
-  join.select.forEach((item) => {
+  // 모든 join 의 select 별칭을 가상 컬럼으로 — getRawAndEntities 가 raw 로 실어 엔티티에 인라인한다.
+  const selects = joins.flatMap((j) => j.select);
+  selects.forEach((item) => {
     const a = assertSafeIdentifier(item.alias);
     const f = assertSafeIdentifier(item.field);
     qb.addSelect(`${a}.${f}`, assertSafeIdentifier(item.as));
@@ -673,6 +686,6 @@ export async function queryJoinPage<A extends ObjectLiteral>(
   const lastPage = Math.max(1, Math.ceil(total / size));
   const page = Math.min(positiveIntOr(spec.page, 1), lastPage);
   const { entities, raw } = await qb.skip((page - 1) * size).take(size).getRawAndEntities();
-  const items = entities.map((entity, i) => mergeJoinSelect(entity, raw[i], join.select));
+  const items = entities.map((entity, i) => mergeJoinSelect(entity, raw[i], selects));
   return { items, total };
 }

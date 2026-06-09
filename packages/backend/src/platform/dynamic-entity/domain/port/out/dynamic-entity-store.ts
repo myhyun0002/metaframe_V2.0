@@ -1,5 +1,11 @@
 import { GridPage } from '../../../../../shared/query/grid-query';
-import { QuerySpec } from '../../../../../shared/query/query-spec';
+import {
+  JoinOn,
+  JoinQuerySpec,
+  JoinSelectItem,
+  JoinType,
+  QuerySpec,
+} from '../../../../../shared/query/query-spec';
 import { EntityColumnDef, EntityDef } from '../../model/entity-def';
 
 export const DYNAMIC_ENTITY_STORE = Symbol('DYNAMIC_ENTITY_STORE');
@@ -12,6 +18,24 @@ export interface DynamicBulkChanges {
   updated: { id: string | number; values: Record<string, unknown> }[];
   /** 삭제할 id_field 값들 */
   deleted: (string | number)[];
+}
+
+/**
+ * 동적 엔티티 join 한 항목 — 본 엔티티에 다른 동적 엔티티를 묶는 코드 API 지시. `entity` 는 등록된 동적
+ * 엔티티명으로, 구현이 실 테이블명으로 푼다(JoinSpec.table 의 동적 버전). on/select 는 컬럼명·별칭 문자열
+ * 기반이다(동적 엔티티는 컴파일 타입이 없어 타입드 빌더 비대상). HTTP·화면 미노출 — 백엔드 코드 전용.
+ */
+export interface DynamicJoinSpec {
+  /** 조인 대상 동적 엔티티명 — 구현이 등록 레지스트리로 실 테이블명으로 해석한다. */
+  entity: string;
+  /** 조인 테이블의 QueryBuilder 별칭. */
+  as: string;
+  /** inner | left. */
+  type: JoinType;
+  /** ON 등식 트리 — 본 엔티티 별칭은 'e', 조인 엔티티는 위 as. 체인은 alias 를 명시한다. */
+  on: JoinOn;
+  /** 결과 행에 인라인할 select 별칭 목록. 비면 본 엔티티 행만. */
+  select: JoinSelectItem[];
 }
 
 /** 등록된 동적 엔티티 1건의 런타임 상태 — 실제 매핑된 컬럼 이름(표준+비즈니스)을 포함. */
@@ -47,6 +71,16 @@ export interface DynamicEntityStore {
   findPage(
     entityName: string,
     spec: QuerySpec<Record<string, unknown>>,
+  ): Promise<GridPage<Record<string, unknown>>>;
+  /**
+   * 본 동적 엔티티에 다른 동적 엔티티(들)를 join 해 한 페이지를 조회한다 — 코드 API 전용(HTTP 미노출).
+   * join 대상 entity 명을 실 테이블명으로 풀어 공유 join 실행기에 위임한다. 테넌트 스코프는 자체 주입하며
+   * join 하는 엔티티들이 domain_id 를 공유한다고 본다(프레임워크 생성 동적 엔티티는 보유).
+   */
+  findPageJoined(
+    entityName: string,
+    join: DynamicJoinSpec | DynamicJoinSpec[],
+    spec: JoinQuerySpec,
   ): Promise<GridPage<Record<string, unknown>>>;
   /** id_field 값으로 1건 — 없으면 null. */
   findById(entityName: string, id: string | number): Promise<Record<string, unknown> | null>;

@@ -58,10 +58,27 @@ class QRefEntryOrmEntity {
   amount!: number;
 }
 
+@Entity('q_ref_grade')
+@Index(['domain_id', 'tier'], { unique: true })
+class QRefGradeOrmEntity {
+  @PrimaryGeneratedColumn({ type: 'bigint' })
+  id!: string;
+
+  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
+  domain_id!: number;
+
+  @Column({ type: 'varchar' })
+  tier!: string;
+
+  @Column({ type: 'varchar' })
+  grade_label!: string;
+}
+
 describe('queryJoinPage (TypeORM/Postgres)', () => {
   let dataSource: DataSource;
   let repoEntry: Repository<QRefEntryOrmEntity>;
   let repoOwner: Repository<QRefOwnerOrmEntity>;
+  let repoGrade: Repository<QRefGradeOrmEntity>;
   const scope = { domain_id: TENANT };
 
   /** 참조 테이블 — 같은 테넌트의 code 'A'/'B', 다른 테넌트의 동일 code 'A'(스코프 격리 확인용). */
@@ -93,13 +110,24 @@ describe('queryJoinPage (TypeORM/Postgres)', () => {
     ],
   });
 
+  /** 두 번째 참조 테이블 — owner.tier(gold/silver)가 가리키는 등급 표시명(다중 join 체인의 세 번째 테이블). */
+  const grades = [
+    { tier: 'gold', grade_label: 'Gold Grade', domain_id: TENANT },
+    { tier: 'silver', grade_label: 'Silver Grade', domain_id: TENANT },
+    { tier: 'gold', grade_label: 'Other Gold', domain_id: OTHER_TENANT }, // 스코프 격리 확인용
+  ];
+
   beforeAll(async () => {
-    dataSource = new DataSource(buildDataSourceOptions([QRefOwnerOrmEntity, QRefEntryOrmEntity]));
+    dataSource = new DataSource(
+      buildDataSourceOptions([QRefOwnerOrmEntity, QRefEntryOrmEntity, QRefGradeOrmEntity]),
+    );
     await dataSource.initialize();
     await dataSource.synchronize(true);
     repoEntry = dataSource.getRepository(QRefEntryOrmEntity);
     repoOwner = dataSource.getRepository(QRefOwnerOrmEntity);
+    repoGrade = dataSource.getRepository(QRefGradeOrmEntity);
     await repoOwner.save(owners);
+    await repoGrade.save(grades);
   });
 
   afterAll(async () => {
@@ -269,6 +297,83 @@ describe('queryJoinPage (TypeORM/Postgres)', () => {
         .one();
       expect(row?.name).toBe('e2');
       expect((row as unknown as Record<string, unknown>).owner_label).toBe('Owner B');
+    });
+  });
+
+  /**
+   * 다중 join 체인 — 본 테이블(A=entry)에 owner(b)·grade(c)를 누적 join 한다. 두 번째 join 의 ON 이 첫 join
+   * 별칭을 가리키는 체인(b.tier = c.tier)이 alias 명시로 동작하고, 두 단계 표시명이 함께 인라인되며,
+   * 스코프가 모든 테이블에 적용돼 다른 테넌트 grade 가 끼지 않는지(count 무증식) 증명한다. 단일=배열 길이 1
+   * 경로(위 단일 join 8 it)는 그대로 통과해 파리티가 유지된다.
+   */
+  describe('다중 join 체인', () => {
+    /** entry → owner(inner, code) → grade(left, b.tier=c.tier) 체인 명세. */
+    const chain: JoinSpec[] = [
+      {
+        table: 'q_ref_owner',
+        as: 'b',
+        type: 'inner',
+        on: { leftField: 'owner_code', rightField: 'code' },
+        select: [{ alias: 'b', field: 'label', as: 'owner_label' }],
+      },
+      {
+        table: 'q_ref_grade',
+        as: 'c',
+        type: 'left',
+        on: { leftAlias: 'b', leftField: 'tier', rightField: 'tier' },
+        select: [{ alias: 'c', field: 'grade_label', as: 'grade' }],
+      },
+    ];
+
+    it('IR 체인 — inner b + left c·체인 ON(b.tier=c.tier)·두 단계 표시 인라인·스코프 격리·count 무증식', async () => {
+      const { items, total } = await queryJoinPage(
+        repoEntry,
+        chain,
+        { orderBy: [{ alias: 'e', field: 'name', dir: 'asc' }] },
+        scope,
+      );
+      // inner b: e1·e2·e5(e3 Z·e4 null 제외). left c 는 행 비증식(테넌트 grade 1개씩).
+      expect(total).toBe(3);
+      expect(items.map((it) => it.name)).toEqual(['e1', 'e2', 'e5']);
+      const g = byName(items);
+      expect(g.e1.owner_label).toBe('Owner A');
+      expect(g.e1.grade).toBe('Gold Grade');
+      expect(g.e2.owner_label).toBe('Owner B');
+      expect(g.e2.grade).toBe('Silver Grade');
+      expect(g.e5.grade).toBe('Gold Grade'); // owner A(gold)→Gold Grade(Other Gold 아님=스코프 격리)
+    });
+
+    it('빌더 3엔티티 — 누적 alias where/orderBy/select·alias-aware ON(b.tier=c.tier)', async () => {
+      const { items, total } = await queryFor(repoEntry, scope)
+        .join(repoOwner, (e, b) => on(e.owner_code, b.code), { as: 'b', type: 'inner' })
+        .join(repoGrade, (e, b, c) => on(b.tier, c.tier), { as: 'c', type: 'left' })
+        .where((e, b, c) => and(e.amount.gt(5), c.grade_label.ilike('%grade%')))
+        .orderBy(
+          (e, b, c) => c.grade_label.asc(),
+          (e) => e.name.asc(),
+        )
+        .select((e, b, c) => ({ owner_label: b.label, grade: c.grade_label }))
+        .page(1, 20);
+      // amount>5: e1(100)·e2(200)(e5=5 제외). grade ilike %grade%: 둘 다. grade asc: Gold(e1)<Silver(e2).
+      expect(total).toBe(2);
+      expect(items.map((it) => it.name)).toEqual(['e1', 'e2']);
+      const g = byName(items);
+      expect(g.e1.grade).toBe('Gold Grade');
+      expect(g.e2.owner_label).toBe('Owner B');
+    });
+
+    it('빌더 3엔티티 one — 첫 행에 A·B·C 별칭 인라인', async () => {
+      const row = await queryFor(repoEntry, scope)
+        .join(repoOwner, (e, b) => on(e.owner_code, b.code), { as: 'b', type: 'inner' })
+        .join(repoGrade, (e, b, c) => on(b.tier, c.tier), { as: 'c', type: 'left' })
+        .where((e) => e.name.eq('e2'))
+        .select((e, b, c) => ({ amt: e.amount, owner_label: b.label, grade: c.grade_label }))
+        .one();
+      expect(row?.name).toBe('e2');
+      const r = row as unknown as Record<string, unknown>;
+      expect(r.owner_label).toBe('Owner B');
+      expect(r.grade).toBe('Silver Grade');
+      expect(r.amt).toBe(200);
     });
   });
 });

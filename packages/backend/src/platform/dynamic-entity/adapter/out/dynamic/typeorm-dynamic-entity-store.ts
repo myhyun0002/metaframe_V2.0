@@ -11,8 +11,8 @@ import {
 import { buildDataSourceOptions } from '../../../../../shared/persistence/data-source-options';
 import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
 import { GridPage } from '../../../../../shared/query/grid-query';
-import { queryPage } from '../../../../../shared/query/query-runner';
-import { QuerySpec, RefSpec } from '../../../../../shared/query/query-spec';
+import { queryJoinPage, queryPage } from '../../../../../shared/query/query-runner';
+import { JoinQuerySpec, JoinSpec, QuerySpec, RefSpec } from '../../../../../shared/query/query-spec';
 import { TenantContext } from '../../../../domain/port/out/tenant-context';
 import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
 import {
@@ -24,6 +24,7 @@ import {
 import {
   DynamicBulkChanges,
   DynamicEntityStore,
+  DynamicJoinSpec,
   RegisteredDynamicEntity,
 } from '../../../domain/port/out/dynamic-entity-store';
 
@@ -222,6 +223,26 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
       });
     }
     return refs;
+  }
+
+  async findPageJoined(
+    entityName: string,
+    join: DynamicJoinSpec | DynamicJoinSpec[],
+    spec: JoinQuerySpec,
+  ): Promise<GridPage<Record<string, unknown>>> {
+    const entry = this.require(entityName);
+    const repo = this.dataSource.getRepository<Record<string, unknown>>(entityName);
+    // join 대상 동적 엔티티명을 등록 레지스트리로 실 테이블명으로 푼다(미등록은 require 가 행동 가능 에러로 던짐).
+    const specs = Array.isArray(join) ? join : [join];
+    const joins: JoinSpec[] = specs.map((j) => ({
+      table: this.require(j.entity).def.tableName,
+      as: j.as,
+      type: j.type,
+      on: j.on,
+      select: j.select,
+    }));
+    // 스코프는 A 최상위 where + 각 join ON 에 병합된다(테넌트 격리). join 대상이 domain_id 를 공유한다고 본다.
+    return queryJoinPage(repo, joins, spec, this.tenantScope(entry));
   }
 
   async findById(entityName: string, id: string | number): Promise<Record<string, unknown> | null> {

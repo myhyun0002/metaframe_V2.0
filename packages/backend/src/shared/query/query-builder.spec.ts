@@ -17,9 +17,11 @@ const repo = {} as Repository<Widget>;
 const scope = { domainId: 7 };
 
 type Entry = { id: number; name: string; owner_code: string; amount: number };
-type Owner = { id: number; code: string; label: string; region: string };
+type Owner = { id: number; code: string; label: string; region: string; tier: string };
+type Grade = { id: number; tier: string; grade_label: string };
 const repoEntry = {} as Repository<Entry>;
 const repoOwner = { metadata: { tableName: 'q_owner' } } as unknown as Repository<Owner>;
+const repoGrade = { metadata: { tableName: 'q_grade' } } as unknown as Repository<Grade>;
 
 describe('and/or 결합자', () => {
   it('자식 노드를 and/or 그룹으로 묶는다', () => {
@@ -180,16 +182,18 @@ describe('queryFor 타입드 join (.join→queryJoinPage 위임)', () => {
 
     expect(runner.queryJoinPage).toHaveBeenCalledWith(
       repoEntry,
-      {
-        table: 'q_owner',
-        as: 'b',
-        type: 'inner',
-        on: { leftField: 'owner_code', rightField: 'code' },
-        select: [
-          { alias: 'b', field: 'label', as: 'owner_label' },
-          { alias: 'b', field: 'region', as: 'owner_region' },
-        ],
-      },
+      [
+        {
+          table: 'q_owner',
+          as: 'b',
+          type: 'inner',
+          on: { leftField: 'owner_code', rightField: 'code', leftAlias: 'e', rightAlias: 'b' },
+          select: [
+            { alias: 'b', field: 'label', as: 'owner_label' },
+            { alias: 'b', field: 'region', as: 'owner_region' },
+          ],
+        },
+      ],
       {
         where: {
           and: [
@@ -216,18 +220,20 @@ describe('queryFor 타입드 join (.join→queryJoinPage 위임)', () => {
 
     expect(runner.queryJoinPage).toHaveBeenCalledWith(
       repoEntry,
-      {
-        table: 'q_owner',
-        as: 'b',
-        type: 'left',
-        on: {
-          and: [
-            { leftField: 'owner_code', rightField: 'code' },
-            { leftField: 'amount', rightField: 'id' },
-          ],
+      [
+        {
+          table: 'q_owner',
+          as: 'b',
+          type: 'left',
+          on: {
+            and: [
+              { leftField: 'owner_code', rightField: 'code', leftAlias: 'e', rightAlias: 'b' },
+              { leftField: 'amount', rightField: 'id', leftAlias: 'e', rightAlias: 'b' },
+            ],
+          },
+          select: [],
         },
-        select: [],
-      },
+      ],
       { where: undefined, orderBy: [], page: 1, size: 20 },
       {},
     );
@@ -239,9 +245,56 @@ describe('queryFor 타입드 join (.join→queryJoinPage 위임)', () => {
     expect(row).toBeNull();
     expect(runner.queryJoinPage).toHaveBeenCalledWith(
       repoEntry,
-      expect.objectContaining({ as: 'b', type: 'left' }),
+      [expect.objectContaining({ as: 'b', type: 'left' })],
       expect.objectContaining({ page: 1, size: 1 }),
       {},
+    );
+  });
+
+  it('다중 join 체인 — 두 JoinSpec 배열로 위임하고 후속 ON 은 앞 alias(b)를 가리킨다', async () => {
+    (runner.queryJoinPage as jest.Mock).mockResolvedValue({ items: [], total: 0 });
+    await queryFor(repoEntry, scope)
+      .join(repoOwner, (e, b) => on(e.owner_code, b.code), { as: 'b', type: 'inner' })
+      .join(repoGrade, (e, b, c) => on(b.tier, c.tier), { as: 'c', type: 'left' })
+      .where((e, b, c) => and(e.amount.gt(5), c.grade_label.ilike('%g%')))
+      .orderBy((e, b, c) => c.grade_label.asc())
+      .select((e, b, c) => ({ owner_label: b.label, grade: c.grade_label }))
+      .page(1, 20);
+
+    expect(runner.queryJoinPage).toHaveBeenCalledWith(
+      repoEntry,
+      [
+        {
+          table: 'q_owner',
+          as: 'b',
+          type: 'inner',
+          on: { leftField: 'owner_code', rightField: 'code', leftAlias: 'e', rightAlias: 'b' },
+          // 누적 select 는 첫 join 에 실려 실행기가 모든 join 의 select 를 평탄 병합한다.
+          select: [
+            { alias: 'b', field: 'label', as: 'owner_label' },
+            { alias: 'c', field: 'grade_label', as: 'grade' },
+          ],
+        },
+        {
+          table: 'q_grade',
+          as: 'c',
+          type: 'left',
+          on: { leftField: 'tier', rightField: 'tier', leftAlias: 'b', rightAlias: 'c' },
+          select: [],
+        },
+      ],
+      {
+        where: {
+          and: [
+            { alias: 'e', field: 'amount', op: 'gt', value: 5 },
+            { alias: 'c', field: 'grade_label', op: 'ilike', value: '%g%' },
+          ],
+        },
+        orderBy: [{ alias: 'c', field: 'grade_label', dir: 'asc' }],
+        page: 1,
+        size: 20,
+      },
+      scope,
     );
   });
 });
@@ -265,6 +318,24 @@ async function joinTypeChecks(): Promise<void> {
   queryFor(repoEntry).join(repoOwner, (a, b) => on(a.nope, b.code), { as: 'b' });
   // @ts-expect-error where 의 A 컬럼 값 타입 강제 — amount(number)에 문자열 거부
   queryFor(repoEntry).join(repoOwner, (a, b) => on(a.owner_code, b.code), { as: 'b' }).where((a) => a.amount.gt('x'));
+
+  // 다중 join 체인 — 콜백이 누적된 모든 alias 컬럼을 받고 select 가 세 테이블의 값 타입을 결과에 진화시킨다.
+  const chain = await queryFor(repoEntry)
+    .join(repoOwner, (e, b) => on(e.owner_code, b.code), { as: 'b', type: 'inner' })
+    .join(repoGrade, (e, b, c) => on(b.tier, c.tier), { as: 'c', type: 'left' })
+    .where((e, b, c) => and(e.amount.gt(5), c.grade_label.ilike('%g%')))
+    .orderBy((e, b, c) => c.grade_label.asc())
+    .select((e, b, c) => ({ amt: e.amount, ownerLabel: b.label, grade: c.grade_label }))
+    .page(1, 10);
+  const amt: number = chain.items[0].amt; // A 컬럼 값 타입
+  const gradeLabel: string = chain.items[0].grade; // 세 번째 테이블 컬럼 값 타입(unknown 으로 안 무너짐)
+  void amt;
+  void gradeLabel;
+
+  // @ts-expect-error 두 번째 join 콜백에 세 번째 alias(c)가 아직 없다(2-튜플 콜백)
+  queryFor(repoEntry).join(repoOwner, (e, b) => on(e.owner_code, b.code), { as: 'b' }).where((e, b, c) => c.tier.eq('x'));
+  // @ts-expect-error 후속 join 의 ON 이 가리키는 prior alias(b)의 없는 컬럼 거부
+  queryFor(repoEntry).join(repoOwner, (e, b) => on(e.owner_code, b.code), { as: 'b' }).join(repoGrade, (e, b, c) => on(b.nope, c.tier), { as: 'c' });
 }
 
 describe('join 타입 강제(타입레벨)', () => {
