@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-10 · 死 메타 정리 2차 설계 — 액션 프레임워크(I-42) + 예약 메타 판정(I-43) (/design — 코드 0)
+
+- **무엇을**: 미해결 死메타 I-42·I-43 소생 경로 설계 — 스펙(2026-06-10-action-framework-and-reserved-meta) + ADR 0048. **실측**: web `buttons.ts` 에 action 핸들러 레지스트리 존재(등록된 action 만 렌더 — `action` 은 死메타 아님)·死메타는 `menu_detail_buttons.logic`(자유텍스트 "커스텀 동작/핸들러 키"·소비 0). `action`=클라측이라 web 충분, `logic`=서버측 커스텀 동작 확장점 필요(본질 L2 영역→L1 은 프레임워크만·§8.2). **I-42 설계**: 서버측 `ActionRegistry`(register 중복거부·has·dispatch 미등록안내·keys·키→핸들러 맵·분기 0)+`ActionHandler{key,run}`+`ActionContext{logic,input}`(버튼 logic 이 핸들러 입력으로 흐름=소생 경로)+`ActionResult{ok,message?,data?}`. shared 도메인/프레임워크 무지 순수 인프라·index.ts 공개(L2 확장점). 흐름(web 보류): 버튼→`POST /actions/:key`(보류)→dispatch→handler. **이번 범위=백엔드 골격+단위 it 까지**(web 버튼→dispatch 와이어·HTTP 엔드포인트는 소비 화면 0=死메타라 보류·데모 확인 필요). **I-43 판정**(구현 0): form_editor·form_validator(폼 엔진)·ref_url(폼/참조 링크)·virtual_field(계산 컬럼)·ext_entity·entity_children(동적 master-detail — EntityChildDef 정의 인프라 존재·소비만 미도입) **전부 소생 보류(로드맵 합류)·제거 0**(우발 cruft 아님). **死메타0**: ActionRegistry 가 실제 핸들러 등록·디스패치·logic 소비를 단위 it 로 증명(골격 liveness). I-42 완전 해소 아님(web 와이어 보류)·I-43 판정만. **계약**: 순수 추가(ActionHandler·ActionRegistry·ActionContext·ActionResult 신규 export·L2 확장점)·기존 표면/메타/HTTP/시드/web 0 변경·shared→platform 역의존 0·호환 불가 0.
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: `/next`로 백엔드 골격 구현(action-registry + index.ts export + 단위 it) → 완료 게이트 → 커밋·push. web 와이어·HTTP dispatch·폼/계산/동적 master-detail 소생은 각 별도 사이클(데모 확인 필요).
+
 ## 2026-06-09 · 검색 동적 옵션 소스(optionSource) 백엔드 구현 (/next)
 
 - **무엇을**: 스펙(2026-06-09-search-option-source)·ADR 0047 그대로 백엔드 구현(재설계 없음). 공통코드 옵션은 기존 `/common-codes/codes` 재사용(추가 0). **엔티티 컬럼 distinct 옵션** 신설: `DynamicEntityStore.distinctValues(entity,column)`=`queryAggregate(repo,{groupBy:[column],aggregates:[],orderBy:[{ref:column,dir:'asc'}]},tenantScope)` 행에서 값 추출(groupBy 가 곧 distinct·새 엔진 0·테넌트 스코프 자체 주입). `GenericDataUseCase.distinctOptions(entity,column)`+`OptionItem{value,label}` — 엔티티 resolve(미등록=null=404)·컬럼이 비즈니스 컬럼인지 검증(아니면 §7.6 안내 400)·`guarded` 로 store 호출·null/빈값 제외·`{value:String(v),label:String(v)}` 매핑. `GET /data/:entity/options/:column` 엔드포인트(3세그먼트라 `:entity/:id` 와 충돌 0). **web 소비(보류)**: OptionSource 등록·검색 select fetch·렌더는 화면 검증 필요 — 미구현(데모 확인 필요).
