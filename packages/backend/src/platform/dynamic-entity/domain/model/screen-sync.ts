@@ -22,6 +22,8 @@ const MENU_COL_TYPE: Record<ColType, 'string' | 'number' | 'boolean' | 'date' | 
   boolean: 'boolean',
   date: 'date',
   datetime: 'datetime',
+  // 배열은 표시(콤마로 이은 표시명)·원본 모두 문자열로 다룬다 — 배열 전용 표시는 별도 web 슬라이스.
+  array: 'string',
 };
 
 /** 엔티티 col_type → 기본 그리드 편집기(웹 필드 타입 레지스트리 키). */
@@ -32,6 +34,8 @@ const GRID_EDITOR: Record<ColType, string> = {
   boolean: 'boolean',
   date: 'date',
   datetime: 'datetime',
+  // JSON 문자열 그대로 편집하는 기본 텍스트 편집기 — 배열 전용 편집기는 별도 web 슬라이스(§4.6).
+  array: 'text',
 };
 
 /** 표준 컬럼 노출 정책 — 식별/테넌트/감사=그리드 숨김, 생성/수정 시각=읽기전용 표시. */

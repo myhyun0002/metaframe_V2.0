@@ -44,7 +44,7 @@ import { EntityColumnDefOrmEntity } from '../persistence/entity-column-def.orm-e
 import { EntityDefOrmEntity } from '../persistence/entity-def.orm-entity';
 
 /** 테스트용 동적 테이블들 — 매 실행 전 깨끗이 지운다(동적 테이블은 synchronize 가 안 만지므로 수동). */
-const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders'];
+const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders', 'it_tags', 'it_baskets'];
 
 /**
  * 동적 엔티티 엔진 통합 테스트 — 실제 Postgres('_test' DB)+Redis 위에서 엔진의 사활 경로 전부.
@@ -827,5 +827,64 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
     // 참조 컬럼 URL 키 검색은 표시명 부분일치로 내려간다(원본 code 가 아니라 cust_name 기준).
     const found = await data.getPage('it_orders', { cust_code: '에이스' });
     expect(found!.items.map((row) => row.title)).toEqual(['주문1']);
+  });
+
+  it('배열 참조 표시 해석 — col_type array 컬럼이 다값 표시·EXISTS 검색을 구동한다(死 메타 아님)', async () => {
+    // 참조 대상(it_tags): code=매칭키(unique)·label=표시명.
+    const tagsId = await seedEntity({
+      name: 'it_tags',
+      tableName: 'it_tags',
+      columns: [
+        { name: 'code', colType: 'string', uniqRank: 1 },
+        { name: 'label', colType: 'string' },
+      ],
+    });
+    expect((await applyDdl.apply(tagsId, false))?.applied).toBe(true);
+
+    // 참조원(it_baskets): tag_codes(col_type array)가 it_tags.code 들을 가리키고 표시는 label.
+    const basketsId = await seedEntity({
+      name: 'it_baskets',
+      tableName: 'it_baskets',
+      columns: [
+        { name: 'title', colType: 'string' },
+        {
+          name: 'tag_codes',
+          colType: 'array',
+          refEntity: 'it_tags',
+          refValueField: 'code',
+          refDisplayField: 'label',
+        },
+      ],
+    });
+    expect((await applyDdl.apply(basketsId, false))?.applied).toBe(true);
+
+    await data.saveBulk('it_tags', {
+      created: [
+        { code: 'A', label: '사과' },
+        { code: 'B', label: '바나나' },
+      ],
+    });
+    // 배열 값은 JSON 문자열로 보낸다 — text 컬럼에 그대로 저장되고 가드가 ::jsonb 로 풀어 읽는다.
+    await data.saveBulk('it_baskets', {
+      created: [
+        { title: '바구니1', tag_codes: JSON.stringify(['A', 'B']) },
+        { title: '바구니2', tag_codes: JSON.stringify(['A']) },
+        { title: '바구니3', tag_codes: 'not-json' },
+      ],
+    });
+
+    const page = await data.getPage('it_baskets', { sort: 'title', dir: 'asc' });
+    const display = (title: string): unknown =>
+      page!.items.find((row) => row.title === title)?.tag_codes__display;
+    // 다값=콤마로 이은 두 표시명(정렬 순서는 DB collation 소관이라 JS 에서 모아 비교), 단값=하나,
+    // invalid(가드 흡수)=null 폴백. 원본 컬럼은 그대로 남는다(인라인 추가만·비파괴).
+    expect(String(display('바구니1')).split(', ').sort()).toEqual(['바나나', '사과']);
+    expect(display('바구니2')).toBe('사과');
+    expect(display('바구니3')).toBeNull();
+    expect(page!.items.find((row) => row.title === '바구니1')?.tag_codes).toBe('["A","B"]');
+
+    // 표시명 부분일치 EXISTS 검색 — '바나나' 는 A,B 를 가진 바구니1만(invalid 행 무오류).
+    const found = await data.getPage('it_baskets', { tag_codes: '바나나' });
+    expect(found!.items.map((row) => row.title)).toEqual(['바구니1']);
   });
 });

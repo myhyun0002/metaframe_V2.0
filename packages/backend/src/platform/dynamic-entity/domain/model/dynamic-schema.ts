@@ -19,7 +19,14 @@ const PG_TYPE_BY_COL_TYPE: Record<ColType, string> = {
   date: 'date',
   // UTC 저장 — 표시 변환은 프론트 소관.
   datetime: 'timestamptz',
+  // JSON 문자열 배열을 text 에 담는다 — 배열 참조 해석이 ::jsonb 가드로 풀어 읽는다.
+  array: 'text',
 };
+
+/** JSON 배열을 담는 다값 col_type 인지 — 배열 참조 갈래 판별의 단일 출처(분기 흩지 않음). */
+export function isArrayColType(colType: string): boolean {
+  return colType === 'array';
+}
 
 // string 의 varchar 길이는 col_size 가 있을 때만 붙인다 — 미지정=길이 무제한 varchar.
 // 기존 메타 테이블들이 전부 길이 없는 varchar 라(참조 동형), 편입 테이블과의 스키마 diff 도 0이 된다.

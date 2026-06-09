@@ -56,7 +56,7 @@ TypeORM 0.3.x QueryBuilder 능력(context7 확인): `leftJoin/leftJoinAndSelect`
 | `ref_value_field` | varchar null | 참조측 매칭 컬럼(PK 아닐 수 있는 **unique** 키). 이 컬럼 = 본 컬럼 값으로 조인 |
 | `ref_display_field` | varchar null | 참조측 표시 컬럼. 화면에 띄울 사람이 읽는 값 |
 
-- 배열 참조 여부는 별도 플래그 없이 본 컬럼 `col_type` 으로 판별(JSON 배열 타입). 단일/배열은 같은 3컬럼으로 선언하고 실행기가 col_type 으로 갈래를 고른다(§4.3).
+- 배열 참조 여부는 별도 플래그 없이 본 컬럼 `col_type` 으로 판별 — **JSON 배열 타입 = `col_type` 값 `'array'`**(PG `text` 저장·값은 JSON 문자열 배열 `["v1","v2"]`·§3-3 `::jsonb` 가드 전제). 판별 술어 `isArrayColType` 는 dynamic-schema 한 곳에 둔다(분기 흩지 않음). `ColType` 유니온 순수 추가(기존 6종·ENTITY_FIELD_TYPE 시드 불변=비파괴) — 빌더 드롭다운 노출·web 표시/편집 필드타입은 별도 web 슬라이스(§4.6, 지금 노출 시 핸들러 0=死메타라 보류). 단일/배열은 같은 3컬럼으로 선언하고 실행기가 col_type 으로 갈래를 고른다(§4.3).
 - menu_columns 의 기존 `ref_type`/`ref_name`(OptionSet/CommonCode 옵션 바인딩)과 **의미 충돌 0** — 그건 편집기 옵션 소스, 이건 표시명 해석. 별도 필드라 어휘가 안 겹친다.
 
 ### 4.2 sync 전파 (term·0042 동형)
@@ -81,7 +81,7 @@ RefSpec = {
 `queryPage(repo, spec, scope, refs?)` 로 시그니처 확장(기본값 `refs=[]`). `refs` 가 비면 **기존 getMany 경로 그대로**(85 파리티 보존). 비지 않으면:
 
 - **단일**(`kind:'single'`): `leftJoin(refTable, alias, 'alias.valueField = e.column AND alias.domain_id = :dom')` + `addSelect('alias.displayField', displayAlias)`. 본 쿼리는 `getRawAndEntities()` 로 실행해 raw 의 displayAlias 를 entity 에 인라인 병합.
-- **배열**(`kind:'array'`): 상관 스칼라 서브쿼리를 `addSelect` —
+- **배열**(`kind:'array'` — 본 컬럼 `col_type='array'`): 상관 스칼라 서브쿼리를 `addSelect` —
   `(SELECT string_agg(p.displayField, ', ' ORDER BY p.displayField) FROM refTable p WHERE p.domain_id = :dom AND p.valueField = ANY(SELECT jsonb_array_elements_text(GUARD(e.column))))` (GUARD = §3-3 캐스팅 가드).
 - 테이블·컬럼·alias·ON·집계함수는 전부 RefSpec(메타) + SAFE_IDENTIFIER, 값(`:dom`)만 바인딩 → 인젝션 0.
 - ref.kind 로 조각을 고르는 **데이터 주도 분기 1개**(경로 둘로 쪼갬 아님 — 실행기는 하나, 참조 메타 있는 컬럼에만 조건부로 붙는다).

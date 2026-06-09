@@ -17,7 +17,8 @@ function fieldSpecOf(name: string, colType: EntityColumnDef['colType']): {
   base: GridSpec<Row>['filterable'][string];
   range?: GridValueMode;
 } {
-  if (colType === 'string' || colType === 'text') {
+  // 문자열류 + 배열(다값 참조) — 부분일치. 배열 참조 컬럼은 실행기가 표시명 EXISTS ILIKE 로 치환한다.
+  if (colType === 'string' || colType === 'text' || colType === 'array') {
     return { base: { field: name, op: 'ilike', value: 'contains' } };
   }
   if (colType === 'boolean') {

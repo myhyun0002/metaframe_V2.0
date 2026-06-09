@@ -156,3 +156,142 @@ describe('query-runner 단일 참조 (TypeORM/Postgres)', () => {
     expect(page.items).toHaveLength(2);
   });
 });
+
+@Entity('q_tags')
+@Index(['domain_id', 'code'], { unique: true })
+class QTagOrmEntity {
+  @PrimaryGeneratedColumn({ type: 'bigint' })
+  id!: string;
+
+  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
+  domain_id!: number;
+
+  @Column({ type: 'varchar' })
+  code!: string;
+
+  @Column({ type: 'varchar' })
+  label!: string;
+}
+
+@Entity('q_baskets')
+class QBasketOrmEntity {
+  @PrimaryGeneratedColumn({ type: 'bigint' })
+  id!: string;
+
+  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
+  domain_id!: number;
+
+  @Column({ type: 'varchar' })
+  title!: string;
+
+  // JSON 문자열 배열(["A","B"])을 담는 text — 가드가 invalid/null/빈 값을 흡수한다.
+  @Column({ name: 'tag_codes', type: 'text', nullable: true })
+  tag_codes!: string | null;
+}
+
+describe('query-runner 배열 참조 (TypeORM/Postgres)', () => {
+  let dataSource: DataSource;
+  let baskets: Repository<QBasketOrmEntity>;
+  const scope = { domain_id: TENANT };
+
+  // tag_codes(JSON 배열) → q_tags.code 로 매칭해 q_tags.label 들을 콤마로 이은 표시를 tag_codes__display 로.
+  const refs: RefSpec[] = [
+    {
+      column: 'tag_codes',
+      kind: 'array',
+      refTable: 'q_tags',
+      valueField: 'code',
+      displayField: 'label',
+      displayAlias: 'tag_codes__display',
+    },
+  ];
+
+  // 같은 code 'A' 가 테넌트마다 다른 label — 서브쿼리가 본 행과 같은 테넌트만 고르는지 가른다.
+  const tagFixtures = [
+    { code: 'A', label: 'Apple', domain_id: TENANT },
+    { code: 'B', label: 'Banana', domain_id: TENANT },
+    { code: 'C', label: 'Cherry', domain_id: TENANT },
+    { code: 'A', label: 'OtherApple', domain_id: OTHER_TENANT },
+  ];
+
+  // 다값·단값·invalid·null·빈배열·일부미매칭 — 가드와 string_agg 의 폴백을 전수로 가른다.
+  const basketFixtures = [
+    { title: 'B1', tag_codes: '["A","B"]', domain_id: TENANT },
+    { title: 'B2', tag_codes: '["C"]', domain_id: TENANT },
+    { title: 'B3', tag_codes: 'not-json', domain_id: TENANT },
+    { title: 'B4', tag_codes: null, domain_id: TENANT },
+    { title: 'B5', tag_codes: '[]', domain_id: TENANT },
+    { title: 'B6', tag_codes: '["A","Z"]', domain_id: TENANT },
+    { title: 'BX', tag_codes: '["A"]', domain_id: OTHER_TENANT },
+  ];
+
+  beforeAll(async () => {
+    dataSource = new DataSource(buildDataSourceOptions([QTagOrmEntity, QBasketOrmEntity]));
+    await dataSource.initialize();
+    await dataSource.synchronize(true);
+    baskets = dataSource.getRepository(QBasketOrmEntity);
+  });
+
+  afterAll(async () => {
+    if (dataSource?.isInitialized) await dataSource.destroy();
+  });
+
+  beforeEach(async () => {
+    await dataSource.getRepository(QBasketOrmEntity).clear();
+    await dataSource.getRepository(QTagOrmEntity).clear();
+    await dataSource.getRepository(QTagOrmEntity).save(tagFixtures);
+    await baskets.save(basketFixtures);
+  });
+
+  const display = (row: QBasketOrmEntity): unknown =>
+    (row as unknown as Record<string, unknown>).tag_codes__display;
+
+  it('배열 표시 — 다값 콤마 + 가드(invalid·null·빈 흡수) + 일부 미매칭 + 미매칭 null 폴백', async () => {
+    const page = await queryPage(
+      baskets,
+      { orderBy: [{ field: 'title', dir: 'asc' }], size: 100 },
+      scope,
+      refs,
+    );
+    // B1=Apple,Banana(다값·label 정렬), B2=Cherry(단값), B3(invalid)·B4(null)·B5([])=null, B6=Apple(Z 미매칭 탈락).
+    expect(page.items.map((row) => [row.title, display(row)])).toEqual([
+      ['B1', 'Apple, Banana'],
+      ['B2', 'Cherry'],
+      ['B3', null],
+      ['B4', null],
+      ['B5', null],
+      ['B6', 'Apple'],
+    ]);
+    // 서브쿼리는 조인이 아니라 본 행을 증식시키지 않는다 — 현재 테넌트 6건(타 테넌트 BX 제외).
+    expect(page.total).toBe(6);
+  });
+
+  it('배열 검색 — 표시명 부분일치가 하나라도 있으면 매칭(EXISTS, invalid/null 행 무오류)', async () => {
+    const banana = await queryPage(
+      baskets,
+      { where: [{ field: 'tag_codes', op: 'ilike', value: '%ban%' }], size: 100 },
+      scope,
+      refs,
+    );
+    expect(banana.items.map((row) => row.title)).toEqual(['B1']);
+    // 'apple' 은 A 를 가진 B1·B6 둘 다 — invalid('not-json')·null·빈 행이 섞여도 폭발하지 않는다.
+    const apple = await queryPage(
+      baskets,
+      { where: [{ field: 'tag_codes', op: 'ilike', value: '%apple%' }], size: 100 },
+      scope,
+      refs,
+    );
+    expect(apple.items.map((row) => row.title).sort()).toEqual(['B1', 'B6']);
+  });
+
+  it('배열 정렬 — string_agg 표시문자열 기준(asc, null 은 뒤로)', async () => {
+    const page = await queryPage(
+      baskets,
+      { orderBy: [{ field: 'tag_codes', dir: 'asc' }], size: 100 },
+      scope,
+      refs,
+    );
+    // 'Apple'(B6) < 'Apple, Banana'(B1) < 'Cherry'(B2), null(B3·B4·B5)은 뒤로.
+    expect(page.items.map(display)).toEqual(['Apple', 'Apple, Banana', 'Cherry', null, null, null]);
+  });
+});

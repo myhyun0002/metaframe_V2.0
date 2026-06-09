@@ -15,6 +15,8 @@
 
 1. **참조 메타(entity_columns 순수 추가)** — `ref_entity`·`ref_value_field`·`ref_display_field` nullable 3컬럼. 셋 다 null 이면 참조 아님. 배열 여부는 본 컬럼 `col_type`(JSON 배열 타입)으로 판별 — 단일/배열 같은 3컬럼, 실행기가 갈래를 고른다. menu_columns 의 `ref_type`/`ref_name`(OptionSet/CommonCode 편집기 옵션 소스)과 의미 충돌 0(별도 필드). sync(composeSyncScreen)로 menu_columns 전파(term·0042 동형).
 
+   - **배열 참조 판별 토큰 = `col_type` 값 `'array'`** — PG `text` 저장(`PG_TYPE_BY_COL_TYPE['array']='text'`), 값은 JSON 문자열 배열(`["v1","v2"]`)이며 §3-3 `::jsonb` 가드를 전제한다. 참조 메타 3컬럼이 다 채워진 `array` 컬럼이 배열 참조, 그 밖(`string` 등)은 단일 참조다. **이름 근거**: 가드·`string_agg`·`jsonb_array_elements_text`·`ANY`가 전부 *배열 전용* 연산이라 `'array'`가 의미 정합 — `'json'`은 객체까지 포함해 과대약속이라 기각. **계약 영향**: `ColType` 유니온에 `'array'` 순수 추가(기존 6종·시드 불변 = 비파괴). 판별은 dynamic-schema 의 `isArrayColType` 한 곳(분기 흩지 않음). **빌더 드롭다운(ENTITY_FIELD_TYPE 시드 노출)·web json-array 표시/편집 필드타입은 별도 web 슬라이스(§4.6)로 보류** — 지금 노출하면 web 핸들러가 0이라 선택만 되고 표시가 깨지는 死 메타가 된다. 백엔드 해석(표시·검색·정렬)은 it 로 liveness 증명.
+
 2. **FK 금지 준수 — 메타 주도 값 매칭** — TypeORM 관계/FK 가 아니라, 같은 dynamic-entity 전용 DataSource 에 등록된 두 엔티티 테이블을 QueryBuilder `leftJoin(refTable, alias, 'alias.valueField = e.col AND alias.domain_id = :dom')` 으로 이름·메타로 조인한다. 테넌트(domain_id)는 양쪽 스코프. 테이블·컬럼·alias·ON 은 전부 메타 + SAFE_IDENTIFIER, 값만 바인딩 → 인젝션 0.
 
 3. **단일 실행기 조건부 조각** — shared 는 entity_columns 를 모른다(경계). 호출자(동적 store)가 메타에서 범용 `RefSpec[]` 을 조립해 `queryPage(repo, spec, scope, refs?)` 로 주입한다. `refs` 가 비면 **기존 getMany 경로 그대로**(0041·0042 파리티 85 보존), 비지 않으면 ref.kind 로 조각을 고른다 — **참조 메타 유무로 갈리는 데이터 주도 분기 1개**(경로 둘로 쪼갬 아님).

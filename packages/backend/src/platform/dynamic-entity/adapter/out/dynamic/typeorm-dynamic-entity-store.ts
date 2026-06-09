@@ -19,6 +19,7 @@ import {
   composeColumnSpecs,
   composeUniqueGroups,
   DynamicColumnSpec,
+  isArrayColType,
 } from '../../../domain/model/dynamic-schema';
 import {
   DynamicBulkChanges,
@@ -203,6 +204,7 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
   /**
    * 참조 메타가 선언된 컬럼을 범용 RefSpec[] 으로 조립한다(shared 는 entity_columns 를 모름 — 여기서 주입).
    * 참조 대상 엔티티명을 등록 레지스트리로 실 테이블명으로 푼다 — 미등록 대상은 표시를 생략한다(원본값 폴백).
+   * 갈래는 본 컬럼 col_type 으로 가른다 — array 면 다값(JSON 배열), 그 밖은 단일 식별자.
    */
   private buildRefSpecs(entry: RegisteredDynamicEntity): RefSpec[] {
     const refs: RefSpec[] = [];
@@ -212,7 +214,7 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
       if (!target) continue;
       refs.push({
         column: column.name,
-        kind: 'single',
+        kind: isArrayColType(column.colType) ? 'array' : 'single',
         refTable: target.def.tableName,
         valueField: column.refValueField,
         displayField: column.refDisplayField,

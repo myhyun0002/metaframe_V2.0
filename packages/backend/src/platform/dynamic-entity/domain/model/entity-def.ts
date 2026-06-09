@@ -13,8 +13,11 @@ import { GridSpec } from '../../../../shared/query/grid-to-spec';
 /** 행 식별자(id) 생성 방식 — uuid=앱이 생성, bigint=DB 자동증가. ID_TYPE 공통코드와 짝. */
 export type IdType = 'uuid' | 'bigint';
 
-/** 컬럼 값 종류 — ENTITY_FIELD_TYPE 공통코드와 짝(직렬화·PG 타입·기본 편집기 파생의 권위). */
-export type ColType = 'string' | 'text' | 'number' | 'boolean' | 'date' | 'datetime';
+/**
+ * 컬럼 값 종류 — ENTITY_FIELD_TYPE 공통코드와 짝(직렬화·PG 타입·기본 편집기 파생의 권위).
+ * 'array' = PG text 에 JSON 문자열 배열(["v1","v2"])을 담는 다값 컬럼 — 배열 참조 해석의 판별 토큰이다.
+ */
+export type ColType = 'string' | 'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'array';
 
 export interface EntityDef {
   // 행 식별자(PK).
