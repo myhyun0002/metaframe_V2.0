@@ -136,7 +136,7 @@ export async function queryPage<T extends ObjectLiteral>(
 /** 식별 조건+스코프로 1건을 조회한다 — 없으면 null. */
 export async function queryOne<T extends ObjectLiteral>(
   repo: Repository<T>,
-  idConditions: Condition<T>[],
+  idConditions: Condition<T>[] | WhereNode<T>,
   scope: Scope = {},
 ): Promise<T | null> {
   const qb = repo.createQueryBuilder(ALIAS);
