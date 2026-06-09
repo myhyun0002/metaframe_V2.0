@@ -1,6 +1,6 @@
 # STATUS.md — 저토큰 현황 보드
 
-> **마지막 갱신: 2026-06-09** · 갱신 규칙: **바뀐 줄만 델타 갱신**(전체 재작성 금지). 항목은 줄 단위로 독립.
+> **마지막 갱신: 2026-06-10** · 갱신 규칙: **바뀐 줄만 델타 갱신**(전체 재작성 금지). 항목은 줄 단위로 독립.
 > 이슈 번호는 **I-40부터** — I-39 이하는 추출 전 모노레포 원장 번호라 ADR·스펙 본문 인용(I-28·I-30 등)과의 충돌을 피해 재사용하지 않는다.
 
 ## 1. 능력 매트릭스 (2026-06-07 전수 실측 기준)
@@ -52,4 +52,5 @@
 - **다중 join 체인 + 동적 엔티티 join** — **구현 완료(2026-06-09·ADR 0046·스펙 multi-join-and-dynamic-join·test:it 125)**. 단일 join(0045) 위에 순수 추가: (A)다중 join 누적 체인(가변 제네릭 TS 타입 실측 스파이크 GO·JoinOn `leftAlias?`/`rightAlias?` 옵션·`queryJoinPage(JoinSpec|JoinSpec[])` 배열 확장[단일=길이1·파리티]·빌더 `TypedJoinQuery` 가변 튜플 `<E>`·`AnyAliasRefOf` select 값타입 보존·`on()` alias 적재) (B)동적 엔티티 join(`DynamicEntityStore.findPageJoined`·entity→table 해석·queryJoinPage 위임·HTTP 미노출·포트 internal). 死메타0(타입레벨 @ts-expect-error 6 + it 4)·★파리티 110 + 단일 join 11 불변. 제외(후속): join HTTP+화면·집계+join. **L2 통보 0041~0046 묶어 1회 대기**
 - **web 표시 슬라이스(참조 표시·배열 칩)** — **설계 완료(2026-06-10·ADR 0049·스펙 web-display-reference-and-array)**. 백엔드가 만든 `col__display`(표시명 우선·원본 폴백·툴팁)·배열 col_type(표시 필드타입 칩·빌더 드롭다운 노출=ENTITY_FIELD_TYPE 시드 +1 계약)를 그리드가 표시. **구현 보류(렌더·상호작용 본질=데모 시각 검증 필요·§5.2)** — 사용자가 데모 띄워 구현·확인. 백엔드 0 변경
 - **객체 기반 CRUD 오버로드** — **구현 완료(2026-06-10·ADR 0050·스펙 object-based-crud·test 197·test:it 134·파리티 126 불변)**. `queryFor` 빌더에 객체 한 건 CRUD 오버로드 순수 추가: `insert(row)` 단건(저장 1행)·`update(obj,(c)=>[c.col])` 객체 PK형(선택 칼럼만 SET·WHERE pk)·`delete(obj)` 객체 PK형(WHERE pk). PK 자동 인식(`repo.metadata.primaryColumns[0].propertyName`·실측 고정·단일 PK 전제·복합/부재 throw)·scope AND 병합·인자수/Array.isArray 분기·기존 실행기 위임(중복 0). 기존 where형/배열형 불변(인자 형태 비중첩)·기각[문자열칼럼명→칼럼변수·이름분리→오버로드·id하드코딩→메타]. 死메타0 it(객체 insert/update/delete·선택칼럼만 변경·PK자동·누락/복합 throw·scope 격리·타입레벨)·파리티 불변
+- **객체 한 건 upsert(PK 값 분기)** — **설계 완료(2026-06-10·ADR 0051·스펙 object-upsert)**. `queryFor` 빌더에 `upsert(obj: Partial<T>): Promise<T>` 객체 단건 오버로드 순수 추가: `obj[pk]` 있으면 부분 update(담긴 칼럼만 SET·WHERE pk AND scope·다른 행/테넌트 불변)·없으면 insert(새 행·PK 자동·scope 각인). **★ON CONFLICT 기각**(PK-자동 ON CONFLICT 은 NOT NULL/arbiter 한계로 PK-자동+부분 동시 불가 — 이 시스템 PK 전부 DB 생성이라 "객체에 PK 있음=기존 행"이 성립해 앱 코드 PK 값 분기가 유일 단순 경로). PK 메타 자동(0050 `primaryKeyField` 재사용·단일 PK 전제·복합/부재 throw)·`Array.isArray` 분기(배열+2인자=기존 충돌형 vs 객체+1인자)·실행기(insertRows/updateRows) 위임(중복 0). 기각[B 전체행+conflict=객체만 위배·C 미추가=요구 미충족·repo.save=scope 격리 깨짐]. 기존 배열형 upsert·객체형 insert/update/delete(0050) 불변(인자 형태 비중첩)·순수 추가·계약 비파괴. **구현 다음**(/next): 死메타0 it(PK없음→insert·PK있음→부분update·scope 격리·PK 자동 widgetId·복합/부재 throw·타입레벨)·파리티 197/134 불변
 - **마이그레이션 도입 재평가** — 스키마 안정·운영 근접 시점(ADR 0034 보류 해제 조건)

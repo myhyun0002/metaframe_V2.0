@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-10 · 객체 한 건 upsert(PK 값 분기) 설계 — ON CONFLICT 기각 (/design — 코드 0)
+
+- **무엇을**: `queryFor` 타입드 빌더(`query-builder.ts`)에 객체 한 건 upsert 오버로드를 더하는 설계 — 스펙(2026-06-10-object-upsert) + ADR 0051. **확정(A안 받아쓰기·브레인스토밍 없음)**: `upsert(obj: Partial<T>): Promise<T>` 1인자 객체 오버로드(기존 배열형 `upsert(rows, conflict)` 병행·`Array.isArray` 분기). **★ON CONFLICT 아님 — PK 값 분기형**: `obj[pk]` 있으면(undefined/null 아님) → `updateRows([{pk eq}], 담긴칼럼만[undefined·PK 제외], scope)`(부분 SET·WHERE pk AND scope·테넌트 격리), 없으면 → `insertRows([obj], scope)`(새 행·PK 자동·scope 각인). PK 메타 자동=0050 `primaryKeyField(repo)` 재사용(단일 PK 전제·복합/부재 throw)·실행기 위임(중복 0)·반환 update=obj 반영본/insert=저장 1행. **★ON CONFLICT 기각 실측 근거**: PG `INSERT … ON CONFLICT (pk) DO UPDATE` 는 INSERT 가 PK 값을 실어야 발화(NOT NULL)인데 이 시스템 PK 는 전부 DB 생성이라 새 행은 PK 가 비어 절대 충돌 안 함(항상 insert)·기존 행 노리면 PK 수동 강제(PK-자동 모순)·객체만 받으면 arbiter 가 PK 뿐인데 그 PK 가 위 이유로 불가(2차 unique arbiter 는 충돌 콜백=배열형). → 단일문으로 PK-자동+부분 동시 불가, 앱 코드 PK 값 분기가 유일 단순 경로(직전 멈춤을 받아들여 A안 확정). **기각**: B(전체행+conflict=객체만 요구 위배)·C(미추가=단건 보일러플레이트 남음)·repo.save(PK 자동 가르나 scope WHERE 미경유=테넌트 격리 깨짐)·id 하드코딩(→메타). **분기형 한계 명시**: "PK 값 있는데 행 부재"=update 0 rows(insert 폴백 없음)·이 시스템 PK DB 생성이라 실질 무발생·동시성 원자 upsert 진짜 필요 시 명시 conflict·전체행 별도. **계약**: `queryFor`/`TypedQuery` 순수 추가(기존 배열형 upsert·객체형 insert/update/delete[0050] 시그니처·동작 불변·인자 형태 비중첩)·호환 불가 0·0041~0050 묶어 L2 1회 통보 합류(도메인 중립 메모).
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: `/next`로 query-builder.ts `upsert` 오버로드(`primaryKeyField` 재사용·PK 값 유무 직접 판정 분기) + 객체 upsert it 매트릭스(PK없음→insert·PK있음→부분update·scope 격리·PK 자동 widgetId·복합/부재 throw·타입레벨) 구현 → 완료 게이트 전종(파리티 197/134 불변) → 커밋·push.
+
 ## 2026-06-10 · 객체 기반 CRUD 오버로드 구현 (/next)
 
 - **무엇을**: 스펙(2026-06-10-object-based-crud)·ADR 0050 그대로 `query-builder.ts` 에 객체 한 건 CRUD 오버로드 순수 추가. `TypedQuery` 인터페이스 오버로드 +3: `insert(row: Partial<T>): Promise<T>`(기존 배열형 병행)·`update(obj, (c)=>[c.col]): Promise<void>`(기존 값형 병행)·`delete(obj): Promise<void>`(기존 0인자형 병행). 구현은 `as TypedQuery<T>['insert']` 식으로 메서드만 캐스팅(빌더 인터페이스 주석 보존)·런타임 `Array.isArray`/인자 유무 분기·기존 실행기(`insertRows`/`updateRows`/`deleteRows`) 위임(중복 0). 모듈 스코프 헬퍼 2: `primaryKeyField`(repo.metadata.primaryColumns[0].propertyName·복합/부재 안내 throw)·`pkCondition`(객체에서 PK 등식 Condition 조립·PK 누락 안내 throw). update 객체형은 select 가 고른 칼럼만 SET 에 추리고, scope 는 객체형에도 AND 병합. **실측 재확인**: typeorm `EntityMetadata.primaryColumns: ColumnMetadata[]`·`ColumnMetadata.propertyName`(타입 정의)·it 에서 PK 프로퍼티명을 `widgetId`(≠id)로 둬 메타 자동 인식 실증.
