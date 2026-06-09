@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-09 · queryFor 타입드 join 설계 — 단일 join·칼럼변수 ON (/design — 코드 0)
+
+- **무엇을**: 0041~0044 위에 단일 join 을 순수 추가하는 설계 — 스펙(2026-06-09-queryfor-typed-join) + ADR 0045. 확정 설계 11점 받아쓰기(브레인스토밍 없음): **API**=`queryFor(repoA,scope).join(repoB,(a,b)=>on(a.fk,b.key),{as,type}).where((a,b)=>..).orderBy((a,b)=>..).select((a,b)=>({alias:b.col})).page/.one`(콜백이 양쪽 Columns 둘 받음·where 동형) · **ON**=`on(leftCol,rightCol)` 칼럼변수 등식(복합=`and(on,on)`·식별자만 SQL·dev 문자열 0·등식 고정) · **종류**=inner/left 둘만(TypeORM 네이티브·기본 left·right/full 범위 밖) · **select**=별칭 인라인(0043 `col__display` getRawAndEntities 동형·미지정이면 A 행만) · **결과 타입**=A 엔티티+select 별칭(타입드) · **실행기**=repoA QueryBuilder + inner/leftJoin(repoB 메타데이터 테이블명·ON 식별자 등식) + addSelect 별칭 + applyWhere/applyOrder 양쪽 alias 인지 + getRawAndEntities 병합, **queryPage/queryAggregate 한 줄도 무변경**(파리티) · **빌더**=query-builder 순수 추가(`queryFor.join`→`TypedJoinQuery<A,B>`·`on` export·기존 `TypedQuery` 체인 불변) · **범위**=단일 join 만(다중·동적·HTTP 후속). 실현성은 0043(leftJoin+getRawAndEntities) 선례로 입증 — innerJoin 추가+제네릭 빌더라 재검증 불필요. **死메타0**: inner/left·ON 등식·복합 ON·where 양쪽·orderBy 양쪽·select 인라인·결과 타입(타입레벨)을 단위+it(범용 도메인 중립 두 엔티티)로 증명·★0041~0044 파리티 it 110 불변. **계약**: 순수 추가(비파괴)·신규 export(queryFor.join·on·TypedJoinQuery·JoinSpec)·shared→platform 역의존 0·와이어/시드/web/메타 HTTP 0 변경. L2 통보 메모(도메인 중립) ADR 0045 수록·발송 보류(쿼리 5종 0041~0045 완료 후 1회).
+- **검증**: 문서만이라 코드 영향 0 — `npm run build`·`npm run depcruise` green 유지 + dist 실재 확인.
+- **다음 할 일**: `/next`로 join 구현(슬라이스 s1 on+JoinSpec IR+실행기 join 경로+it → s2 queryFor.join 빌더+타입레벨+위임 it, 각 단계 파리티 110 게이트). 쿼리 계층 5종 완료 후 L2 채널에 ADR 0041~0045 1회 통보. 이후 다중 join·집계/join HTTP+화면 별도 /design 사이클.
+
 ## 2026-06-09 · 집계 슬라이스5 — queryFor 타입드 빌더 staged 집계 체인 (/next)
 
 - **무엇을**: 스펙 §5.3 + ADR 0044 그대로 타입드 빌더 staged 집계 체인을 `query-builder.ts` 에 순수 추가(런타임은 슬라이스4 `queryAggregate` 위임·중복 0). **TypedQuery<T>** 에 `.groupBy(c => ColumnRef[])` 추가 — 그룹 키를 컬럼 변수로 받아 누적 where·스코프를 이어받은 **별도 `AggregateBuilder<T>`** 로 타입 전이(엔티티 행 터미널 `.page/.one` 이 없어 타입 레벨에서 혼용 차단). **AggregateBuilder<T>**: `.agg(a => AggregateItem[])`(`AggBuilders` 접근자 — count(별칭)=count(*)·count(필드,별칭)=비-null·sum/avg/min/max(필드,별칭), 필드는 keyof T 강제)·`.having(h => HavingNode)`(`HavingColumns` Proxy 가 집계 별칭→`HavingRef` 16연산자·신규 `havingAnd`/`havingOr` 자유함수로 트리)·`.orderBy(o => AggregateSort)`(`AggSortRefs` Proxy 가 그룹키/집계별칭→asc/desc)·`.rows()`=`Promise<AggregateRow[]>`(AggregateSpec 으로 모아 queryAggregate 위임). 그룹 키 추출은 upsert 충돌 컬럼과 동일한 `FIELD` 심볼 경로 재사용. **기존 체인 터미널 타입 불변**(`.groupBy` 안 하면 `GridPage<T>`/`T` 그대로·85 파리티). index.ts 는 `export *` 라 신규 표면 자동 노출(수정 0).
