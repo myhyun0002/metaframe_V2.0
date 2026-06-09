@@ -32,7 +32,7 @@ describe('gridRawToSpec', () => {
   it('숫자는 Number 로·날짜는 Date 로 바인딩한다(범위 키는 베이스 컬럼으로 환원)', () => {
     const spec = gridRawToSpec({ price_gte: '500', due_gte: '2026-06-01' }, SPEC);
     expect(spec.where).toContainEqual({ field: 'price', op: 'gte', value: 500 });
-    const dueCond = spec.where!.find((c) => c.field === 'due');
+    const dueCond = (spec.where as { field: string; value: unknown }[]).find((c) => c.field === 'due');
     expect(dueCond!.value).toBeInstanceOf(Date);
   });
 

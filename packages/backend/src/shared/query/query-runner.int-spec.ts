@@ -9,7 +9,7 @@ import {
   updateRows,
   upsertRows,
 } from './query-runner';
-import { Condition, QuerySpec } from './query-spec';
+import { Condition, QuerySpec, WhereNode } from './query-spec';
 
 /**
  * 실행기 통합 테스트 — 실제 Postgres('_test' DB)에서 9종 연산자·복합 정렬·페이지 clamp·테넌트 격리·
@@ -119,6 +119,101 @@ describe('query-runner (TypeORM/Postgres)', () => {
 
   it('isNull — 값이 비어있는 행', async () => {
     expect(await namesWhere({ field: 'note', op: 'isNull' })).toEqual(['Cherry', 'apple']);
+  });
+
+  it('gt / lt — 엄격 상·하한(경계 제외)', async () => {
+    expect(await namesWhere({ field: 'price', op: 'gt', value: 100 })).toEqual(['Banana']);
+    expect(await namesWhere({ field: 'price', op: 'lt', value: 100 })).toEqual(['apple']);
+  });
+
+  it('notLike / notIlike — 패턴의 보(case 구분·무시)', async () => {
+    expect(await namesWhere({ field: 'name', op: 'notLike', value: '%pp%' })).toEqual(['Banana', 'Cherry']);
+    expect(await namesWhere({ field: 'name', op: 'notIlike', value: '%apple%' })).toEqual(['Banana', 'Cherry']);
+  });
+
+  it('notIn — 집합의 보', async () => {
+    expect(await namesWhere({ field: 'name', op: 'notIn', value: ['Apple', 'Banana'] })).toEqual([
+      'Cherry',
+      'apple',
+    ]);
+  });
+
+  it('notBetween — 폐구간의 보', async () => {
+    expect(await namesWhere({ field: 'price', op: 'notBetween', value: [60, 140] })).toEqual([
+      'Banana',
+      'apple',
+    ]);
+  });
+
+  it('isNotNull — 값이 있는 행', async () => {
+    expect(await namesWhere({ field: 'note', op: 'isNotNull' })).toEqual(['Apple', 'Banana']);
+  });
+
+  /** 트리 where 로 한 페이지 — 매칭된 name 들을 정렬해 돌려준다. */
+  const namesTree = async (where: WhereNode<QWidgetOrmEntity>): Promise<string[]> => {
+    const page = await queryPage(repo, { where, size: 100 }, scope);
+    return page.items.map((row) => row.name).sort();
+  };
+
+  it('AND 그룹(명시) — 모든 자식 충족', async () => {
+    expect(
+      await namesTree({ and: [{ field: 'price', op: 'gte', value: 100 }, { field: 'note', op: 'isNotNull' }] }),
+    ).toEqual(['Apple', 'Banana']);
+  });
+
+  it('AND 그룹 — 같은 컬럼 양쪽 범위가 모두 적용된다(폐구간)', async () => {
+    expect(
+      await namesTree({ and: [{ field: 'price', op: 'gte', value: 60 }, { field: 'price', op: 'lte', value: 140 }] }),
+    ).toEqual(['Apple', 'Cherry']);
+  });
+
+  it('OR 그룹 — 자식 중 하나라도 충족', async () => {
+    expect(
+      await namesTree({ or: [{ field: 'name', op: 'eq', value: 'Cherry' }, { field: 'price', op: 'lt', value: 60 }] }),
+    ).toEqual(['Cherry', 'apple']);
+  });
+
+  it('중첩 AND∘OR — price 하한 AND (note=red OR note=yellow)', async () => {
+    expect(
+      await namesTree({
+        and: [
+          { field: 'price', op: 'gte', value: 100 },
+          { or: [{ field: 'note', op: 'eq', value: 'red' }, { field: 'note', op: 'eq', value: 'yellow' }] },
+        ],
+      }),
+    ).toEqual(['Apple', 'Banana']);
+  });
+
+  it('빈 그룹 평탄화 — 조건이 사라지면 전체 조회(무효 WHERE () 없음)', async () => {
+    const page = await queryPage(repo, { where: { and: [] }, size: 100 }, scope);
+    expect(page.total).toBe(4);
+  });
+
+  it('단일 자식 그룹 평탄화 — 단건 조건과 동일 결과', async () => {
+    expect(await namesTree({ or: [{ field: 'name', op: 'eq', value: 'Banana' }] })).toEqual(['Banana']);
+  });
+
+  it('updateRows — OR 트리로 다건을 한 번에 수정(타 테넌트 불변)', async () => {
+    await updateRows(
+      repo,
+      { or: [{ field: 'name', op: 'eq', value: 'Apple' }, { field: 'name', op: 'eq', value: 'apple' }] },
+      { price: 0 },
+      scope,
+    );
+    const zeroed = await queryPage(repo, { where: [{ field: 'price', op: 'eq', value: 0 }], size: 100 }, scope);
+    expect(zeroed.total).toBe(2);
+    // 타 테넌트 Apple(price 999)은 스코프 밖이라 그대로다.
+    const other = await queryPage(repo, { size: 100 }, { domainId: OTHER_TENANT });
+    expect(other.items[0].price).toBe(999);
+  });
+
+  it('deleteRows — OR 트리로 다건 삭제', async () => {
+    await deleteRows(
+      repo,
+      { or: [{ field: 'name', op: 'eq', value: 'Apple' }, { field: 'name', op: 'eq', value: 'Banana' }] },
+      scope,
+    );
+    expect((await namesWhere()).sort()).toEqual(['Cherry', 'apple']);
   });
 
   it('날짜 컬럼은 Date 바인딩으로 직접 비교한다(gte)', async () => {

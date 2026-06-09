@@ -10,7 +10,23 @@
  */
 
 /** 명명 연산자 토큰 — 비교 의미를 문자열 키로 표현한다(분기 대신 데이터 주도 룩업의 키). */
-export type QueryOp = 'eq' | 'ne' | 'gte' | 'lte' | 'like' | 'ilike' | 'in' | 'between' | 'isNull';
+export type QueryOp =
+  | 'eq'
+  | 'ne'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'like'
+  | 'ilike'
+  | 'notLike'
+  | 'notIlike'
+  | 'in'
+  | 'notIn'
+  | 'between'
+  | 'notBetween'
+  | 'isNull'
+  | 'isNotNull';
 
 /** 한 컬럼에 건 단일 조건 — 어느 필드를, 어떤 연산자로, 어떤 값으로 거를지. */
 export interface Condition<T> {
@@ -18,9 +34,16 @@ export interface Condition<T> {
   field: keyof T & string;
   /** 비교 연산자 토큰. */
   op: QueryOp;
-  /** 비교 값 — in 은 배열, between 은 [lo,hi], isNull 은 불필요. */
+  /** 비교 값 — in/notIn 은 배열, between/notBetween 은 [lo,hi], isNull/isNotNull 은 불필요. */
   value?: unknown;
 }
+
+/**
+ * 조건 트리 노드 — 단일 조건이거나, 자식들을 AND/OR 로 묶은 그룹. 중첩 무제한.
+ * 실행기가 leaf 는 FindOperator 객체리터럴로, and/or 그룹은 Brackets 로 재귀 변환한다.
+ * 빈 그룹·단일 자식 그룹은 실행기가 평탄화하므로 무효 SQL(WHERE ())이 생기지 않는다.
+ */
+export type WhereNode<T> = Condition<T> | { and: WhereNode<T>[] } | { or: WhereNode<T>[] };
 
 /** 정렬 한 키 — orderBy 배열의 한 칸. 배열 앞에서부터 우선순위가 높다(복합 정렬). */
 export interface Sort<T> {
@@ -30,10 +53,10 @@ export interface Sort<T> {
   dir: 'asc' | 'desc';
 }
 
-/** 한 페이지 조회 선언 — 조건(AND 결합)·복합 정렬·페이징(전부 선택). */
+/** 한 페이지 조회 선언 — 조건(AND 결합 배열 또는 AND/OR 트리)·복합 정렬·페이징(전부 선택). */
 export interface QuerySpec<T> {
-  /** 조건 목록 — 모두 AND 로 결합된다. 미지정이면 조건 없음. */
-  where?: Condition<T>[];
+  /** 조건 — 배열이면 모두 AND 결합(암묵 AND), 트리면 AND/OR 중첩. 미지정이면 조건 없음. */
+  where?: Condition<T>[] | WhereNode<T>;
   /** 정렬 키 목록 — 앞에서부터 우선. 미지정이면 정렬 없음(저장소 순서). */
   orderBy?: Sort<T>[];
   /** 1-base 페이지 번호. */
