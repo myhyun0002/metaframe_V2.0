@@ -1,8 +1,8 @@
 # 0049 — web 표시 슬라이스: 참조/조인 표시 + 배열 col_type
 
-> 상태: 채택(설계만 · 구현 보류) · 날짜: 2026-06-10 · 관련 스펙: [2026-06-10-web-display-reference-and-array](../specs/2026-06-10-web-display-reference-and-array.md)
+> 상태: 채택 · **구현 완료(2026-06-10 — 코드 게이트 green·데모 시각 스모크는 사용자 확인 대기 §5.2)** · 날짜: 2026-06-10 · 관련 스펙: [2026-06-10-web-display-reference-and-array](../specs/2026-06-10-web-display-reference-and-array.md)
 > 선행: 0043(참조 표시 인라인 `col__display`·배열 col_type)
-> **구현 보류: 렌더·상호작용이 본질이라 데모 시각 검증 필요(§5.2) — 이 repo 엔 소비 앱이 없어 자동 완주 불가. 사용자가 데모를 띄워 구현·확인한다.**
+> **L2 통보 메모: 시드 한 줄 추가(ENTITY_FIELD_TYPE +array)는 직전 0041~0051 묶음 통보의 배열 참조 지원 항목에 포함해 함께 알린다(별도 통보 불요).**
 
 ## 맥락
 

@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-10 · web 표시 슬라이스 구현 — 참조/조인 표시 + 배열 col_type (받아쓰기)
+
+- **무엇을**: 스펙(2026-06-10-web-display-reference-and-array)·ADR 0049 그대로 web 구현. ① **참조 표시 우선·원본 폴백** — 순수 모듈 `lib/grid/display-ref.ts` 신설(`refDisplay`: 행에 `${col}__display` 키 있으면 표시명+원본 title·미매칭 null/빈값은 원본 폴백·비참조 통과 = 런타임 감지·메타 0), draft-grid 읽기 셀 렌더와 넘침 툴팁(cellTitle)에 적용(표시명으로 그리고 원본 식별자는 셀 span title). ② **배열 표시 필드타입 'array' 등록**(defs.tsx) — `arrayItems`(JSON 문자열 배열 파싱·참조 표시명 콤마 분해·깨진 값 원본 1개 폴백·빈값 0개)를 기존 Badge(secondary) 칩으로 렌더(새 토큰 0)·displayText=콤마 결합·편집은 기존 text input 유지(배열 전용 편집기 후속). ③ **빌더 col_type 드롭다운 'array' 노출** — ENTITY_FIELD_TYPE 공통코드 시드 +1(`array`/'배열(다값 참조)'/rank 60·멱등 upsert 그대로) = 시드 형상 변화(§8.3) — L2 통보는 0041~0051 묶음에 포함(ADR 0049 메모).
+- **검증**: 완료 게이트 전종 green — ① build · ② test 200(**불변**) · ③ test:it 140(**불변**) · ④ depcruise 0위반(backend 144+demo 58) · ⑤ dist 실재 · demo:check green. web 단위 `node --experimental-strip-types --test` 29 pass(**기존 20 불변** + display-ref 9: 표시명 우선/미매칭 원본 폴백/비참조 통과/숫자 title 정규화·JSON 칩/콤마 칩/깨진 JSON 폴백/빈값 0개/실배열). **화면(브라우저)은 미확인** — 데모 스모크(참조 표시명·원본 툴팁·배열 칩·빌더 array 선택)는 사용자 몫(§5.2).
+- **다음 할 일**: 슬라이스2(검색 동적 옵션 소비 — ADR 0047 web 보류분)·슬라이스3(버튼 액션 와이어 — ADR 0048 보류분).
+
 ## 2026-06-10 · 객체 한 건 upsert(PK 값 분기) 구현 (/next)
 
 - **무엇을**: 스펙(2026-06-10-object-upsert)·ADR 0051 그대로 `query-builder.ts` 에 `upsert(obj: Partial<T>): Promise<T>` 객체 단건 오버로드 순수 추가(기존 배열형 `upsert(rows, conflict)` 병행·`Array.isArray` 분기). **PK 값 분기(★ON CONFLICT 아님)**: `obj[pk]`(0050 `primaryKeyField` 재사용·단일 PK 전제·복합/부재 throw) 있으면 → `updateRows(repo, [{pk eq}], 담긴칼럼만[undefined·PK 제외], scope)` 부분 update(WHERE pk AND scope·테넌트 격리·반환=obj 반영본), 없으면 → `insertRows(repo, [obj], scope)` 새 행(PK 자동·scope 각인·반환=저장 1행). 0050 캐스팅 패턴(`as TypedQuery<T>['upsert']`) 동형·실행기 위임(중복 0)·기존 객체형 insert/update/delete(0050)·배열형 upsert 전부 무변경.

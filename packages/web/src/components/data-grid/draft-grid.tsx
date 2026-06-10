@@ -14,6 +14,7 @@ import {
 import { useRangeSelection, type CellPos, type CellRect } from '@metaframe/web/components/data-grid/use-range-selection';
 import { cellStateClass, type CellFill } from '@metaframe/web/lib/grid/cell-state';
 import { parseTsv, rawCellValue, toTsv } from '@metaframe/web/lib/grid/clipboard';
+import { refDisplay } from '@metaframe/web/lib/grid/display-ref';
 import { fieldType, type CellValue } from '@metaframe/web/lib/grid/field-types';
 import { typeKey } from '@metaframe/web/lib/grid/columns';
 import {
@@ -943,7 +944,11 @@ export function DraftGrid({
             ? (col, row) => {
                 const def = colByKey.get(col.key);
                 if (!def || col.width == null) return undefined;
-                return fieldType(typeKey(def)).displayText(row.values[def.key], { mode: 'read', format: def.format });
+                // 참조 컬럼은 표시명 기준 — 넘침 원문 툴팁도 사람이 읽는 값으로(원본 식별자 툴팁은 셀 안 span 이 단다).
+                return fieldType(typeKey(def)).displayText(refDisplay(row.values, def.key).value, {
+                  mode: 'read',
+                  format: def.format,
+                });
               }
             : undefined
         }
@@ -1036,9 +1041,12 @@ export function DraftGrid({
           const isEditing = editing !== null && editing.row === rowIndex && editing.key === def.key;
 
           // 읽기 표시 모드의 평시 셀 — 읽기 그리드의 마크업 그대로(포맷·배지·링크, 래퍼 없음 = 룩 보존).
+          // 참조 컬럼(행에 __display 동반 키)은 표시명 우선·미매칭은 원본 폴백, 원본 식별자는 툴팁으로.
           if (displayMode === 'read' && !ft.edit?.modeless && !isEditing) {
-            const node = ft.display(row.values[def.key], { mode: 'read', format: def.format, options: cellOptions(def, row.values) });
-            return col.width != null ? <div className="truncate px-4">{node}</div> : node;
+            const display = refDisplay(row.values, def.key);
+            const node = ft.display(display.value, { mode: 'read', format: def.format, options: cellOptions(def, row.values) });
+            const content = display.title === undefined ? node : <span title={display.title}>{node}</span>;
+            return col.width != null ? <div className="truncate px-4">{content}</div> : content;
           }
 
           let content: React.ReactNode;

@@ -255,6 +255,8 @@ const CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'boolean', description: '불리언', rank: 30 },
       { name: 'date', description: '날짜', rank: 40 },
       { name: 'datetime', description: '일시', rank: 50 },
+      // PG text 에 JSON 문자열 배열을 담는 다값 컬럼 — 참조 배열 표시·EXISTS 검색의 판별 토큰.
+      { name: 'array', description: '배열(다값 참조)', rank: 60 },
     ],
   },
   {

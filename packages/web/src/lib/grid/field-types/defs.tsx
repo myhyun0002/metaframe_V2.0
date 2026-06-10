@@ -26,6 +26,7 @@ import {
   type SearchRenderProps,
 } from './registry';
 import { deserializeByColType } from '@metaframe/web/lib/grid/types';
+import { arrayItems } from '@metaframe/web/lib/grid/display-ref';
 
 /**
  * 내장 필드 타입 정의·등록 — 모든 타입의 표시·편집·붙여넣기·검색 동작이 모이는 한 곳.
@@ -701,6 +702,29 @@ function badgeDef(key: string): FieldTypeDef {
 }
 registerFieldType(badgeDef('badge'));
 registerFieldType(badgeDef('tag'));
+
+// 배열 다값 — 원소를 칩(배지)으로 그린다. 참조 배열은 백엔드가 인라인한 표시명 콤마 문자열,
+// 비참조 배열은 저장 형태(JSON 문자열 배열)를 분해하고, 깨진 값은 원본 1개 칩으로 폴백한다(arrayItems).
+// 편집은 저장 형태(JSON 문자열)를 텍스트로 그대로 — 배열 전용 편집기(태그 입력)는 후속.
+registerFieldType({
+  key: 'array',
+  display: (v) => {
+    const items = arrayItems(v);
+    if (items.length === 0) return null;
+    return (
+      <span className="flex flex-wrap items-center gap-1">
+        {items.map((item, i) => (
+          <Badge key={`${i}-${item}`} variant="secondary">
+            {item}
+          </Badge>
+        ))}
+      </span>
+    );
+  },
+  displayText: (v) => arrayItems(v).join(', '),
+  edit: { render: (p) => <EditInput type="text" {...p} />, emptyValue: '' },
+  paste: (c) => c,
+});
 
 registerFieldType({
   key: 'link',
