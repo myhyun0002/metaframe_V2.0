@@ -13,9 +13,9 @@
 ### 포함 (백엔드 골격 — 이번 구현)
 - `ActionHandler` 포트 + `ActionRegistry`(register/has/dispatch/keys·맵 룩업·분기 0)·`ActionContext{logic,input}`·`ActionResult{ok,message?,data?}`. shared 의 도메인 중립 확장점 인프라(index.ts 공개 — L2 가 핸들러 등록). it 로 register/dispatch/미등록 안내/중복 거부/`logic` 소비 증명(死메타 아님).
 
-### 제외 (보류·구현 0)
-- web 버튼 클릭→`POST` dispatch→레지스트리 와이어, 버튼 `action`/`logic`→서버 액션 매핑 UI: 화면 검증 필요 → 설계만(데모 확인 필요).
-- HTTP dispatch 엔드포인트: 소비 화면 0(web 보류)이라 지금 깔면 死메타 — web 슬라이스에서 함께.
+### 제외 (보류·구현 0) → **보류분 구현 완료(2026-06-10)**
+- web 버튼 클릭→`POST` dispatch→레지스트리 와이어: **구현 완료** — `custom` 액션 핸들러(buttons.ts 등록형·logic 키→`POST /actions/:key`·로딩·토스트·logic 미설정 안내). 데모 시각 스모크는 사용자 확인(§5.2).
+- HTTP dispatch 엔드포인트: **구현 완료** — `ActionsController`(platform 모듈·미등록 키 404 안내·컨트롤러 단위 3) + `ActionRegistry` DI 제공·exports(소비측 등록 주입점) + 데모 에코 핸들러.
 - I-43 메타의 실제 소생 구현(폼 엔진·계산 컬럼·동적 master-detail): 각 큰 기능의 별도 사이클. 이번은 판정만.
 
 ## 3. 모듈/도메인 모델

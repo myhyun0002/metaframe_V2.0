@@ -1,5 +1,6 @@
 import { Module, Provider } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ActionRegistry } from '../../shared/action/action-registry';
 import { CodeMapProvider } from '../application/code-map-provider';
 import { GetScreenMetaService } from '../application/get-screen-meta.service';
 import { ListCommonCodesService } from '../application/list-common-codes.service';
@@ -19,6 +20,7 @@ import { MENU_REPOSITORY } from '../domain/port/out/menu-repository';
 import { TENANT_CONTEXT, TenantContext } from '../domain/port/out/tenant-context';
 import { TERMINOLOGY_CACHE } from '../domain/port/out/terminology-cache';
 import { TERMINOLOGY_REPOSITORY } from '../domain/port/out/terminology-repository';
+import { ActionsController } from './in/web/actions.controller';
 import { CommonCodeController } from './in/web/common-code.controller';
 import { MenuController } from './in/web/menu.controller';
 import { PlatformCacheController } from './in/web/platform-cache.controller';
@@ -73,13 +75,16 @@ const providers: Provider[] = [
   { provide: MANAGE_PLATFORM_USE_CASE, useClass: ManagePlatformService },
   { provide: LIST_COMMON_CODES_USE_CASE, useClass: ListCommonCodesService },
   { provide: MANAGE_COMMON_CODES_USE_CASE, useClass: ManageCommonCodesService },
+  // 서버 액션 확장점 — 소비 서비스가 부팅 시 핸들러를 register 하고, /actions/:key 가 dispatch 한다.
+  ActionRegistry,
 ];
 
 @Module({
   imports: [TypeOrmModule.forFeature(PLATFORM_ENTITIES)],
-  controllers: [MenuController, TerminologyController, CommonCodeController, PlatformCacheController],
+  controllers: [MenuController, TerminologyController, CommonCodeController, PlatformCacheController, ActionsController],
   providers,
   // dynamic-entity 모듈이 같은 테넌트 해석·캐시 무효화·화면 메타 읽기를 재사용한다(인스턴스 공유 — 이중 구현 0).
-  exports: [TENANT_CONTEXT, MANAGE_PLATFORM_USE_CASE, GET_SCREEN_META_USE_CASE],
+  // ActionRegistry 는 소비 서비스가 주입받아 서버 액션 핸들러를 등록하는 확장점이다.
+  exports: [TENANT_CONTEXT, MANAGE_PLATFORM_USE_CASE, GET_SCREEN_META_USE_CASE, ActionRegistry],
 })
 export class PlatformModule {}

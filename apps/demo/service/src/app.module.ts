@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CredentialModule, DynamicEntityModule, PlatformModule } from '@metaframe/backend';
+import { DemoActionRegistrar } from './demo-actions';
 import { buildDemoDataSourceOptions } from './demo-db';
 
 /**
@@ -24,5 +25,7 @@ import { buildDemoDataSourceOptions } from './demo-db';
     DynamicEntityModule,
     CredentialModule,
   ],
+  // 서버 액션 핸들러 등록(스모크용 에코) — 프레임워크 확장점(ActionRegistry) 소비 배선의 표본.
+  providers: [DemoActionRegistrar],
 })
 export class AppModule {}

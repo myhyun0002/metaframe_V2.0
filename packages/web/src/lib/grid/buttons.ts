@@ -2,7 +2,7 @@ import { toast } from 'sonner';
 import type { GridColumn } from './columns';
 import { rawCellValue } from './clipboard';
 import type { RowValues } from './types';
-import { applyEntityDdl, clearPlatformCache, syncEntityScreen } from '@metaframe/web/lib/admin-api';
+import { applyEntityDdl, clearPlatformCache, dispatchServerAction, syncEntityScreen } from '@metaframe/web/lib/admin-api';
 import type { ButtonPosition, GridRow, MenuButton, MenuDetailButton } from '@metaframe/web/lib/api';
 import { messages } from '@metaframe/web/lib/messages';
 
@@ -26,6 +26,8 @@ export interface GridButton {
   icon: string | null; // lucide 아이콘 키(icons 레지스트리)
   style: string; // 스타일 키(코드그룹 BUTTON_STYLE) — variant 매핑은 grid-action-bar 코드
   action: string; // 핸들러 레지스트리 키
+  // 서버 액션 키(자식 버튼 메타 logic) — custom 액션이 POST /actions/{logic} 으로 디스패치한다. 없으면 null.
+  logic?: string | null;
   position: ButtonPosition;
   rank: number; // 같은 위치(분면) 안에서의 순서
 }
@@ -73,7 +75,8 @@ export interface ButtonContext {
   screen?: ScreenApi;
 }
 
-export type ButtonHandler = (ctx: ButtonContext) => void | Promise<void>;
+// 클릭된 버튼 자신(button)을 함께 받을 수 있다 — 버튼 메타(logic 등)를 읽는 핸들러(custom)용. 대부분은 ctx 만 쓴다.
+export type ButtonHandler = (ctx: ButtonContext, button?: GridButton) => void | Promise<void>;
 
 /** action 키 → 동작. 등록된 키만 화면에 그려진다(동작 없는 버튼 금지). */
 export const buttonHandlers: Record<string, ButtonHandler> = {
@@ -145,6 +148,23 @@ export const buttonHandlers: Record<string, ButtonHandler> = {
       toast.error(error instanceof Error ? error.message : messages.entity.applyFailed);
     }
   },
+  // 서버 커스텀 동작 — 버튼 logic 키를 POST /actions/{logic} 으로 디스패치한다(서버 ActionRegistry 가
+  // 핸들러를 실행). 결과 메시지는 서버가 단일 출처(§7.6) — 성공/실패를 토스트로 보인다.
+  custom: async ({ grid }, button) => {
+    if (!button?.logic) {
+      // logic 미설정 버튼은 침묵 대신 어디서 설정하면 되는지 안내한다(§7.6).
+      toast.info(messages.grid.serverAction.needLogic);
+      return;
+    }
+    try {
+      // 활성 행 값을 입력으로 동봉한다(행 대상 동작 대비 — 없으면 null·핸들러가 해석).
+      const result = await dispatchServerAction(button.logic, button.logic, { row: grid?.activeRow ?? null });
+      if (result.ok) toast.success(result.message ?? messages.grid.serverAction.done(button.text));
+      else toast.error(result.message ?? messages.grid.serverAction.failed);
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : messages.grid.serverAction.failed);
+    }
+  },
   // 화면 동기화 — 활성 행 엔티티의 관리 화면(menus/menu_columns 행)을 만든다. 성공하면 사이드바에
   // 새 화면이 보이도록 셸을 재조회한다.
   'entity-sync': async ({ grid, screen }) => {
@@ -212,7 +232,7 @@ export function visibleButtons(buttons: GridButton[], ctx: ButtonContext): GridB
   return buttons.filter((b) => hasHandler(b.action) && (ACTION_UI[b.action]?.visible?.(ctx) ?? true));
 }
 
-/** 메타 버튼(마스터/상세 동형) → 정규화 버튼. 표시 순서·위치는 메타가 정한다. */
+/** 메타 버튼(마스터/상세 동형) → 정규화 버튼. 표시 순서·위치는 메타가 정한다(logic 은 자식 버튼만 가진다). */
 export function toGridButtons(buttons: Array<MenuButton | MenuDetailButton>): GridButton[] {
   return buttons.map((b) => ({
     key: b.id,
@@ -220,6 +240,7 @@ export function toGridButtons(buttons: Array<MenuButton | MenuDetailButton>): Gr
     icon: b.icon,
     style: b.style,
     action: b.action,
+    logic: 'logic' in b ? b.logic : null,
     position: b.position,
     rank: b.rank,
   }));

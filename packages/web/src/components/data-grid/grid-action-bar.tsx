@@ -37,6 +37,18 @@ function byRank(a: GridButton, b: GridButton): number {
 
 function ActionButton({ button, ctx, changeCount }: { button: GridButton; ctx: ButtonContext; changeCount: number }) {
   const ui = ACTION_UI[button.action];
+  // 비동기 핸들러(서버 액션·내보내기 등)의 라운드트립 중 로딩 — 그 버튼만 스피너+비활성(§7.5).
+  const [pending, setPending] = React.useState(false);
+  async function run() {
+    const result = buttonHandlers[button.action](ctx, button);
+    if (!(result instanceof Promise)) return; // 동기 핸들러는 즉시 끝 — 로딩 없음
+    setPending(true);
+    try {
+      await result; // 실패 안내는 핸들러가 토스트로 처리한다(여기선 로딩 해제만)
+    } finally {
+      setPending(false);
+    }
+  }
   return (
     <>
       {/* 미저장 변경 행 수 — 저장 버튼 바로 옆에 붙어 "저장할 게 있음"을 보인다(§7.5) */}
@@ -47,9 +59,9 @@ function ActionButton({ button, ctx, changeCount }: { button: GridButton; ctx: B
         type="button"
         size="sm"
         variant={STYLE_VARIANT[button.style] ?? 'secondary'}
-        loading={ui?.busy?.(ctx) ?? false}
-        disabled={ui?.disabled?.(ctx) ?? false}
-        onClick={() => void buttonHandlers[button.action](ctx)}
+        loading={pending || (ui?.busy?.(ctx) ?? false)}
+        disabled={pending || (ui?.disabled?.(ctx) ?? false)}
+        onClick={() => void run()}
       >
         {/* 아이콘 키는 동적 해석(미등록 키=아이콘 생략·텍스트만) — 새 ICON 코드값이 그대로 보인다 */}
         {button.icon && <DynamicIcon name={button.icon} fallback="none" className="h-4 w-4" />}

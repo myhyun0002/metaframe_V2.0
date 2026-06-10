@@ -1,7 +1,8 @@
 # 0048 — 액션 프레임워크(I-42 소생 골격) + 예약 메타 판정(I-43)
 
-> 상태: 채택(설계+골격) · 날짜: 2026-06-10 · 관련 스펙: [2026-06-10-action-framework-and-reserved-meta](../specs/2026-06-10-action-framework-and-reserved-meta.md)
-> 死메타 원장: STATUS I-42·I-43
+> 상태: 채택 · **골격(2026-06-10) + 보류분(HTTP·web 와이어) 구현 완료(2026-06-10 — 데모 시각 스모크는 사용자 확인 대기 §5.2)** · 날짜: 2026-06-10 · 관련 스펙: [2026-06-10-action-framework-and-reserved-meta](../specs/2026-06-10-action-framework-and-reserved-meta.md)
+> 死메타 원장: STATUS I-42(해결·잔여 명시)·I-43
+> **보류분 구현(2026-06-10)**: `POST /actions/:key` 컨트롤러(platform 모듈 — body{logic,input}→`ActionRegistry.dispatch` 위임·미등록 키 404 안내·`ActionRegistry` DI 제공+exports=소비측 등록 주입점) + web `custom` 액션 핸들러(버튼 logic 키→디스패치·로딩 스피너+비활성·성공/실패 토스트·logic 미설정 안내) + 데모 에코 핸들러 등록. I-42 의 `logic` 화면 경로가 살았다.
 
 ## 맥락
 

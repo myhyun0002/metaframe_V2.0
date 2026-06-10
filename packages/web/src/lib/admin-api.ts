@@ -159,6 +159,31 @@ export async function syncEntityScreen(id: string): Promise<SyncScreenResult> {
   return unwrap<SyncScreenResult>(res);
 }
 
+/** 서버 액션 실행 결과 — 백엔드 ActionResult 와 동형(성공 여부·사용자 메시지·데이터). */
+export interface ServerActionResult {
+  ok: boolean;
+  message?: string;
+  data?: unknown;
+}
+
+/**
+ * 서버 액션 디스패치(POST /actions/:key) — 버튼 logic 키가 가리키는 서버 커스텀 동작을 실행한다.
+ * logic 은 컨텍스트로 함께 보내고(핸들러가 설정으로 해석), input 은 선택 행 등 호출 입력이다.
+ * 미등록 키·실패는 백엔드 안내 메시지를 실어 throw 한다(§7.6 — 호출측이 토스트로 보인다).
+ */
+export async function dispatchServerAction(
+  key: string,
+  logic: string | null,
+  input: Record<string, unknown>,
+): Promise<ServerActionResult> {
+  const res = await fetch(`/api/actions/${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ logic, input }),
+  });
+  return unwrap<ServerActionResult>(res);
+}
+
 /**
  * platform 캐시 초기화 — DB 를 직접 고친 변경(DBeaver 등)을 화면에 반영시킨다.
  * 백엔드가 현재 테넌트의 메뉴/화면·용어·공통코드 캐시를 전부 비우고, 다음 읽기가 새로 조립한다.
