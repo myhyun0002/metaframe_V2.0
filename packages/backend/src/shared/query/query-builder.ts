@@ -331,6 +331,12 @@ export interface TypedQuery<T extends ObjectLiteral> {
   /** 충돌 컬럼(접근자 배열) 기준 멱등 upsert. */
   upsert(rows: Partial<T>[], conflict: (c: Columns<T>) => ColumnRef<T, keyof T & string>[]): Promise<void>;
   /**
+   * 객체 한 건 upsert — PK 값 유무로 분기한다(PK 는 전부 DB 생성이라 값이 있으면 곧 기존 행).
+   * PK 값이 있으면 그 행을 객체에 담긴 칼럼만(undefined·PK 제외) 부분 수정하고(스코프 병합·테넌트 격리),
+   * 없으면 새 행을 insert(PK 자동 생성·스코프 각인)한다. 저장된 1행을 돌려준다(단일 PK 전제).
+   */
+  upsert(obj: Partial<T>): Promise<T>;
+  /**
    * 다른 정적 엔티티(B)와 join 한다 — 본 테이블(A)과 B 를 칼럼 변수로 묶어 join 빌더로 전이한다.
    * ON 은 `on(a.fk, b.key)` 등식(복합은 and), 종류는 inner|left(기본 left). 이후 다시 .join 으로 엔티티를
    * 누적할 수 있고, where/orderBy/select 콜백은 누적된 모든 테이블의 alias 컬럼을 받는다.
@@ -430,12 +436,34 @@ export function queryFor<T extends ObjectLiteral>(
       }
       return deleteRows(repo, [pkCondition(repo, obj, 'delete')], scope);
     }) as TypedQuery<T>['delete'],
-    upsert(rows, conflict) {
-      const conflictColumns = conflict(columns).map(
-        (ref) => (ref as unknown as { [FIELD]: keyof T & string })[FIELD],
+    upsert: ((
+      rowsOrObj: Partial<T>[] | Partial<T>,
+      conflict?: (c: Columns<T>) => ColumnRef<T, keyof T & string>[],
+    ) => {
+      // 배열형(충돌 컬럼 멱등 upsert): 충돌 컬럼 접근자에서 필드명을 추출해 그대로 위임.
+      if (Array.isArray(rowsOrObj)) {
+        const conflictColumns = conflict!(columns).map(
+          (ref) => (ref as unknown as { [FIELD]: keyof T & string })[FIELD],
+        );
+        return upsertRows(repo, rowsOrObj as Record<string, unknown>[], conflictColumns, scope);
+      }
+      // 객체형(PK 값 분기): PK 값이 없으면 새 행 insert, 있으면 그 행 부분 update.
+      const pk = primaryKeyField(repo);
+      const obj = rowsOrObj as Record<string, unknown>;
+      const pkValue = obj[pk];
+      if (pkValue === undefined || pkValue === null) {
+        // 새 행: PK 자동 생성·스코프 각인 — 저장된 1행을 돌려준다.
+        return insertRows(repo, [obj], scope).then((saved) => saved[0]);
+      }
+      // 기존 행: 객체에 담긴 칼럼만(undefined·PK 제외) SET — WHERE pk 에 스코프가 병합돼 테넌트 격리.
+      const setValues: Record<string, unknown> = {};
+      for (const [field, value] of Object.entries(obj)) {
+        if (field !== pk && value !== undefined) setValues[field] = value;
+      }
+      return updateRows(repo, [{ field: pk, op: 'eq', value: pkValue }], setValues, scope).then(
+        () => rowsOrObj as T,
       );
-      return upsertRows(repo, rows as Record<string, unknown>[], conflictColumns, scope);
-    },
+    }) as TypedQuery<T>['upsert'],
     join<B extends ObjectLiteral>(
       repoB: Repository<B>,
       on: (...cols: AliasColsTuple<readonly [T, B]>) => JoinOn,

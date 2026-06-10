@@ -126,6 +126,31 @@ describe('queryFor (컬럼 캡처·위임)', () => {
     expect(runner.deleteRows).toHaveBeenCalledWith(repoWithPk, [{ field: 'id', op: 'eq', value: 7 }], scope);
   });
 
+  it('upsert 객체형 PK 없음 — insertRows 에 위임하고 저장된 1행을 돌려준다', async () => {
+    (runner.insertRows as jest.Mock).mockResolvedValue([{ id: 1, name: 'a', price: 1, active: true }]);
+    const row = await queryFor(repoWithPk, scope).upsert({ name: 'a', price: 1 });
+    expect(runner.insertRows).toHaveBeenCalledWith(repoWithPk, [{ name: 'a', price: 1 }], scope);
+    expect(runner.updateRows).not.toHaveBeenCalled();
+    expect(row).toEqual({ id: 1, name: 'a', price: 1, active: true });
+  });
+
+  it('upsert 객체형 PK 있음 — PK 조건과 담긴 칼럼만(undefined·PK 제외) updateRows 에 위임한다', async () => {
+    (runner.updateRows as jest.Mock).mockResolvedValue(undefined);
+    const row = await queryFor(repoWithPk, scope).upsert({ id: 5, price: 9, name: undefined });
+    expect(runner.updateRows).toHaveBeenCalledWith(
+      repoWithPk,
+      [{ field: 'id', op: 'eq', value: 5 }],
+      { price: 9 }, // PK(id)는 WHERE 로 빠지고 undefined(name)는 SET 에서 제외된다.
+      scope,
+    );
+    expect(runner.insertRows).not.toHaveBeenCalled();
+    expect(row).toEqual({ id: 5, price: 9, name: undefined });
+  });
+
+  it('upsert 객체형은 복합 PK 엔티티를 안내하며 거부한다', () => {
+    expect(() => queryFor(repoCompositePk, scope).upsert({ a: 1 })).toThrow(/단일 PK/);
+  });
+
   it('update 객체형 PK 누락은 안내하며 던진다', () => {
     expect(() => queryFor(repoWithPk, scope).update({ price: 9 }, (c) => [c.price])).toThrow(/PK/);
   });
@@ -423,6 +448,10 @@ function typeChecks(): void {
   // @ts-expect-error 객체 update 의 obj 값 타입 강제 — price 는 number
   void queryFor(repo).update({ id: 1, price: 'x' }, (c) => [c.price]);
   void queryFor(repo).delete({ id: 1 }); // 객체 delete OK
+  const upserted: Promise<Widget> = queryFor(repo).upsert({ name: 'a', price: 1 }); // 객체 upsert OK — 1행 반환
+  void upserted;
+  // @ts-expect-error 객체 upsert 의 값 타입 강제 — price 는 number
+  void queryFor(repo).upsert({ name: 'a', price: 'x' });
 }
 
 describe('값 타입 강제(타입레벨)', () => {
