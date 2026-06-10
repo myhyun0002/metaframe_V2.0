@@ -5,13 +5,13 @@ import { refDisplay, arrayItems } from './display-ref.ts';
 // 참조 표시 해석 — 행의 `${col}__display` 동반 키로 표시명 우선·원본 폴백을 판정하는 순수 규칙 검증.
 // 실행: web/ 에서  node --experimental-strip-types --test lib/grid/display-ref.test.mjs
 test('refDisplay: 표시명이 있으면 표시명을 보이고 원본은 툴팁(title)으로 남긴다', () => {
-  const row = { brandId: 'b-001', brandId__display: '에이스 브랜드' };
-  assert.deepEqual(refDisplay(row, 'brandId'), { value: '에이스 브랜드', title: 'b-001' });
+  const row = { ownerId: 'o-001', ownerId__display: '에이스 상사' };
+  assert.deepEqual(refDisplay(row, 'ownerId'), { value: '에이스 상사', title: 'o-001' });
 });
 
 test('refDisplay: 표시명이 null(참조 미매칭)이면 원본 식별자로 폴백한다(정보 손실 0)', () => {
-  const row = { brandId: 'b-zzz', brandId__display: null };
-  assert.deepEqual(refDisplay(row, 'brandId'), { value: 'b-zzz' });
+  const row = { ownerId: 'o-zzz', ownerId__display: null };
+  assert.deepEqual(refDisplay(row, 'ownerId'), { value: 'o-zzz' });
 });
 
 test('refDisplay: __display 동반 키가 없는 비참조 컬럼은 원본 그대로 통과한다(title 없음)', () => {
