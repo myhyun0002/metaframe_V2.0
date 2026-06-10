@@ -120,7 +120,9 @@ export interface SearchFilter {
   keys: string[]; // 이 컬럼이 만드는 URL 키(들). gte/lte 는 접미사, between 류는 2개.
   initValue: string | null; // 검색 초기값(searchInitVal)
   options?: Option[]; // select 류 선택지 — 메타 refType/refName 바인딩을 해석한 결과
-  pending?: boolean; // 옵션 소스 미연결(공통코드 등 미구현 바인딩) — 검색폼이 준비 중 안내로 그린다
+  // 바인딩 이름(메타 ref_name) — 정적 해석(options)이 비었을 때 등록된 동적 소스(OptionSource) 룩업 키.
+  refName: string | null;
+  pending?: boolean; // 옵션 소스 미연결(미등록 바인딩) — 검색폼이 동적 소스 룩업 후에도 없으면 준비 중 안내로 그린다
 }
 
 /** 이 검색 위젯 키가 지금 검색폼에 실제로 그려지는 위젯인지(미구현 키는 조회셋업이 경고로 안내). */
@@ -172,6 +174,7 @@ export function toSearchFilters(columns: Array<Omit<MenuColumn, 'menuId'>>): Sea
         keys: search.urlKeys(c.name, op),
         initValue: c.searchInitVal,
         options,
+        refName: c.refName,
         pending: c.refName !== null && options === undefined,
       };
     })

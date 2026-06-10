@@ -6,3 +6,4 @@ import './defs'; // 내장 타입 등록(모듈 로드 부수효과)
 
 export * from './registry';
 export * from './option-sets';
+export * from './option-sources';

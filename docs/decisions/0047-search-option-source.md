@@ -1,7 +1,8 @@
 # 0047 — 검색 동적 옵션 소스(optionSource) 백엔드 원격 옵션
 
-> 상태: 채택(설계) · 날짜: 2026-06-09 · 관련 스펙: [2026-06-09-search-option-source](../specs/2026-06-09-search-option-source.md)
+> 상태: 채택 · **백엔드 구현 완료(2026-06-09) + web 소비 구현 완료(2026-06-10 — 데모 시각 스모크는 사용자 확인 대기 §5.2)** · 날짜: 2026-06-09 · 관련 스펙: [2026-06-09-search-option-source](../specs/2026-06-09-search-option-source.md)
 > 선행: 0032(공통코드 레지스트리)·0044(group-by 집계)
+> **web 소비(2026-06-10)**: OptionSource 어댑터 2종(`commonCodeOptionSource`=기존 공통코드 경로 재사용·`entityColumnOptionSource`=`/data/:entity/options/:column`) + 검색 select 원격 로드 렌더(로딩·빈·에러 3상태·재시도). 새 refType 은 도입하지 않음(기존 refName→등록 소스 룩업으로 충분 — 메타 계약 0 변경).
 
 ## 맥락
 

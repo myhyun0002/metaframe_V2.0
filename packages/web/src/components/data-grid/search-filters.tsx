@@ -3,7 +3,7 @@
 import * as React from 'react';
 import { Search } from 'lucide-react';
 import { Button } from '@metaframe/web/components/ui/button';
-import { fieldType } from '@metaframe/web/lib/grid/field-types';
+import { fieldType, optionSource, type Option } from '@metaframe/web/lib/grid/field-types';
 import { rangeIssue } from '@metaframe/web/lib/grid/range-validation';
 import { clearedPatchValue, resetPatch } from '@metaframe/web/lib/grid/search-init';
 import { messages } from '@metaframe/web/lib/messages';
@@ -28,6 +28,93 @@ function labelFor(filter: SearchFilter): string {
   if (filter.op === 'gte') return messages.grid.search.gteLabel(filter.label);
   if (filter.op === 'lte') return messages.grid.search.lteLabel(filter.label);
   return filter.label;
+}
+
+/** 검색칸 자리의 상태 안내 박스 — 로딩·빈·준비 중(점선) / 에러(위험색)를 같은 골격으로 그린다. */
+function FilterNotice({ tone, children }: { tone: 'muted' | 'error'; children: React.ReactNode }) {
+  return (
+    <div
+      className={
+        tone === 'error'
+          ? 'flex h-10 items-center gap-2 rounded-md border border-destructive/50 px-3 text-sm text-destructive'
+          : 'flex h-10 items-center gap-2 rounded-md border border-dashed border-input px-3 text-sm text-muted-foreground'
+      }
+    >
+      {children}
+    </div>
+  );
+}
+
+/** 위젯 렌더 한 곳 — 정적(bake-in) 옵션이든 원격 로드 옵션이든 같은 방식으로 def.search 가 그린다. */
+function renderWidget(
+  filter: SearchFilter,
+  drafts: Record<string, string>,
+  onChange: (key: string, value: string) => void,
+  options: Option[] | undefined,
+) {
+  return fieldType(filter.widget).search?.render({
+    id: filter.keys[0],
+    keys: filter.keys,
+    values: drafts,
+    onChange,
+    options,
+    placeholder: filter.label,
+  });
+}
+
+/**
+ * 원격 옵션 검색칸 — 등록된 동적 소스(OptionSource)에서 선택지를 받아 위젯을 그린다.
+ * 3상태(§7.5): 로딩(불러오는 중)·빈(소스에 값 없음 안내)·에러(원인+재시도, §7.6). 받으면 정적 옵션과
+ * 동일하게 위젯을 렌더한다 — bake-in 경로와 분기 없이 같은 renderWidget 을 쓴다.
+ */
+function RemoteOptionsField({
+  filter,
+  drafts,
+  onChange,
+}: {
+  filter: SearchFilter;
+  drafts: Record<string, string>;
+  onChange: (key: string, value: string) => void;
+}) {
+  const [state, setState] = React.useState<
+    { status: 'loading' } | { status: 'error' } | { status: 'ready'; options: Option[] }
+  >({ status: 'loading' });
+
+  const load = React.useCallback(() => {
+    const source = optionSource(filter.refName ?? '');
+    if (!source) return; // 호출측이 등록 여부를 확인하고 마운트한다 — 사라진 등록은 그대로 로딩 유지 없이 무시
+    setState({ status: 'loading' });
+    source.load().then(
+      (options) => setState({ status: 'ready', options }),
+      () => setState({ status: 'error' }),
+    );
+  }, [filter.refName]);
+  React.useEffect(load, [load]);
+
+  if (state.status === 'loading') {
+    return <FilterNotice tone="muted">{messages.grid.search.optionsLoading}</FilterNotice>;
+  }
+  if (state.status === 'error') {
+    return (
+      <FilterNotice tone="error">
+        <span className="min-w-0 flex-1 truncate" title={messages.grid.search.optionsError}>
+          {messages.grid.search.optionsError}
+        </span>
+        <button
+          type="button"
+          onClick={load}
+          className="shrink-0 rounded-sm font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {messages.grid.search.optionsRetry}
+        </button>
+      </FilterNotice>
+    );
+  }
+  // 빈 결과 ≠ 에러 — 소스는 살아 있는데 값이 0개인 상태를 중립 톤으로 안내한다(§7.6).
+  if (state.options.length === 0) {
+    return <FilterNotice tone="muted">{messages.grid.search.optionsEmpty}</FilterNotice>;
+  }
+  return <>{renderWidget(filter, drafts, onChange, state.options)}</>;
 }
 
 export function SearchFilters({
@@ -55,6 +142,11 @@ export function SearchFilters({
   React.useEffect(() => {
     setDrafts({ ...values });
   }, [values]);
+  // 위젯 입력 → 드래프트 반영(정적·원격 옵션 경로가 공유하는 단일 onChange).
+  const draftChange = React.useCallback(
+    (key: string, value: string) => setDrafts((prev) => ({ ...prev, [key]: value })),
+    [],
+  );
 
   // 더보기/접기: 기본 앞 DEFAULT_VISIBLE_FILTERS 개만. 단, 숨김칸에 활성값이 있으면 펼친 채 시작한다.
   const collapsible = filters.length > DEFAULT_VISIBLE_FILTERS;
@@ -129,20 +221,14 @@ export function SearchFilters({
               {labelFor(filter)}
             </label>
             {/* 입력 위젯 — 타입 def 가 그린다. 다중 키(between 류)는 def 가 키별 값/onChange 를 자체 배선.
-                옵션 소스 미연결(동적 ref_* 등) 칸은 침묵 대신 준비 중 안내를 그린다. */}
-            {filter.pending ? (
-              <div className="flex h-10 items-center rounded-md border border-dashed border-input px-3 text-sm text-muted-foreground">
-                {messages.grid.search.pendingSource}
-              </div>
+                정적(bake-in) 옵션이 없는 바인딩은 등록된 동적 소스(OptionSource)면 원격 로드로 그리고,
+                미등록이면 침묵 대신 준비 중 안내를 그린다. */}
+            {filter.options === undefined && filter.refName !== null && optionSource(filter.refName) ? (
+              <RemoteOptionsField filter={filter} drafts={drafts} onChange={draftChange} />
+            ) : filter.pending ? (
+              <FilterNotice tone="muted">{messages.grid.search.pendingSource}</FilterNotice>
             ) : (
-              fieldType(filter.widget).search?.render({
-                id: filter.keys[0],
-                keys: filter.keys,
-                values: drafts,
-                onChange: (key, value) => setDrafts((prev) => ({ ...prev, [key]: value })),
-                options: filter.options,
-                placeholder: filter.label,
-              })
+              renderWidget(filter, drafts, draftChange, filter.options)
             )}
             {/* range/dateRange 입력 위반(min>max·NaN) — 무음 빈결과 대신 무엇이 왜·어떻게(§7.6) */}
             {issues[filter.name] && (

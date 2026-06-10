@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-10 · 검색 동적 옵션 소비 구현 — OptionSource 원격 로드 (ADR 0047 web 보류분·받아쓰기)
+
+- **무엇을**: 스펙(2026-06-09-search-option-source §4.4)·ADR 0047 의 web 보류분 구현. ① **OptionSource 어댑터 2종** — `field-types/option-sources.ts` 신설: `commonCodeOptionSource(group)`(기존 `/common-codes/codes?groups=` 재사용·CodeMap→Option[] 순수 매핑 `codeMapToOptions`)·`entityColumnOptionSource(entity,column)`(`GET /data/:entity/options/:column`→`toOptions` 정규화·깨진 행/배열 아님 흡수). 등록형(`registerOptionSource(키, 어댑터)`·분기 0)·index.ts 공개(L2 가 자기 소스 등록). option-sets 에 `optionSource(key)` getter·`allOptionSources()` 열거 추가. ② **검색 select 원격 렌더** — SearchFilter 에 `refName` 전달(직렬화 키 1개 추가), 검색폼이 정적(bake-in) 옵션 없고 refName 이 등록 소스를 가리키면 `RemoteOptionsField` 로 로딩(불러오는 중)·빈(소스 값 0 안내)·에러(원인+재시도, §7.6) 3상태 후 같은 위젯 렌더(renderWidget 공유·분기 0). bake-in·정적 세트·"준비 중" 폴백 기존 경로 불변(파리티). ③ **빌더 선택지 세트 드롭다운**에 등록 동적 소스 열거(OptionSet 분기 — 정적 세트와 나란히). ④ **데모 하니스 등록 1건** — `sample_status_remote`(공통코드 sample_status 원격 소스·셸 레이아웃 마운트) = 스모크 ⑤ 검증 경로. 새 refType('EntityColumn' 등) 미도입 — 기존 refName→등록 소스 룩업으로 충분(메타 계약 0 변경·스펙의 "별도 합의" 항목 보류 유지).
+- **검증**: 완료 게이트 전종 green — ① build · ② test 200(**불변**) · ③ test:it 140(**불변**) · ④ depcruise 0위반 · ⑤ dist 실재 · demo:check green. web 단위 .mjs 33 pass(+option-sources 4: 코드값 매핑·없는 그룹 빈값·value/label 정규화·깨진 응답 흡수). **화면(브라우저)은 미확인** — 데모 스모크(원격 옵션 로딩·빈·에러)는 사용자 몫(§5.2).
+- **다음 할 일**: 슬라이스3(버튼 액션 와이어 — POST /actions/:key + web logic 버튼·I-42 해소).
+
 ## 2026-06-10 · web 표시 슬라이스 구현 — 참조/조인 표시 + 배열 col_type (받아쓰기)
 
 - **무엇을**: 스펙(2026-06-10-web-display-reference-and-array)·ADR 0049 그대로 web 구현. ① **참조 표시 우선·원본 폴백** — 순수 모듈 `lib/grid/display-ref.ts` 신설(`refDisplay`: 행에 `${col}__display` 키 있으면 표시명+원본 title·미매칭 null/빈값은 원본 폴백·비참조 통과 = 런타임 감지·메타 0), draft-grid 읽기 셀 렌더와 넘침 툴팁(cellTitle)에 적용(표시명으로 그리고 원본 식별자는 셀 span title). ② **배열 표시 필드타입 'array' 등록**(defs.tsx) — `arrayItems`(JSON 문자열 배열 파싱·참조 표시명 콤마 분해·깨진 값 원본 1개 폴백·빈값 0개)를 기존 Badge(secondary) 칩으로 렌더(새 토큰 0)·displayText=콤마 결합·편집은 기존 text input 유지(배열 전용 편집기 후속). ③ **빌더 col_type 드롭다운 'array' 노출** — ENTITY_FIELD_TYPE 공통코드 시드 +1(`array`/'배열(다값 참조)'/rank 60·멱등 upsert 그대로) = 시드 형상 변화(§8.3) — L2 통보는 0041~0051 묶음에 포함(ADR 0049 메모).

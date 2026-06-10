@@ -15,8 +15,8 @@
 ### 포함 (백엔드 — 이번 구현)
 - 엔티티 컬럼 distinct 옵션: store `distinctValues(entity, column)`(queryAggregate groupBy 재사용·새 엔진 0)·use case `distinctOptions`(컬럼 검증·null/빈값 제외·OptionItem 매핑)·`GET /data/:entity/options/:column` 엔드포인트. it 로 옵션 반환·테넌트 격리·미등록 404·없는 컬럼 안내 증명.
 
-### 제외 (web — 보류, "데모 확인 필요")
-- web `OptionSource` 등록·검색 select 의 fetch·렌더는 화면 시각 검증이 본질 → 설계만(§4.4). 구현은 데모에서 사용자가 깨서 확인.
+### 제외 (web — 보류, "데모 확인 필요") → **구현 완료(2026-06-10)**
+- web `OptionSource` 등록·검색 select 의 fetch·렌더 구현 완료 — 어댑터 2종(`option-sources.ts`)·검색폼 원격 로드 3상태(로딩·빈·에러+재시도)·빌더 선택지 세트 드롭다운에 등록 소스 열거. 새 refType 미도입(기존 refName 룩업으로 충분·메타 계약 0). 데모 시각 스모크는 사용자 확인(§5.2).
 - 공통코드 옵션 백엔드(이미 서빙·중복 금지)·엔티티 distinct 를 가리키는 새 refType 메타(web 슬라이스에서 함께)·옵션 캐시·페이징(YAGNI).
 
 ## 3. 모듈/도메인 모델

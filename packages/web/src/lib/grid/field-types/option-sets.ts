@@ -28,7 +28,8 @@ export function allOptionSets(): string[] {
   return [...sets.keys()];
 }
 
-/** 동적 옵션 소스 계약 — 등록만 받는다(로딩·소비 구현은 Phase 4: ref_* ·공통코드). */
+/** 동적 옵션 소스 계약 — 검색 select 류가 진입 시 load() 로 선택지를 원격으로 받는다.
+ *  메타의 refName 이 등록 키를 가리키면 검색폼이 이 소스로 옵션을 로드해 그린다(option-sources 어댑터 참조). */
 export interface OptionSource {
   load(): Promise<Option[]>;
 }
@@ -41,6 +42,15 @@ export function registerOptionSource(key: string, source: OptionSource): void {
 
 export function hasOptionSource(key: string): boolean {
   return sources.has(key);
+}
+
+export function optionSource(key: string): OptionSource | undefined {
+  return sources.get(key);
+}
+
+/** 등록된 동적 소스 이름 전체 — 빌더 선택지 세트 드롭다운 열거용(정적 세트와 나란히 노출). */
+export function allOptionSources(): string[] {
+  return [...sources.keys()];
 }
 
 // 내장(L1) 정적 세트는 없다 — 서비스(L2) 고유 선택지는 서비스 쪽 등록 지점에서 registerOptionSet 으로

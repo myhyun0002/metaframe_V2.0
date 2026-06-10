@@ -27,7 +27,7 @@ import type {
   GridRowEnvelope,
   RowValues,
 } from '@metaframe/web/lib/grid/types';
-import { allOptionSets } from '@metaframe/web/lib/grid/field-types';
+import { allOptionSets, allOptionSources } from '@metaframe/web/lib/grid/field-types';
 import { CODE_GROUP, codeOptions } from '@metaframe/web/components/settings/builder-codes';
 import type { CodeGroup, CodeMap, Menu, MenuColumn, MenuDetail } from '@metaframe/web/lib/api';
 import { messages } from '@metaframe/web/lib/messages';
@@ -106,8 +106,8 @@ const refTypeOptions = () => {
   ];
 };
 
-// 선택지 세트(refName) 선택지 — 같은 행의 바인딩 종류를 따라 갈린다: OptionSet=등록된 정적 세트 열거,
-// CommonCode=공통코드 그룹 열거(자유 입력 대신 드롭다운 — 그룹명 오타 방지).
+// 선택지 세트(refName) 선택지 — 같은 행의 바인딩 종류를 따라 갈린다: OptionSet=등록된 정적 세트 +
+// 동적 소스(원격 로드) 열거, CommonCode=공통코드 그룹 열거(자유 입력 대신 드롭다운 — 이름 오타 방지).
 const refNameOptionsFor = (groups: CodeGroup[]) => (values: RowValues) => {
   const none = { value: '', label: c.fields.refNameNone };
   if (nullStr(values.refType) === 'CommonCode') {
@@ -116,7 +116,7 @@ const refNameOptionsFor = (groups: CodeGroup[]) => (values: RowValues) => {
       ...groups.map((g) => ({ value: g.name, label: g.description ? `${g.name} — ${g.description}` : g.name })),
     ];
   }
-  return [none, ...allOptionSets().map((set) => ({ value: set, label: set }))];
+  return [none, ...[...allOptionSets(), ...allOptionSources()].map((set) => ({ value: set, label: set }))];
 };
 
 // searchRank>0(조회셋업에 보이는 행)인데 위젯이 검색폼에 정상 노출 안 되면 인라인 경고(§7.6).
