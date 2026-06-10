@@ -58,9 +58,9 @@ TS 5.9.3·strict 에서 다음 형식이 전부 성립함을 실측 확인(검�
 - **순수 추가 위주**: `JoinOn` leaf alias 옵션(additive)·`queryJoinPage` 배열 오버로드(additive)·`DynamicJoinSpec`·`DynamicEntityStore.findPageJoined`(포트는 internal — index.ts 미노출이라 공개 표면 변화 아님).
 - **`TypedJoinQuery` 타입 인자 arity 변경**(`<A,B,Inlined>` → `<E extends readonly ObjectLiteral[], Inlined>`): 호출은 `.join()` 추론 경유라 동작·결과 불변, **명시 타입 표기(`TypedJoinQuery<A,B>`)만 영향**. 쿼리 계층(0041~0046)은 **L2 통보 미발송 = 아직 라이브 계약이 아니다** — 이전 부담 0. 단일 join 호출·타입레벨 테스트는 불변(2엔티티가 가변 경로로 그대로 성립).
 - 와이어·시드·web·필드타입·메타 HTTP 형상 변경 0. `shared→platform` 역의존 0. 0041~0045 파리티 110 불변.
-- **호환 불가 변경 0(라이브 기준)** → 마이그레이션 가이드 불필요. L2 통보는 쿼리 계층 0041~0046 묶어 1회(발송 보류 — 사용자 일괄).
+- **호환 불가 변경 0(라이브 기준)** → 마이그레이션 가이드 불필요. L2 통보는 쿼리 계층 0041~0046 묶어 1회(발송 완료 2026-06-10 — 사용자 일괄).
 
-### L2 통보 메모 초안 (도메인 중립 · 발송 보류)
+### L2 통보 메모 초안 (도메인 중립 · 발송 완료 2026-06-10)
 
 > metaframe 쿼리 코드 API 가 다중 join 체인과 동적 엔티티 join 을 지원한다 — `queryFor(repoA).join(repoB,..).join(repoC,..)` 로 N개 엔티티를 타입 안전한 칼럼 변수 ON·where·orderBy·select 로 묶는다(raw 문자열·테이블명·비교기호 0). 동적 엔티티끼리는 store 코드 API `findPageJoined(entityName, joinSpec)` 로 묶는다. **전부 순수 추가라 기존 쿼리·CRUD·집계·단일 join 체인은 변경 없이 그대로 동작**한다. join 은 코드 API/빌더 전용이며 HTTP·화면은 후속에서 함께 출시한다. 소비 서비스는 submodule 포인터를 올린 뒤 선택적으로 쓴다.
 

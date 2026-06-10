@@ -39,9 +39,9 @@ count/sum/avg/min/max·groupBy(단일·복합)·having(집계 별칭 16연산자
 
 - **순수 추가(비파괴)**: `AggregateSpec`·`AggregateItem`·`HavingNode`·`queryAggregate`·`AggregateBuilder` 신규 export. operators 엔트리에 havingSql 렌더 추가(기존 findOperator 렌더 불변). `QuerySpec`·`queryPage`·기존 빌더 체인 무변경.
 - **와이어·시드·web·필드타입·메타 HTTP 형상 변경 0**(집계 HTTP 미노출). 0041·0042 파리티 85 불변.
-- **호환 불가 변경 0** → 마이그레이션 가이드 불필요. 새 코드 API 표면이 늘어 **L2 통보 필요**(쿼리 계층 4종 완료 후 1회·발송 보류).
+- **호환 불가 변경 0** → 마이그레이션 가이드 불필요. 새 코드 API 표면이 늘어 **L2 통보 필요**(쿼리 계층 4종 완료 후 1회·발송 완료 2026-06-10).
 
-### L2 통보 메모 초안 (도메인 중립 · 발송 보류)
+### L2 통보 메모 초안 (도메인 중립 · 발송 완료 2026-06-10)
 
 > metaframe 쿼리 코드 API 가 group-by 집계를 지원한다 — `queryFor(repo).groupBy(...)` 체인 또는 `AggregateSpec`
 > 으로 그룹별 count·sum·avg·min·max 와 having 조건(기존 16연산자·AND/OR 재사용)을 표현한다. 반환은 엔티티 행이

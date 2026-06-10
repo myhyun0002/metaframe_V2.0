@@ -8,7 +8,7 @@
 
 - **무엇을**: ADR 0048 의 보류분(HTTP 디스패치+web 버튼 와이어) 구현. ① **백엔드 `POST /actions/:key`** — `ActionsController` 신설(platform 모듈·body{logic,input}→`ActionRegistry.dispatch` 위임만·미등록 키=무엇을 등록하면 되는지 404 안내 §7.6)·`ActionRegistry` 를 platform 모듈 providers+exports 에 올려 소비 서비스가 주입받아 부팅 시 핸들러를 register 하는 주입점 확정. ② **web custom 액션** — buttons.ts 레지스트리에 `custom` 핸들러 등록형 추가(분기 0): 버튼 `logic` 키 있으면 `POST /actions/{logic}`(input 에 활성 행 동봉)·성공/실패 토스트(서버 message 단일 출처)·logic 미설정은 설정 위치 안내. `GridButton.logic` 추가(toGridButtons 가 자식 버튼 logic 전파)·`ButtonHandler` 에 옵셔널 button 인자(기존 핸들러·호출처 비파괴 additive). ③ **로딩 공통화** — 액션바 버튼이 비동기 핸들러 라운드트립 중 그 버튼만 스피너+비활성(§7.5 — custom·export·cache-clear 등 단일 메커니즘). ④ **데모 에코 핸들러**(sample_echo·OnModuleInit 등록) — 확장점 소비 배선 표본. ★I-42 해소(잔여=menu_details 예약 4종은 I-43 묶음으로 명시).
 - **검증**: 완료 게이트 전종 green — ① build · ② test 203(**기존 200 불변** + ActionsController 단위 3: 등록 키 디스패치·본문 기본값·미등록 404 안내) · ③ test:it 140(**불변**) · ④ depcruise 0위반 · ⑤ dist 실재 · demo:check green · web .mjs 33(불변). **화면(브라우저)은 미확인** — 데모 스모크(logic 버튼→서버 액션→토스트)는 사용자 몫(§5.2).
-- **다음 할 일**: 데모 스모크(사용자) → 쿼리 계층 L2 1회 통보(0041~0051 묶음). STATUS §3 다음 후보(폼/입력 엔진·앱 셸 메타화·인증).
+- **다음 할 일**: 데모 스모크(사용자). 쿼리 계층 L2 통보 완료(2026-06-10 — 0041~0051 본 통보 + web 소비·시드 +array 추가 통보). STATUS §3 다음 후보(폼/입력 엔진·앱 셸 메타화·인증).
 
 ## 2026-06-10 · 검색 동적 옵션 소비 구현 — OptionSource 원격 로드 (ADR 0047 web 보류분·받아쓰기)
 

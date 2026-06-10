@@ -48,9 +48,9 @@ inner/left·ON 등식·복합 ON·where 양쪽·orderBy 양쪽·select 인라인
 
 - **순수 추가(비파괴)**: `queryFor(...).join`·`on`·`TypedJoinQuery`·`JoinSpec` 신규 export. 기존 `queryFor` 체인·`queryPage`·`queryAggregate`·빌더 터미널 무변경. `shared→platform` 역의존 0.
 - 와이어·시드·web·필드타입·메타 HTTP 형상 변경 0(join HTTP 미노출). 0041~0044 파리티 110 불변.
-- **호환 불가 변경 0** → 마이그레이션 가이드 불필요. 새 코드 API 표면이 늘어 **L2 통보 필요**(쿼리 계층 5종 0041~0045 완료 후 1회·발송 보류).
+- **호환 불가 변경 0** → 마이그레이션 가이드 불필요. 새 코드 API 표면이 늘어 **L2 통보 필요**(쿼리 계층 5종 0041~0045 완료 후 1회·발송 완료 2026-06-10).
 
-### L2 통보 메모 초안 (도메인 중립 · 발송 보류)
+### L2 통보 메모 초안 (도메인 중립 · 발송 완료 2026-06-10)
 
 > metaframe 쿼리 코드 API 가 두 엔티티 join 을 지원한다 — `queryFor(repoA).join(repoB, (a,b)=>on(a.fk,b.key),
 > { type })` 로 ON 등식·where·orderBy·select 를 전부 타입 안전한 컬럼 변수로 표현한다(raw 문자열·테이블명·
