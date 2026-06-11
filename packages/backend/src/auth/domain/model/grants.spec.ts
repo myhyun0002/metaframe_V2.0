@@ -2,7 +2,14 @@ import { AuthPrincipal } from '../../../shared/auth/auth-principal';
 import { RowScopeContributorRegistry } from '../../../shared/auth/row-scope-registry';
 import { buildRowScope, filterTreeByRoles, Grants, hasPermission, hasRole } from './grants';
 
-const PRINCIPAL: AuthPrincipal = { userId: 'u-1', domainId: 1, loginId: 'tester', name: '테스터' };
+const PRINCIPAL: AuthPrincipal = {
+  userId: 'u-1',
+  domainId: 1,
+  loginId: 'tester',
+  name: '테스터',
+  isSuper: false,
+  isAdmin: false,
+};
 
 function grants(over: Partial<Grants> = {}): Grants {
   return { roles: ['admin'], permissions: {}, ...over };

@@ -11,8 +11,13 @@ export const SESSION_COOKIE_NAME = 'mf.sid';
 export interface AuthSessionData {
   /** 로그인한 사용자(users.id). 없으면 미인증 세션. */
   userId?: string;
-  /** 로그인 시점의 테넌트(domains.id) — 요청마다 현재 테넌트와 대조해 경계 넘는 재사용을 막는다. */
+  /** 로그인한 사용자의 홈 테넌트(domains.id) — 권한 스냅샷 로드의 스코프. */
   domainId?: number;
+  /**
+   * super 가 현재 보고 있는 활성 테넌트(domains.id) — 데이터 요청이 스코프되는 도메인.
+   * 로그인 시 홈으로 기본 설정되고, super 만 POST /super/active-domain 으로 바꾼다. 일반 사용자는 무시된다.
+   */
+  activeDomainId?: number;
   /** CSRF synchronizer 토큰(로그인 시 발급) — 쓰기 요청의 X-CSRF-Token 헤더와 대조한다. */
   csrfSecret?: string;
 }

@@ -8,6 +8,9 @@ export interface NewUserAccount {
   loginId: string;
   name: string;
   passwordHash: string | null;
+  // 플랫폼 운영자(super)·도메인 운영자(admin) 여부 — 미지정이면 둘 다 false(일반 사용자).
+  isSuper?: boolean;
+  isAdmin?: boolean;
 }
 
 /** 로그인 시도 결과로 갱신하는 상태 — 보낸 필드만 갱신한다. */

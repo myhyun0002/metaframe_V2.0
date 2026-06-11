@@ -20,6 +20,15 @@ export class UserOrmEntity extends StandardOrmEntity {
   @Column({ name: 'name', type: 'varchar' })
   name!: string;
 
+  // 플랫폼 운영자(super) 여부 — true 면 도메인 cross-domain 관리와 활성 도메인 전환이 허용된다.
+  // ★super 도 데이터는 활성 도메인으로 스코프된다(격리 우회 아님) — 전환만 할 뿐 단일 경로는 그대로다.
+  @Column({ name: 'is_super', type: 'boolean', default: false })
+  isSuper!: boolean;
+
+  // 도메인 운영자(admin) 여부 — true 면 자기 도메인의 계정/역할/권한 관리 영역에 진입한다(위임 경계 안).
+  @Column({ name: 'is_admin', type: 'boolean', default: false })
+  isAdmin!: boolean;
+
   // argon2id 비밀번호 해시. null = 외부 전략(SSO) 전용 계정 — 로컬 비밀번호 로그인이 불가하다.
   @Column({ name: 'password_hash', type: 'text', nullable: true })
   passwordHash!: string | null;

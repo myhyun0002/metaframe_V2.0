@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-12 · B2B 멀티테넌트 S2 — is_super/is_admin + 활성 도메인 전환(scope 안전·우회 아님) (/next 야간 자율·받아쓰기)
+
+- **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0059 의 S2 구현. ① **users +is_super/is_admin**(boolean 기본 false)·`UserAccount`/`AuthPrincipal` +두 플래그·principal 조립 두 지점(LocalPasswordStrategy·snapshotOf)이 user 행에서 채움·`NewUserAccount`/`EnsureUserInput` +optional(시드/관리 화면이 super/admin 생성). ② **활성 도메인** — `AuthSessionData` +activeDomainId·로그인 시 기본=홈 도메인·미들웨어 활성 분기(`activeDomainId = isSuper && session.activeDomainId ? session.activeDomainId : home`·일반 사용자 전환 불가). ★super 도 데이터는 활성 테넌트 한 곳으로만 스코프(우회 0·격리 단일 경로). ③ **계정 플래그 게이트** — `@RequireSuper`/`@RequireAdmin` 데코레이터(@Public 동형 메타 주도·분기 0)+AuthorizationGuard 가 Reflector 로 읽어 principal.isSuper/isAdmin 검사 403. ④ **SuperController**(`/super`·클래스 @RequireSuper) — `POST /super/active-domain`(입력 위생만·존재 검증은 S4)·`GET /super/active-domain`(현재 활성=tenant 해석값·web 선택기 현재값). index.ts +RequireSuper/RequireAdmin export.
+- **검증**: 완료 게이트 전종 green — ① build · ② test **241**(불변 — S2 는 it 로 커버·grants.spec principal 리터럴에 isSuper/isAdmin 보강) · ③ test:it **183**(**★기존 178 파리티 불변** + S1 2 + S2 3: super 활성 A→A만/B 격리·B 전환→B만/A 격리·일반 전환 403+super 영역 403) · ④ depcruise 0위반 · ⑤ dist 실재. **死메타 0**: is_super 플래그가 실제 전환·게이트를 가름을 HTTP 로 실측. 화면 무관(백엔드).
+- **다음 할 일**: S3(위임 경계 — admin 이 부여하는 role 의 permission ⊆ admin 자신 권한·위반 403·타 도메인 404·super 도메인 role/permission 시드·it 스파이크). **계약**: AuthPrincipal +isSuper/isAdmin(필수)은 미발송 인증 묶음(0052~0054)에 합류=라이브 파괴 0·users +2컬럼 synchronize(§3.19). L2 통보는 인증 묶음에 합류(사용자 지시 후).
+
 ## 2026-06-12 · B2B 멀티테넌트 S1 — 요청별 테넌트 실해석(RequestTenantContext) (/next 야간 자율·받아쓰기)
 
 - **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0058 의 S1 구현. ① **RequestTenantContext**(`shared/tenant/`) — `TenantContext` 구현·`AsyncLocalStorage<number>` 요청 바인딩(CurrentPrincipalContext 동형)·`domainId()=ALS store ?? fallback.domainId()`·`run(domainId,fn)`. ② **배선(★실측)** — "AuthModule 이 TENANT_CONTEXT override"는 NestJS 모듈 스코프상 imported PlatformModule 의 내부 리포지토리에 역전파 0 이라 기각. **PlatformModule 이 `TENANT_CONTEXT=RequestTenantContext(StaticTenantContext 폴백)` 를 제공**(StaticTenantContext 는 폴백 해석기로 잔존). platform 리포지토리·캐시·동적 저장소가 전부 요청 인지 컨텍스트를 본다. 미바인딩(익명·공개·미도입)=폴백 정적 기본 도메인=파리티. ③ **principal-binding 미들웨어 2단 바인딩** — `findUserById`/`loadGrants`/grants 캐시가 전부 `tenant.domainId()` 스코프라(실측), ① 홈 테넌트(`session.domainId`)로 `run` 하며 snapshot 로드 → ② 요청 나머지를 활성 테넌트로 `run`+principal/scope 바인딩. 일반 사용자 홈=활성(super 활성 분기는 S2). 기존 `session.domainId !== tenant.domainId()` 불일치 거부 제거(테넌트가 세션에서 파생되므로 비교 대상 부재·격리는 그대로).

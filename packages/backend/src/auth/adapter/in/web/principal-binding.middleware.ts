@@ -42,8 +42,14 @@ export class PrincipalBindingMiddleware implements NestMiddleware {
     }
     // 행 scope 를 요청당 1회 합성해 함께 싣는다 — 데이터 쿼리들이 동기적으로 가져다 쓴다.
     const rowScope = this.authorization.rowScope(snapshot.grants, snapshot.principal);
-    // 요청 나머지를 활성 테넌트로 감는다 — 일반 사용자는 홈=활성. principal 도 같은 컨텍스트에 싣는다.
-    this.tenant.run(homeDomainId, () =>
+    // 활성 테넌트 = super 가 도메인을 전환했으면 그 도메인, 아니면 홈. 일반 사용자는 항상 홈(전환 불가).
+    // ★super 도 데이터는 이 활성 테넌트로만 스코프된다 — 격리 우회가 아니라 어느 테넌트로 좁힐지의 선택이다.
+    const activeDomainId =
+      snapshot.principal.isSuper && session.activeDomainId != null
+        ? session.activeDomainId
+        : homeDomainId;
+    // 요청 나머지를 활성 테넌트로 감고 principal 도 같은 컨텍스트에 싣는다.
+    this.tenant.run(activeDomainId, () =>
       this.principals.bind({ principal: snapshot.principal, rowScope }, () => next()),
     );
   }

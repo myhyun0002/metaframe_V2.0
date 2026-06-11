@@ -11,6 +11,7 @@ import {
   ListMenusUseCase,
 } from '../../../../platform/application/port/in/list-menus.use-case';
 import { AUTHORIZATION, Authorization } from '../../../application/port/in/authorization.use-case';
+import { REQUIRE_ADMIN_KEY, REQUIRE_SUPER_KEY } from './account-flags.decorator';
 import { AuthRequest } from './auth-session';
 import { IS_PUBLIC_KEY } from './public.decorator';
 
@@ -59,6 +60,9 @@ export class AuthorizationGuard implements CanActivate {
     const principal = this.principals.get();
     if (!principal) return true;
 
+    // 계정 플래그 게이트(super/admin 영역) — 메타 마킹이 붙은 라우트는 그 플래그가 있어야 통과한다.
+    this.assertAccountFlag(context, principal);
+
     const request = context.switchToHttp().getRequest<AuthRequest>();
     const path = (request.originalUrl ?? request.url).split('?')[0];
 
@@ -96,6 +100,24 @@ export class AuthorizationGuard implements CanActivate {
       await this.assertScreenAllowed(principal, owners.map((menu) => menu.authority), path);
     }
     return true;
+  }
+
+  /** super/admin 영역 마킹이 붙은 라우트는 그 계정 플래그가 있어야 한다 — 없으면 무엇이 왜 막혔는지 403. */
+  private assertAccountFlag(
+    context: ExecutionContext,
+    principal: NonNullable<ReturnType<CurrentPrincipal['get']>>,
+  ): void {
+    const handlers = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(REQUIRE_SUPER_KEY, handlers) && !principal.isSuper) {
+      throw new ForbiddenException(
+        '플랫폼 운영자(super)만 접근할 수 있는 기능이에요. 권한이 필요하면 플랫폼 운영자에게 요청해 주세요.',
+      );
+    }
+    if (this.reflector.getAllAndOverride<boolean>(REQUIRE_ADMIN_KEY, handlers) && !principal.isAdmin) {
+      throw new ForbiddenException(
+        '도메인 운영자(admin)만 접근할 수 있는 기능이에요. 권한이 필요하면 도메인 운영자에게 요청해 주세요.',
+      );
+    }
   }
 
   /** authority 목록 중 하나라도 통과하면 허용 — 전부 막히면 무엇이 왜 막혔고 뭘 하면 되는지 403. */

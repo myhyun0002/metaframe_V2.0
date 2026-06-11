@@ -83,6 +83,8 @@ export class AuthController {
     await regenerate(req.session);
     req.session.userId = principal.userId;
     req.session.domainId = principal.domainId;
+    // 활성 테넌트 기본값 = 자기 홈 도메인. super 는 이후 POST /super/active-domain 으로 바꿀 수 있다.
+    req.session.activeDomainId = principal.domainId;
     req.session.csrfSecret = randomBytes(32).toString('hex');
     return { principal };
   }

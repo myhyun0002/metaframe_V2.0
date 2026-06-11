@@ -8,6 +8,9 @@ export interface EnsureUserInput {
   loginId: string;
   name: string;
   password: string | null;
+  // 플랫폼 운영자(super)·도메인 운영자(admin) 여부 — 미지정이면 둘 다 false(일반 사용자).
+  isSuper?: boolean;
+  isAdmin?: boolean;
 }
 
 /**

@@ -10,8 +10,9 @@ export { DynamicEntityModule } from './platform/dynamic-entity/adapter/dynamic-e
 export { CredentialModule } from './credential/adapter/credential.module';
 export { AuthModule } from './auth/adapter/auth.module';
 
-// 인증/권한 — 공개 라우트 마킹·확장점 레지스트리(전략·행 scope)·principal 공유 포트·권한 체크 포트.
+// 인증/권한 — 공개 라우트 마킹·super/admin 영역 마킹·확장점 레지스트리(전략·행 scope)·principal 공유 포트·권한 체크 포트.
 export { Public } from './auth/adapter/in/web/public.decorator';
+export { RequireSuper, RequireAdmin } from './auth/adapter/in/web/account-flags.decorator';
 export { AuthStrategyRegistry } from './shared/auth/auth-strategy';
 export type { AuthStrategy } from './shared/auth/auth-strategy';
 export type { AuthPrincipal } from './shared/auth/auth-principal';

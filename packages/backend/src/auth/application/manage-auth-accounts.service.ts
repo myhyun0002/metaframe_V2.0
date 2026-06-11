@@ -52,6 +52,8 @@ export class ManageAuthAccountsService implements ManageAuthAccountsUseCase {
       loginId: input.loginId,
       name: input.name,
       passwordHash,
+      isSuper: input.isSuper,
+      isAdmin: input.isAdmin,
     });
     this.logger.log(`계정 생성 (loginId=${input.loginId})`);
     return user;

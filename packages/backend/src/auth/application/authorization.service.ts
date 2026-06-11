@@ -43,6 +43,8 @@ export class AuthorizationService implements Authorization {
         domainId: this.tenant.domainId(),
         loginId: user.loginId,
         name: user.name,
+        isSuper: user.isSuper,
+        isAdmin: user.isAdmin,
       },
       grants,
     };

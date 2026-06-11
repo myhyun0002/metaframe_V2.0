@@ -75,6 +75,8 @@ export class LocalPasswordStrategy implements AuthStrategy {
       domainId: this.tenant.domainId(),
       loginId: user.loginId,
       name: user.name,
+      isSuper: user.isSuper,
+      isAdmin: user.isAdmin,
     };
   }
 }

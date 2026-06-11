@@ -14,6 +14,10 @@ export interface UserAccount {
   loginId: string;
   // 표시 이름.
   name: string;
+  // 플랫폼 운영자(super) 여부 — 도메인 cross-domain 관리·활성 도메인 전환 허용(데이터 격리는 그대로).
+  isSuper: boolean;
+  // 도메인 운영자(admin) 여부 — 자기 도메인 계정/역할/권한 관리 영역 진입(위임 경계 안).
+  isAdmin: boolean;
   // argon2id 해시. null = 외부 전략(SSO) 전용 계정(로컬 비밀번호 로그인 불가).
   passwordHash: string | null;
   // 'active' | 'disabled' — disabled 는 로그인 거부.

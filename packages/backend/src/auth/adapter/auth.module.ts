@@ -23,6 +23,7 @@ import { CsrfGuard } from './in/web/csrf.guard';
 import { MenuAuthorityInterceptor } from './in/web/menu-authority.interceptor';
 import { PrincipalBindingMiddleware } from './in/web/principal-binding.middleware';
 import { ScreenMetaAuthorityInterceptor } from './in/web/screen-meta-authority.interceptor';
+import { SuperController } from './in/web/super.controller';
 import { Argon2PasswordHasher } from './out/hash/argon2-password-hasher';
 import { RedisGrantsCache } from './out/cache/redis-grants-cache';
 import { RedisSessionStore } from './out/session/redis-session.store';
@@ -92,7 +93,7 @@ const providers: Provider[] = [
 
 @Module({
   imports: [TypeOrmModule.forFeature(AUTH_ENTITIES), PlatformModule],
-  controllers: [AuthController],
+  controllers: [AuthController, SuperController],
   providers,
   exports: [
     AuthStrategyRegistry,
