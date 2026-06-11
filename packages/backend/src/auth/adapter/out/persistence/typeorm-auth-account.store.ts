@@ -109,6 +109,21 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
     return row ? { id: row.id, name: row.name, description: row.description } : null;
   }
 
+  async findRoleById(id: string): Promise<Role | null> {
+    const row = await this.roles.findOne({ where: { id, domainId: this.tenant.domainId() } });
+    return row ? { id: row.id, name: row.name, description: row.description } : null;
+  }
+
+  async permissionKeysOfRole(roleId: string): Promise<string[]> {
+    const domainId = this.tenant.domainId();
+    // 역할의 권한 연결을 모아서(batch in) 권한 키로 푼다 — 위임 경계 검사용. 타 테넌트 행은 스코프에서 빠진다.
+    const links = await this.rolePermissions.find({ where: { roleId, domainId } });
+    const ids = links.map((link) => link.permissionId);
+    if (ids.length === 0) return [];
+    const rows = await this.permissions.find({ where: { id: In(ids), domainId } });
+    return rows.map((row) => row.key);
+  }
+
   async insertRole(name: string, description: string | null): Promise<Role> {
     const saved = await this.roles.save({ ...this.newRowBase(), name, description });
     return { id: saved.id, name: saved.name, description: saved.description };

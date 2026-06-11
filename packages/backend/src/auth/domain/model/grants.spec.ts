@@ -1,6 +1,13 @@
 import { AuthPrincipal } from '../../../shared/auth/auth-principal';
 import { RowScopeContributorRegistry } from '../../../shared/auth/row-scope-registry';
-import { buildRowScope, filterTreeByRoles, Grants, hasPermission, hasRole } from './grants';
+import {
+  buildRowScope,
+  filterTreeByRoles,
+  Grants,
+  hasPermission,
+  hasRole,
+  permissionsBeyondGrants,
+} from './grants';
 
 const PRINCIPAL: AuthPrincipal = {
   userId: 'u-1',
@@ -38,6 +45,22 @@ describe('hasPermission — 버튼/액션 허용 판정', () => {
     expect(hasPermission(g, 'entity:manage')).toBe(true);
     expect(hasPermission(g, 'rows:own')).toBe(true);
     expect(hasPermission(g, 'cache:clear')).toBe(false);
+  });
+});
+
+describe('permissionsBeyondGrants — 위임 경계(가진 것만 위임)', () => {
+  it('전부 가진 권한이면 초과분이 없다(빈 배열)', () => {
+    const g = grants({ permissions: { p1: null, p2: 'own' } });
+    expect(permissionsBeyondGrants(g, ['p1', 'p2'])).toEqual([]);
+  });
+
+  it('못 가진 권한만 초과분으로 가려낸다', () => {
+    const g = grants({ permissions: { p1: null } });
+    expect(permissionsBeyondGrants(g, ['p1', 'p2', 'p3'])).toEqual(['p2', 'p3']);
+  });
+
+  it('빈 키 목록은 항상 위임 가능(초과분 없음)', () => {
+    expect(permissionsBeyondGrants(grants({ permissions: {} }), [])).toEqual([]);
   });
 });
 

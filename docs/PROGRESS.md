@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-12 · B2B 멀티테넌트 S3 — 위임 경계(admin 은 가진 권한만 위임) (/next 야간 자율·받아쓰기)
+
+- **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0060 의 S3 구현. ① **순수 위임 규칙** `permissionsBeyondGrants(grants, keys)`(grants.ts) — 부여하려는 권한 키 중 부여자가 못 가진 초과분 가려냄(빈 배열=전부 위임 가능·hasPermission 재사용). ② **ManageDomainAccountsUseCase/Service**(admin 영역 in-port) — `grantPermissionToRole`(권한 키 ∈ 부여자 권한)·`assignRole`(역할의 권한 전부 ⊆ 부여자 권한). 흐름: 현재 principal grants 로드(Authorization)→대상 역할 자기 도메인 확인(404)→위임 경계(403)→통과 시 ManageAuthAccounts 멱등 쓰기 위임(중복 0·캐시 무효화 재사용). ③ **타 도메인 404** — findRoleById/permissionKeysOfRole 테넌트 스코프라 admin(활성=홈)에겐 타 도메인 역할 비노출(권한 상승 우회 차단). ④ **super 면제** — 도메인 셋업 권한이라 위임 검사 건너뜀(활성 도메인 스코프는 그대로). ⑤ **저장소 +findRoleById·permissionKeysOfRole**(out-port 확장).
+- **검증**: 완료 게이트 전종 green — ① build · ② test **244**(기존 241 + permissionsBeyondGrants 단위 3: 전부 가짐 빈배열·못 가진 것만 가려냄·빈 키 항상 위임) · ③ test:it **188**(**★기존 178 파리티 불변** + S1 2 + S2 3 + S3 5: admin 가진 권한 부여 허용·못 가진 권한 403·범위 역할 부여 허용·초과 역할 403·타 도메인 404) · ④ depcruise 0위반 · ⑤ dist 실재. **死메타 0**: 위임 경계가 실제로 부여를 막음을 it 로 실측. 화면 무관(백엔드).
+- **다음 할 일**: S4(계정/역할/권한 HTTP — admin 영역[is_admin 가드·ManageDomainAccounts 위임]·super 영역[is_super 가드·도메인 CRUD·admin 지정]·가드 체인 확장). **계약**: ManageDomainAccountsUseCase·저장소 확장은 auth 내부(HTTP 노출 S4)·L2 통보 불필요.
+
 ## 2026-06-12 · B2B 멀티테넌트 S2 — is_super/is_admin + 활성 도메인 전환(scope 안전·우회 아님) (/next 야간 자율·받아쓰기)
 
 - **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0059 의 S2 구현. ① **users +is_super/is_admin**(boolean 기본 false)·`UserAccount`/`AuthPrincipal` +두 플래그·principal 조립 두 지점(LocalPasswordStrategy·snapshotOf)이 user 행에서 채움·`NewUserAccount`/`EnsureUserInput` +optional(시드/관리 화면이 super/admin 생성). ② **활성 도메인** — `AuthSessionData` +activeDomainId·로그인 시 기본=홈 도메인·미들웨어 활성 분기(`activeDomainId = isSuper && session.activeDomainId ? session.activeDomainId : home`·일반 사용자 전환 불가). ★super 도 데이터는 활성 테넌트 한 곳으로만 스코프(우회 0·격리 단일 경로). ③ **계정 플래그 게이트** — `@RequireSuper`/`@RequireAdmin` 데코레이터(@Public 동형 메타 주도·분기 0)+AuthorizationGuard 가 Reflector 로 읽어 principal.isSuper/isAdmin 검사 403. ④ **SuperController**(`/super`·클래스 @RequireSuper) — `POST /super/active-domain`(입력 위생만·존재 검증은 S4)·`GET /super/active-domain`(현재 활성=tenant 해석값·web 선택기 현재값). index.ts +RequireSuper/RequireAdmin export.

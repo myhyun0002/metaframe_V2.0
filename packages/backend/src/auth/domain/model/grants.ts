@@ -37,6 +37,14 @@ export function hasPermission(grants: Grants, key: string | null): boolean {
 }
 
 /**
+ * 위임 경계 — 부여하려는 권한 키들 중 부여자(grants)가 직접 갖지 못한 것들을 돌려준다(빈 배열=전부 위임 가능).
+ * admin 은 자기가 가진 권한만 남에게 줄 수 있다(못 가진 건 못 줌) — 이 함수가 그 "초과분"을 가려낸다.
+ */
+export function permissionsBeyondGrants(grants: Grants, keys: string[]): string[] {
+  return keys.filter((key) => !hasPermission(grants, key));
+}
+
+/**
  * grants 의 row_scope 키들을 기여자 레지스트리로 풀어 하나의 추가 scope 로 합성한다 — 행 수준 권한의
  * 단일 합성 지점. row_scope 없는 권한만 있으면 빈 객체(파리티 — 기존 쿼리와 동일). 같은 컬럼 키가
  * 여러 기여자에서 나오면 뒤가 덮는다(키는 코드·레지스트리 소유 — 충돌 책임도 등록측).

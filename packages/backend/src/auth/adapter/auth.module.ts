@@ -13,8 +13,10 @@ import { PASSWORD_HASHER } from '../domain/port/out/password-hasher';
 import { AuthorizationService } from '../application/authorization.service';
 import { LocalPasswordStrategy } from '../application/local-password.strategy';
 import { ManageAuthAccountsService } from '../application/manage-auth-accounts.service';
+import { ManageDomainAccountsService } from '../application/manage-domain-accounts.service';
 import { AUTHORIZATION } from '../application/port/in/authorization.use-case';
 import { MANAGE_AUTH_ACCOUNTS_USE_CASE } from '../application/port/in/manage-auth-accounts.use-case';
+import { MANAGE_DOMAIN_ACCOUNTS_USE_CASE } from '../application/port/in/manage-domain-accounts.use-case';
 import { AuthController } from './in/web/auth.controller';
 import { AuthGuard } from './in/web/auth.guard';
 import { AuthorizationGuard } from './in/web/authorization.guard';
@@ -80,6 +82,7 @@ const providers: Provider[] = [
   LocalPasswordStrategy,
   { provide: AUTHORIZATION, useClass: AuthorizationService },
   { provide: MANAGE_AUTH_ACCOUNTS_USE_CASE, useClass: ManageAuthAccountsService },
+  { provide: MANAGE_DOMAIN_ACCOUNTS_USE_CASE, useClass: ManageDomainAccountsService },
   PrincipalBindingMiddleware,
   // 전역 가드 — 등록 순서대로 실행된다: 인증(401) → CSRF(403) → 화면/액션 권한(403).
   { provide: APP_GUARD, useClass: AuthGuard },

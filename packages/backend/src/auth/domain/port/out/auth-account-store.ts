@@ -44,7 +44,11 @@ export interface AuthAccountStore {
   updateLoginState(id: string, patch: LoginStatePatch): Promise<void>;
 
   findRoleByName(name: string): Promise<Role | null>;
+  findRoleById(id: string): Promise<Role | null>;
   insertRole(name: string, description: string | null): Promise<Role>;
+
+  /** 한 역할이 가진 권한 키 목록 — 위임 경계 검사(역할의 권한 ⊆ 부여자 권한)가 쓴다. 현재 테넌트로 스코프. */
+  permissionKeysOfRole(roleId: string): Promise<string[]>;
 
   findAllPermissions(): Promise<Permission[]>;
   findPermissionByKey(key: string): Promise<Permission | null>;
