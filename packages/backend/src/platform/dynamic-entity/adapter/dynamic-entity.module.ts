@@ -1,7 +1,8 @@
 import { Module, Provider } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PlatformModule } from '../../adapter/platform.module';
-import { TENANT_CONTEXT, TenantContext } from '../../domain/port/out/tenant-context';
+import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../shared/auth/current-principal';
+import { TENANT_CONTEXT, TenantContext } from '../../../shared/tenant/tenant-context';
 import { ApplyEntityDdlService } from '../application/apply-entity-ddl.service';
 import { DynamicEntityBootstrap } from '../application/dynamic-entity-bootstrap';
 import { GenericDataService } from '../application/generic-data.service';
@@ -47,8 +48,9 @@ const providers: Provider[] = [
   // 전용 DataSource·buildMetadatas 는 이 store 구현 한 곳에만 존재한다(격리 지점).
   {
     provide: DYNAMIC_ENTITY_STORE,
-    useFactory: (tenant: TenantContext) => new TypeOrmDynamicEntityStore(DYNAMIC_DB_POOL_SIZE, tenant),
-    inject: [TENANT_CONTEXT],
+    useFactory: (tenant: TenantContext, principals: CurrentPrincipal) =>
+      new TypeOrmDynamicEntityStore(DYNAMIC_DB_POOL_SIZE, tenant, principals),
+    inject: [TENANT_CONTEXT, CURRENT_PRINCIPAL],
   },
   { provide: REGISTER_ENTITY_USE_CASE, useClass: RegisterEntityService },
   { provide: APPLY_ENTITY_DDL_USE_CASE, useClass: ApplyEntityDdlService },

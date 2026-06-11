@@ -56,16 +56,17 @@ export const MenuDetailMapper = {
       position: orm.position as ButtonPosition,
       style: orm.style as ButtonStyle,
       logic: orm.logic,
+      auth: orm.auth,
     };
   },
 
-  fromNewDetail(input: NewMenuDetail, domainId: number): MenuDetailOrmEntity {
+  fromNewDetail(input: NewMenuDetail, domainId: number, principalId: string | null): MenuDetailOrmEntity {
     const orm = new MenuDetailOrmEntity();
     orm.id = randomUUID();
     orm.domainId = domainId;
-    // 감사 컬럼은 인증 도입 전까지 비워 둔다(스키마만 준비).
-    orm.creatorId = null;
-    orm.updaterId = null;
+    // 감사 컬럼 — 현재 요청의 principal(인증 미도입·익명이면 null)을 기록한다.
+    orm.creatorId = principalId;
+    orm.updaterId = principalId;
     orm.menuId = input.menuId;
     orm.name = input.name;
     orm.viewSection = input.viewSection ?? null;
@@ -79,17 +80,28 @@ export const MenuDetailMapper = {
     return orm;
   },
 
-  fromNewDetailColumn(input: NewMenuDetailColumn, domainId: number): MenuDetailColumnOrmEntity {
+  fromNewDetailColumn(
+    input: NewMenuDetailColumn,
+    domainId: number,
+    principalId: string | null,
+  ): MenuDetailColumnOrmEntity {
     const orm = new MenuDetailColumnOrmEntity();
     orm.menuDetailId = input.menuDetailId;
-    assignNewColumnFields(orm, input, domainId);
+    assignNewColumnFields(orm, input, domainId, principalId);
     return orm;
   },
 
-  fromNewDetailButton(input: NewMenuDetailButton, domainId: number): MenuDetailButtonOrmEntity {
+  fromNewDetailButton(
+    input: NewMenuDetailButton,
+    domainId: number,
+    principalId: string | null,
+  ): MenuDetailButtonOrmEntity {
     const orm = new MenuDetailButtonOrmEntity();
     orm.id = randomUUID();
     orm.domainId = domainId;
+    // 감사 컬럼 — 현재 요청의 principal(인증 미도입·익명이면 null)을 기록한다.
+    orm.creatorId = principalId;
+    orm.updaterId = principalId;
     orm.menuDetailId = input.menuDetailId;
     orm.name = input.name;
     orm.term = input.term ?? null;
@@ -99,6 +111,7 @@ export const MenuDetailMapper = {
     orm.position = input.position;
     orm.style = input.style ?? 'default';
     orm.logic = input.logic ?? null;
+    orm.auth = input.auth ?? null;
     return orm;
   },
 };

@@ -5,6 +5,7 @@ import {
   DataSource,
   EntitySchema,
   EntitySchemaColumnOptions,
+  FindOptionsWhere,
   In,
   ValueTransformer,
 } from 'typeorm';
@@ -12,8 +13,9 @@ import { buildDataSourceOptions } from '../../../../../shared/persistence/data-s
 import { bigintNumberTransformer } from '../../../../../shared/persistence/bigint-number.transformer';
 import { GridPage } from '../../../../../shared/query/grid-query';
 import { queryAggregate, queryJoinPage, queryPage } from '../../../../../shared/query/query-runner';
-import { JoinQuerySpec, JoinSpec, QuerySpec, RefSpec } from '../../../../../shared/query/query-spec';
-import { TenantContext } from '../../../../domain/port/out/tenant-context';
+import { JoinQuerySpec, JoinSpec, QuerySpec, RefSpec, Scope } from '../../../../../shared/query/query-spec';
+import { CurrentPrincipal } from '../../../../../shared/auth/current-principal';
+import { TenantContext } from '../../../../../shared/tenant/tenant-context';
 import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
 import {
   composeColumnSpecs,
@@ -84,6 +86,7 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
   constructor(
     private readonly poolSize: number,
     private readonly tenant: TenantContext,
+    private readonly principals: CurrentPrincipal,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -199,7 +202,7 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
     const entry = this.require(entityName);
     // 정적 repo 와 동일한 실행기 — getRepository 경유라 같은 코드가 돈다. 스코프는 자체 테넌트.
     const repo = this.dataSource.getRepository<Record<string, unknown>>(entityName);
-    return queryPage(repo, spec, this.tenantScope(entry), this.buildRefSpecs(entry));
+    return queryPage(repo, spec, this.accessScope(entry), this.buildRefSpecs(entry));
   }
 
   /**
@@ -242,14 +245,17 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
       select: j.select,
     }));
     // 스코프는 A 최상위 where + 각 join ON 에 병합된다(테넌트 격리). join 대상이 domain_id 를 공유한다고 본다.
-    return queryJoinPage(repo, joins, spec, this.tenantScope(entry));
+    return queryJoinPage(repo, joins, spec, this.accessScope(entry));
   }
 
   async findById(entityName: string, id: string | number): Promise<Record<string, unknown> | null> {
     const entry = this.require(entityName);
     return this.dataSource
       .getRepository<Record<string, unknown>>(entityName)
-      .findOne({ where: { [entry.def.idField]: id, ...this.tenantScope(entry) } });
+      .findOne({
+        // 스코프 값은 등호/FindOperator 맵 — TypeORM where 형으로 좁힌다(경계 캐스팅).
+        where: { [entry.def.idField]: id, ...this.accessScope(entry) } as FindOptionsWhere<Record<string, unknown>>,
+      });
   }
 
   async distinctValues(entityName: string, column: string): Promise<unknown[]> {
@@ -259,25 +265,27 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
     const rows = await queryAggregate(
       repo,
       { groupBy: [column], aggregates: [], orderBy: [{ ref: column, dir: 'asc' }] },
-      this.tenantScope(entry),
+      this.accessScope(entry),
     );
     return rows.map((row) => row[column]);
   }
 
   async applyBulk(entityName: string, changes: DynamicBulkChanges): Promise<void> {
     const entry = this.require(entityName);
-    const scope = this.tenantScope(entry);
+    const scope = this.accessScope(entry);
     const mapped = new Set(entry.mappedColumnNames);
+    // 감사 컬럼에 기록할 현재 요청의 principal(인증 미도입·익명이면 null — 현행 그대로).
+    const principalId = this.principals.get()?.userId ?? null;
     // created/updated/deleted 를 한 트랜잭션으로 — 부분 성공이 데이터를 어중간하게 남기지 않는다.
     await this.dataSource.transaction(async (em) => {
       const repo = em.getRepository<Record<string, unknown>>(entityName);
       if (changes.deleted.length > 0) {
-        await repo.delete({ [entry.def.idField]: In(changes.deleted), ...scope });
+        await repo.delete({ [entry.def.idField]: In(changes.deleted), ...scope } as FindOptionsWhere<Record<string, unknown>>);
       }
       for (const { id, values } of changes.updated) {
-        // 감사 컬럼은 서버 권위 — 인증(H) 도입 전엔 null 로 덮는다(존재할 때만). updated_at 은 자동.
-        const audited = mapped.has('updater_id') ? { ...values, updater_id: null } : values;
-        await repo.update({ [entry.def.idField]: id, ...scope }, audited);
+        // 감사 컬럼은 서버 권위 — 수정자를 현재 principal 로 덮는다(존재할 때만). updated_at 은 자동.
+        const audited = mapped.has('updater_id') ? { ...values, updater_id: principalId } : values;
+        await repo.update({ [entry.def.idField]: id, ...scope } as FindOptionsWhere<Record<string, unknown>>, audited);
       }
       if (changes.created.length > 0) {
         // 생성분은 표준 컬럼을 서버 값으로 채워 모아서 한 번에 insert 한다(batch).
@@ -286,8 +294,8 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
           // uuid 는 앱 생성·bigint 는 DB 자동증가라 키를 아예 안 넣는다.
           ...(entry.def.idType === 'uuid' && mapped.has('id') ? { id: randomUUID() } : {}),
           ...(mapped.has('domain_id') ? { domain_id: this.tenant.domainId() } : {}),
-          ...(mapped.has('creator_id') ? { creator_id: null } : {}),
-          ...(mapped.has('updater_id') ? { updater_id: null } : {}),
+          ...(mapped.has('creator_id') ? { creator_id: principalId } : {}),
+          ...(mapped.has('updater_id') ? { updater_id: principalId } : {}),
         }));
         await repo.save(rows);
       }
@@ -303,10 +311,14 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
     return entry;
   }
 
-  /** domain_id 컬럼이 매핑돼 있으면 현재 테넌트 스코프 조건을 만든다(없으면 빈 조건 — 편입 무해). */
-  private tenantScope(entry: RegisteredDynamicEntity): Record<string, number> {
+  /**
+   * 접근 스코프 — 테넌트 조건에 현재 principal 의 행 수준 scope(권한 row_scope 합성)를 AND 병합한다.
+   * 행 scope 가 비면(미인증·미도입·행 제한 없는 권한) 기존 테넌트 스코프와 완전히 같다(파리티).
+   * domain_id 가 없는 편입 테이블은 빈 조건(현행 그대로). 테넌트 키는 행 scope 가 덮을 수 없게 뒤에 둔다.
+   */
+  private accessScope(entry: RegisteredDynamicEntity): Scope {
     return entry.mappedColumnNames.includes('domain_id')
-      ? { domain_id: this.tenant.domainId() }
+      ? { ...this.principals.rowScope(), domain_id: this.tenant.domainId() }
       : {};
   }
 

@@ -11,10 +11,11 @@ import {
   EntityDefChanges,
   EntityDefRepository,
 } from '../../../domain/port/out/entity-def-repository';
+import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../../../shared/auth/current-principal';
 import {
   TENANT_CONTEXT,
   TenantContext,
-} from '../../../../domain/port/out/tenant-context';
+} from '../../../../../shared/tenant/tenant-context';
 import { EntityChildDefOrmEntity } from './entity-child-def.orm-entity';
 import { EntityColumnDefOrmEntity } from './entity-column-def.orm-entity';
 import { EntityDefMapper } from './entity-def.mapper';
@@ -45,7 +46,18 @@ export class TypeOrmEntityDefRepository implements EntityDefRepository {
     @InjectRepository(EntityColumnDefOrmEntity)
     private readonly columns: Repository<EntityColumnDefOrmEntity>,
     @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
+    @Inject(CURRENT_PRINCIPAL) private readonly principals: CurrentPrincipal,
   ) {}
+
+  // 현재 요청의 principal id — 감사 컬럼 기록용(인증 미도입·익명이면 null).
+  private principalId(): string | null {
+    return this.principals.get()?.userId ?? null;
+  }
+
+  // 부분 수정 패치에 수정자 기록을 병합한다 — 모든 update 가 같은 규칙을 쓴다.
+  private withUpdater<T extends object>(patch: T): Partial<T> & { updaterId: string | null } {
+    return { ...pruneUndefined(patch), updaterId: this.principalId() };
+  }
 
   async findAll(): Promise<EntityDef[]> {
     const rows = await this.defs.find({
@@ -98,12 +110,12 @@ export class TypeOrmEntityDefRepository implements EntityDefRepository {
         await em.update(
           EntityDefOrmEntity,
           { id, domainId },
-          pruneUndefined(patch) as QueryDeepPartialEntity<EntityDefOrmEntity>,
+          this.withUpdater(patch) as QueryDeepPartialEntity<EntityDefOrmEntity>,
         );
       }
       if (changes.created.length > 0) {
         // 생성분은 모아서 한 번에 insert 한다(batch).
-        await em.save(changes.created.map((input) => EntityDefMapper.fromNewDef(input, domainId)));
+        await em.save(changes.created.map((input) => EntityDefMapper.fromNewDef(input, domainId, this.principalId())));
       }
     });
     this.logger.log(
@@ -121,12 +133,12 @@ export class TypeOrmEntityDefRepository implements EntityDefRepository {
         await em.update(
           EntityColumnDefOrmEntity,
           { id, entityId, domainId },
-          pruneUndefined(patch) as QueryDeepPartialEntity<EntityColumnDefOrmEntity>,
+          this.withUpdater(patch) as QueryDeepPartialEntity<EntityColumnDefOrmEntity>,
         );
       }
       if (changes.created.length > 0) {
         await em.save(
-          changes.created.map((input) => EntityDefMapper.fromNewColumn(input, entityId, domainId)),
+          changes.created.map((input) => EntityDefMapper.fromNewColumn(input, entityId, domainId, this.principalId())),
         );
       }
     });

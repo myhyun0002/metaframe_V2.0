@@ -75,9 +75,13 @@ export function assignNewColumnFields(
   orm: Omit<MenuColumnOrmEntity, 'menuId'>,
   input: Omit<NewMenuColumn, 'menuId'>,
   domainId: number,
+  principalId: string | null,
 ): void {
   orm.id = randomUUID();
   orm.domainId = domainId;
+  // 감사 컬럼 — 현재 요청의 principal(인증 미도입·익명이면 null)을 기록한다.
+  orm.creatorId = principalId;
+  orm.updaterId = principalId;
   orm.name = input.name;
   orm.term = input.term ?? null;
   orm.colType = input.colType ?? 'string';
@@ -131,13 +135,13 @@ export const MenuMapper = {
     };
   },
 
-  fromNewMenu(input: NewMenu, domainId: number): MenuOrmEntity {
+  fromNewMenu(input: NewMenu, domainId: number, principalId: string | null): MenuOrmEntity {
     const orm = new MenuOrmEntity();
     orm.id = randomUUID();
     orm.domainId = domainId;
-    // 감사 컬럼은 인증 도입 전까지 비워 둔다(스키마만 준비).
-    orm.creatorId = null;
-    orm.updaterId = null;
+    // 감사 컬럼 — 현재 요청의 principal(인증 미도입·익명이면 null)을 기록한다.
+    orm.creatorId = principalId;
+    orm.updaterId = principalId;
     orm.name = input.name;
     orm.path = input.path;
     orm.menuType = input.menuType;
@@ -161,10 +165,10 @@ export const MenuMapper = {
     return { id: orm.id, menuId: orm.menuId, ...columnFields(orm) };
   },
 
-  fromNewColumn(input: NewMenuColumn, domainId: number): MenuColumnOrmEntity {
+  fromNewColumn(input: NewMenuColumn, domainId: number, principalId: string | null): MenuColumnOrmEntity {
     const orm = new MenuColumnOrmEntity();
     orm.menuId = input.menuId;
-    assignNewColumnFields(orm, input, domainId);
+    assignNewColumnFields(orm, input, domainId, principalId);
     return orm;
   },
 
@@ -185,10 +189,13 @@ export const MenuMapper = {
     };
   },
 
-  fromNewButton(input: NewMenuButton, domainId: number): MenuButtonOrmEntity {
+  fromNewButton(input: NewMenuButton, domainId: number, principalId: string | null): MenuButtonOrmEntity {
     const orm = new MenuButtonOrmEntity();
     orm.id = randomUUID();
     orm.domainId = domainId;
+    // 감사 컬럼 — 현재 요청의 principal(인증 미도입·익명이면 null)을 기록한다.
+    orm.creatorId = principalId;
+    orm.updaterId = principalId;
     orm.menuId = input.menuId;
     orm.name = input.name;
     orm.term = input.term ?? null;

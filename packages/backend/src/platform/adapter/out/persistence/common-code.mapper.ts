@@ -23,16 +23,16 @@ export const CommonCodeMapper = {
     };
   },
 
-  fromNewGroup(input: NewCommonCode, domainId: number): CommonCodeOrmEntity {
+  fromNewGroup(input: NewCommonCode, domainId: number, principalId: string | null): CommonCodeOrmEntity {
     const orm = new CommonCodeOrmEntity();
     orm.id = randomUUID();
     orm.domainId = domainId;
     orm.name = input.name;
     orm.description = input.description ?? null;
     orm.bundle = input.bundle ?? null;
-    // 감사 컬럼은 인증 도입 전까지 비워 둔다(스키마만 준비).
-    orm.creatorId = null;
-    orm.updaterId = null;
+    // 감사 컬럼 — 현재 요청의 principal(인증 미도입·익명이면 null)을 기록한다.
+    orm.creatorId = principalId;
+    orm.updaterId = principalId;
     return orm;
   },
 
@@ -46,7 +46,12 @@ export const CommonCodeMapper = {
     };
   },
 
-  fromNewDetail(input: NewCommonCodeDetail, parentId: string, domainId: number): CommonCodeDetailOrmEntity {
+  fromNewDetail(
+    input: NewCommonCodeDetail,
+    parentId: string,
+    domainId: number,
+    principalId: string | null,
+  ): CommonCodeDetailOrmEntity {
     const orm = new CommonCodeDetailOrmEntity();
     orm.id = randomUUID();
     orm.domainId = domainId;
@@ -59,8 +64,8 @@ export const CommonCodeMapper = {
     orm.data3 = null;
     orm.data4 = null;
     orm.data5 = null;
-    orm.creatorId = null;
-    orm.updaterId = null;
+    orm.creatorId = principalId;
+    orm.updaterId = principalId;
     return orm;
   },
 };

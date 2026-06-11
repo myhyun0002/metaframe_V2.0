@@ -30,7 +30,7 @@ export const EntityDefMapper = {
     };
   },
 
-  fromNewDef(input: NewEntityDef, domainId: number): EntityDefOrmEntity {
+  fromNewDef(input: NewEntityDef, domainId: number, principalId: string | null): EntityDefOrmEntity {
     const orm = new EntityDefOrmEntity();
     orm.id = randomUUID();
     orm.domainId = domainId;
@@ -43,9 +43,9 @@ export const EntityDefMapper = {
     orm.idType = input.idType ?? 'uuid';
     orm.extEntity = null;
     orm.clearPlatformCacheOnSave = input.clearPlatformCacheOnSave ?? false;
-    // 감사 컬럼은 인증 도입 전까지 비워 둔다(스키마만 준비).
-    orm.creatorId = null;
-    orm.updaterId = null;
+    // 감사 컬럼 — 현재 요청의 principal(인증 미도입·익명이면 null)을 기록한다.
+    orm.creatorId = principalId;
+    orm.updaterId = principalId;
     return orm;
   },
 
@@ -72,6 +72,7 @@ export const EntityDefMapper = {
     input: NewEntityColumnDef,
     entityId: string,
     domainId: number,
+    principalId: string | null,
   ): EntityColumnDefOrmEntity {
     const orm = new EntityColumnDefOrmEntity();
     orm.id = randomUUID();
@@ -89,8 +90,8 @@ export const EntityDefMapper = {
     orm.refEntity = input.refEntity ?? null;
     orm.refValueField = input.refValueField ?? null;
     orm.refDisplayField = input.refDisplayField ?? null;
-    orm.creatorId = null;
-    orm.updaterId = null;
+    orm.creatorId = principalId;
+    orm.updaterId = principalId;
     return orm;
   },
 };

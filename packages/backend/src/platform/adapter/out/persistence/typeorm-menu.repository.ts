@@ -6,6 +6,7 @@ import { Menu } from '../../../domain/model/menu';
 import { MenuColumn } from '../../../domain/model/menu-column';
 import { MenuButton } from '../../../domain/model/menu-button';
 import { MenuDetail, MenuDetailButton, MenuDetailColumn } from '../../../domain/model/menu-detail';
+import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../../shared/auth/current-principal';
 import {
   MenuButtonPatch,
   MenuColumnPatch,
@@ -21,7 +22,7 @@ import {
   NewMenuDetailButton,
   NewMenuDetailColumn,
 } from '../../../domain/port/out/menu-repository';
-import { TENANT_CONTEXT, TenantContext } from '../../../domain/port/out/tenant-context';
+import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
 import { MenuMapper } from './menu.mapper';
 import { MenuDetailMapper } from './menu-detail.mapper';
 import { MenuOrmEntity } from './menu.orm-entity';
@@ -65,7 +66,18 @@ export class TypeOrmMenuRepository implements MenuRepository {
     @InjectRepository(MenuDetailButtonOrmEntity)
     private readonly detailButtons: Repository<MenuDetailButtonOrmEntity>,
     @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
+    @Inject(CURRENT_PRINCIPAL) private readonly principals: CurrentPrincipal,
   ) {}
+
+  // 현재 요청의 principal id — 감사 컬럼 기록용(인증 미도입·익명이면 null).
+  private principalId(): string | null {
+    return this.principals.get()?.userId ?? null;
+  }
+
+  // 부분 수정 패치에 수정자 기록을 병합한다 — 모든 update 가 같은 규칙을 쓴다.
+  private withUpdater<T extends object>(patch: T): Partial<T> & { updaterId: string | null } {
+    return { ...pruneUndefined(patch), updaterId: this.principalId() };
+  }
 
   async findAllMenus(): Promise<Menu[]> {
     const rows = await this.menus.find({ where: { domainId: this.tenant.domainId() } });
@@ -114,7 +126,7 @@ export class TypeOrmMenuRepository implements MenuRepository {
   }
 
   async insertMenu(input: NewMenu): Promise<Menu> {
-    const saved = await this.menus.save(MenuMapper.fromNewMenu(input, this.tenant.domainId()));
+    const saved = await this.menus.save(MenuMapper.fromNewMenu(input, this.tenant.domainId(), this.principalId()));
     this.logger.log(`메뉴 생성 (path=${saved.path})`);
     return MenuMapper.toMenu(saved);
   }
@@ -122,7 +134,7 @@ export class TypeOrmMenuRepository implements MenuRepository {
   async updateMenu(id: string, patch: MenuPatch): Promise<Menu | null> {
     await this.menus.update(
       { id, domainId: this.tenant.domainId() },
-      pruneUndefined(patch) as QueryDeepPartialEntity<MenuOrmEntity>,
+      this.withUpdater(patch) as QueryDeepPartialEntity<MenuOrmEntity>,
     );
     return this.findMenuById(id);
   }
@@ -132,14 +144,14 @@ export class TypeOrmMenuRepository implements MenuRepository {
   }
 
   async insertColumn(input: NewMenuColumn): Promise<MenuColumn> {
-    const saved = await this.columns.save(MenuMapper.fromNewColumn(input, this.tenant.domainId()));
+    const saved = await this.columns.save(MenuMapper.fromNewColumn(input, this.tenant.domainId(), this.principalId()));
     return MenuMapper.toColumn(saved);
   }
 
   async updateColumn(id: string, patch: MenuColumnPatch): Promise<MenuColumn | null> {
     await this.columns.update(
       { id, domainId: this.tenant.domainId() },
-      pruneUndefined(patch) as QueryDeepPartialEntity<MenuColumnOrmEntity>,
+      this.withUpdater(patch) as QueryDeepPartialEntity<MenuColumnOrmEntity>,
     );
     const row = await this.columns.findOne({ where: { id, domainId: this.tenant.domainId() } });
     return row ? MenuMapper.toColumn(row) : null;
@@ -150,14 +162,14 @@ export class TypeOrmMenuRepository implements MenuRepository {
   }
 
   async insertButton(input: NewMenuButton): Promise<MenuButton> {
-    const saved = await this.buttons.save(MenuMapper.fromNewButton(input, this.tenant.domainId()));
+    const saved = await this.buttons.save(MenuMapper.fromNewButton(input, this.tenant.domainId(), this.principalId()));
     return MenuMapper.toButton(saved);
   }
 
   async updateButton(id: string, patch: MenuButtonPatch): Promise<MenuButton | null> {
     await this.buttons.update(
       { id, domainId: this.tenant.domainId() },
-      pruneUndefined(patch) as QueryDeepPartialEntity<MenuButtonOrmEntity>,
+      this.withUpdater(patch) as QueryDeepPartialEntity<MenuButtonOrmEntity>,
     );
     const row = await this.buttons.findOne({ where: { id, domainId: this.tenant.domainId() } });
     return row ? MenuMapper.toButton(row) : null;
@@ -169,7 +181,7 @@ export class TypeOrmMenuRepository implements MenuRepository {
 
   async insertDetail(input: NewMenuDetail): Promise<MenuDetail> {
     const saved = await this.details.save(
-      MenuDetailMapper.fromNewDetail(input, this.tenant.domainId()),
+      MenuDetailMapper.fromNewDetail(input, this.tenant.domainId(), this.principalId()),
     );
     this.logger.log(`상세 섹션 생성 (menuId=${saved.menuId} name=${saved.name})`);
     return MenuDetailMapper.toDetail(saved);
@@ -178,7 +190,7 @@ export class TypeOrmMenuRepository implements MenuRepository {
   async updateDetail(id: string, patch: MenuDetailPatch): Promise<MenuDetail | null> {
     await this.details.update(
       { id, domainId: this.tenant.domainId() },
-      pruneUndefined(patch) as QueryDeepPartialEntity<MenuDetailOrmEntity>,
+      this.withUpdater(patch) as QueryDeepPartialEntity<MenuDetailOrmEntity>,
     );
     const row = await this.details.findOne({ where: { id, domainId: this.tenant.domainId() } });
     return row ? MenuDetailMapper.toDetail(row) : null;
@@ -194,7 +206,7 @@ export class TypeOrmMenuRepository implements MenuRepository {
 
   async insertDetailColumn(input: NewMenuDetailColumn): Promise<MenuDetailColumn> {
     const saved = await this.detailColumns.save(
-      MenuDetailMapper.fromNewDetailColumn(input, this.tenant.domainId()),
+      MenuDetailMapper.fromNewDetailColumn(input, this.tenant.domainId(), this.principalId()),
     );
     return MenuDetailMapper.toDetailColumn(saved);
   }
@@ -205,7 +217,7 @@ export class TypeOrmMenuRepository implements MenuRepository {
   ): Promise<MenuDetailColumn | null> {
     await this.detailColumns.update(
       { id, domainId: this.tenant.domainId() },
-      pruneUndefined(patch) as QueryDeepPartialEntity<MenuDetailColumnOrmEntity>,
+      this.withUpdater(patch) as QueryDeepPartialEntity<MenuDetailColumnOrmEntity>,
     );
     const row = await this.detailColumns.findOne({
       where: { id, domainId: this.tenant.domainId() },
@@ -219,7 +231,7 @@ export class TypeOrmMenuRepository implements MenuRepository {
 
   async insertDetailButton(input: NewMenuDetailButton): Promise<MenuDetailButton> {
     const saved = await this.detailButtons.save(
-      MenuDetailMapper.fromNewDetailButton(input, this.tenant.domainId()),
+      MenuDetailMapper.fromNewDetailButton(input, this.tenant.domainId(), this.principalId()),
     );
     return MenuDetailMapper.toDetailButton(saved);
   }
@@ -230,7 +242,7 @@ export class TypeOrmMenuRepository implements MenuRepository {
   ): Promise<MenuDetailButton | null> {
     await this.detailButtons.update(
       { id, domainId: this.tenant.domainId() },
-      pruneUndefined(patch) as QueryDeepPartialEntity<MenuDetailButtonOrmEntity>,
+      this.withUpdater(patch) as QueryDeepPartialEntity<MenuDetailButtonOrmEntity>,
     );
     const row = await this.detailButtons.findOne({
       where: { id, domainId: this.tenant.domainId() },

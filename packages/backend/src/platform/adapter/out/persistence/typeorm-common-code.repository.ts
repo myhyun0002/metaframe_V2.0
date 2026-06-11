@@ -13,7 +13,8 @@ import {
   CommonCodeRepository,
   NewCommonCode,
 } from '../../../domain/port/out/common-code-repository';
-import { TENANT_CONTEXT, TenantContext } from '../../../domain/port/out/tenant-context';
+import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../../shared/auth/current-principal';
+import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
 import { CommonCodeMapper } from './common-code.mapper';
 import { CommonCodeOrmEntity } from './common-code.orm-entity';
 import { CommonCodeDetailOrmEntity } from './common-code-detail.orm-entity';
@@ -43,7 +44,18 @@ export class TypeOrmCommonCodeRepository implements CommonCodeRepository {
     @InjectRepository(CommonCodeDetailOrmEntity)
     private readonly details: Repository<CommonCodeDetailOrmEntity>,
     @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
+    @Inject(CURRENT_PRINCIPAL) private readonly principals: CurrentPrincipal,
   ) {}
+
+  // 현재 요청의 principal id — 감사 컬럼 기록용(인증 미도입·익명이면 null).
+  private principalId(): string | null {
+    return this.principals.get()?.userId ?? null;
+  }
+
+  // 부분 수정 패치에 수정자 기록을 병합한다 — 모든 update 가 같은 규칙을 쓴다.
+  private withUpdater<T extends object>(patch: T): Partial<T> & { updaterId: string | null } {
+    return { ...pruneUndefined(patch), updaterId: this.principalId() };
+  }
 
   async findAllGroups(): Promise<CommonCode[]> {
     const rows = await this.groups.find({
@@ -82,7 +94,7 @@ export class TypeOrmCommonCodeRepository implements CommonCodeRepository {
   }
 
   async insertGroup(input: NewCommonCode): Promise<CommonCode> {
-    const saved = await this.groups.save(CommonCodeMapper.fromNewGroup(input, this.tenant.domainId()));
+    const saved = await this.groups.save(CommonCodeMapper.fromNewGroup(input, this.tenant.domainId(), this.principalId()));
     this.logger.log(`공통코드 그룹 생성 (name=${saved.name})`);
     return CommonCodeMapper.toGroup(saved);
   }
@@ -90,7 +102,7 @@ export class TypeOrmCommonCodeRepository implements CommonCodeRepository {
   async updateGroup(id: string, patch: CommonCodePatch): Promise<CommonCode | null> {
     await this.groups.update(
       { id, domainId: this.tenant.domainId() },
-      pruneUndefined(patch) as QueryDeepPartialEntity<CommonCodeOrmEntity>,
+      this.withUpdater(patch) as QueryDeepPartialEntity<CommonCodeOrmEntity>,
     );
     return this.findGroupById(id);
   }
@@ -115,13 +127,13 @@ export class TypeOrmCommonCodeRepository implements CommonCodeRepository {
         await em.update(
           CommonCodeDetailOrmEntity,
           { id, parentId, domainId },
-          pruneUndefined(patch) as QueryDeepPartialEntity<CommonCodeDetailOrmEntity>,
+          this.withUpdater(patch) as QueryDeepPartialEntity<CommonCodeDetailOrmEntity>,
         );
       }
       if (changes.created.length > 0) {
         // 생성분은 모아서 한 번에 insert 한다(batch).
         await em.save(
-          changes.created.map((input) => CommonCodeMapper.fromNewDetail(input, parentId, domainId)),
+          changes.created.map((input) => CommonCodeMapper.fromNewDetail(input, parentId, domainId, this.principalId())),
         );
       }
     });
@@ -143,12 +155,12 @@ export class TypeOrmCommonCodeRepository implements CommonCodeRepository {
         await em.update(
           CommonCodeOrmEntity,
           { id, domainId },
-          pruneUndefined(patch) as QueryDeepPartialEntity<CommonCodeOrmEntity>,
+          this.withUpdater(patch) as QueryDeepPartialEntity<CommonCodeOrmEntity>,
         );
       }
       if (changes.created.length > 0) {
         // 생성분은 모아서 한 번에 insert 한다(batch).
-        await em.save(changes.created.map((input) => CommonCodeMapper.fromNewGroup(input, domainId)));
+        await em.save(changes.created.map((input) => CommonCodeMapper.fromNewGroup(input, domainId, this.principalId())));
       }
     });
     this.logger.log(

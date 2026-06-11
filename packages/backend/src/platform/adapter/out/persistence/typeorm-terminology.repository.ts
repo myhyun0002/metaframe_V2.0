@@ -4,7 +4,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TermCategory, Terminology } from '../../../domain/model/terminology';
 import { TerminologyRepository } from '../../../domain/port/out/terminology-repository';
-import { TENANT_CONTEXT, TenantContext } from '../../../domain/port/out/tenant-context';
+import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../../shared/auth/current-principal';
+import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
 import { TerminologyOrmEntity } from './terminology.orm-entity';
 
 /**
@@ -22,7 +23,13 @@ export class TypeOrmTerminologyRepository implements TerminologyRepository {
     @InjectRepository(TerminologyOrmEntity)
     private readonly terms: Repository<TerminologyOrmEntity>,
     @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
+    @Inject(CURRENT_PRINCIPAL) private readonly principals: CurrentPrincipal,
   ) {}
+
+  // 현재 요청의 principal id — 감사 컬럼 기록용(인증 미도입·익명이면 null).
+  private principalId(): string | null {
+    return this.principals.get()?.userId ?? null;
+  }
 
   async findAll(locale: string): Promise<Terminology[]> {
     const rows = await this.terms.find({ where: { locale, domainId: this.tenant.domainId() } });
@@ -45,9 +52,16 @@ export class TypeOrmTerminologyRepository implements TerminologyRepository {
     };
     const existing = await this.terms.findOne({ where: keys });
     if (existing) {
-      await this.terms.update({ id: existing.id }, { value: term.value });
+      await this.terms.update({ id: existing.id }, { value: term.value, updaterId: this.principalId() });
     } else {
-      await this.terms.save({ id: randomUUID(), ...keys, value: term.value });
+      const principalId = this.principalId();
+      await this.terms.save({
+        id: randomUUID(),
+        ...keys,
+        value: term.value,
+        creatorId: principalId,
+        updaterId: principalId,
+      });
     }
   }
 
