@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-12 · B2B 멀티테넌트 S4b — admin 영역 HTTP(계정/역할/권한 CRUD·위임 부여/회수) (/next 야간 자율·받아쓰기)
+
+- **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0061 §4 의 admin 영역. ① **ManageDomainAccountsUseCase 확장**(0060 위임 use case 에 admin 전 표면) — 읽기(listAccounts[★AccountView·해시 비노출]·accountRoles·listRoles·listPermissions)·생성(createAccount·createRole·createPermission — ManageAuthAccounts 멱등 재사용)·위임 부여(grantPermissionToRole·assignRole — 0060 경계)·회수(revokePermissionFromRole·revokeRole — de-escalation·검사 없음·grants 캐시 무효화). ② **AdminController**(`/admin`·클래스 @RequireAdmin·단일 in-port 주입·컨트롤러는 입력검증/라우팅만) — GET/POST /admin/accounts·PATCH /admin/accounts/:id(이름·status)·GET/POST /admin/accounts/:id/roles·DELETE .../:roleId·GET/POST /admin/roles·POST/DELETE /admin/roles/:id/permissions·GET/POST /admin/permissions. ③ **저장소 +6메서드**(findAllUsers·findAllRoles·rolesOfUser·updateAccountProfile·removeRolePermission·removeUserRole·전부 테넌트 스코프). 권한 생성이 안전한 이유=만든 권한도 위임 규칙상 자기가 가져야 남에게 줄 수 있어 escalation 0.
+- **검증**: 완료 게이트 전종 green — ① build · ② test **244**(불변 — HTTP it 로 커버) · ③ test:it **195**(**★기존 178 파리티 불변** + S1~S4a 13 + S4b 4: 계정 목록[해시 비노출]/생성·권한 부여 위임 200/403·역할 부여 위임 403/200·회수 라운드트립·일반 사용자 admin 영역 403) · ④ depcruise 0위반 · ⑤ dist 실재. **死메타 0**: 위임 경계가 HTTP 경로에서도 실제 막음을 실측. 화면 무관(S6 web 이 소비).
+- **다음 할 일**: S5(super 콘솔 web — 도메인 목록 그리드·생성 폼·운영자 지정·셸 활성 도메인 선택기·is_super 만 보임·데모 시각검증 사용자 아침)·S6(domain admin 화면 web). **계약**: admin/super HTTP·use case 확장은 auth 내부+platform domains·인증 묶음 합류(사용자 지시 후 통보).
+
 ## 2026-06-12 · B2B 멀티테넌트 S4a — super 영역 HTTP(도메인 관리·운영자 지정) + 세션 키 정정 (/next 야간 자율·받아쓰기)
 
 - **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0061 의 S4 super 영역. ① **도메인 관리(cross-domain)** — `ManageDomainsUseCase`(platform)+`DomainRegistry` out-port+`TypeOrmDomainRepository`(헥사고날 — domains 는 테넌트 레지스트리라 cross-domain·application-no-adapter 준수). ② **SuperController 확장**(@RequireSuper) — `GET/POST /super/domains`(목록/생성·중복 400)·`GET/POST /super/active-domain`(전환 존재 검증 추가)·`POST /super/domain-admin`(활성 도메인에 운영자 지정 — admin 역할[전 권한]+is_admin 계정 보장+부여·ManageAuthAccounts 멱등 재사용·super 위임 면제로 신생 도메인 부트스트랩). ③ **★세션 키 정정(실측 버그)** — `RedisSessionStore` 키가 `auth:{tenant.domainId()}:sess:{sid}` 라 세션 mw(바인딩 전·READ=폴백)와 응답 끝 SET(활성 ALS·WRITE=활성)이 갈려 super 전환이 영속 안 됨. **키를 테넌트 비의존 `auth:sess:{sid}` 로 정정**(sid 전역 유일·요청-해석 테넌트와 양립하는 유일한 길·TenantContext 의존 제거). 격리 누수 아님(고아 항목·fail-safe). 0052 §1 키 형식 정정.

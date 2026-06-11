@@ -20,6 +20,12 @@ export interface LoginStatePatch {
   lastLoginAt?: Date | null;
 }
 
+/** 운영자가 바꾸는 계정 프로필 — 보낸 필드만 갱신한다(이름·상태). 자격·잠금 카운터는 건드리지 않는다. */
+export interface AccountProfilePatch {
+  name?: string;
+  status?: string;
+}
+
 /** 신규 권한 입력 — rowScope 는 행 수준 제한 키(없으면 null). */
 export interface NewPermission {
   key: string;
@@ -39,16 +45,28 @@ export interface NewPermission {
 export interface AuthAccountStore {
   findUserByLoginId(loginId: string): Promise<UserAccount | null>;
   findUserById(id: string): Promise<UserAccount | null>;
+  /** 현재 테넌트의 모든 계정 — admin 영역 계정 목록이 쓴다. */
+  findAllUsers(): Promise<UserAccount[]>;
   insertUser(input: NewUserAccount): Promise<UserAccount>;
   /** 로그인 시도에 따른 상태(실패 카운트·잠금·최근 로그인)만 갱신한다. */
   updateLoginState(id: string, patch: LoginStatePatch): Promise<void>;
+  /** 운영자가 계정 프로필(이름·상태)을 갱신한다 — 현재 테넌트로 스코프. 없는 계정이면 false. */
+  updateAccountProfile(id: string, patch: AccountProfilePatch): Promise<boolean>;
 
   findRoleByName(name: string): Promise<Role | null>;
   findRoleById(id: string): Promise<Role | null>;
+  /** 현재 테넌트의 모든 역할 — admin 영역 역할 목록이 쓴다. */
+  findAllRoles(): Promise<Role[]>;
   insertRole(name: string, description: string | null): Promise<Role>;
 
   /** 한 역할이 가진 권한 키 목록 — 위임 경계 검사(역할의 권한 ⊆ 부여자 권한)가 쓴다. 현재 테넌트로 스코프. */
   permissionKeysOfRole(roleId: string): Promise<string[]>;
+  /** 한 사용자가 가진 역할 목록 — admin 영역 계정 상세가 쓴다. 현재 테넌트로 스코프. */
+  rolesOfUser(userId: string): Promise<Role[]>;
+  /** 역할에서 권한 키 하나를 뗀다(없으면 무시·멱등) — 회수는 de-escalation 이라 위임 검사 없음. */
+  removeRolePermission(roleId: string, permissionKey: string): Promise<void>;
+  /** 사용자에서 역할 하나를 뗀다(없으면 무시·멱등). */
+  removeUserRole(userId: string, roleId: string): Promise<void>;
 
   findAllPermissions(): Promise<Permission[]>;
   findPermissionByKey(key: string): Promise<Permission | null>;

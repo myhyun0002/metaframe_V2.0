@@ -1,6 +1,6 @@
 # 0061 — 계정/역할/권한 HTTP (admin·super 영역) + 세션 키 테넌트 비의존 정정 [L1]
 
-> 상태: 채택 · **super 영역 구현 완료(2026-06-12 — S4a)·admin 영역(S4b) 후속** · 날짜: 2026-06-12 · 스펙: [2026-06-12-b2b-multitenant](../specs/2026-06-12-b2b-multitenant.md)
+> 상태: 채택 · **구현 완료(2026-06-12 — S4a super 영역·S4b admin 영역)** · 날짜: 2026-06-12 · 스펙: [2026-06-12-b2b-multitenant](../specs/2026-06-12-b2b-multitenant.md)
 > 관련: [0059 is_super/is_admin](0059-super-admin-scope-safety.md)·[0060 위임 경계](0060-delegation-boundary.md)·[0052 인증 세션](0052-auth-session-account.md)(세션 키 — §3 정정)
 
 ## 1. 맥락
@@ -28,9 +28,15 @@ S2(플래그·전환 게이트)·S3(위임 경계 use case)를 HTTP 로 노출�
 
 **정정**: 키를 **테넌트 비의존** `auth:sess:{sid}` 로 바꾼다. sid 가 전역 유일이라 테넌트 스코프는 원래 무의미했고(세션 mw 가 바인딩 전에 돌아 늘 폴백), 요청-해석 테넌트와 양립하는 유일한 길이다. 테넌트 바인딩은 세션 페이로드의 `domainId` 가 담당한다. `RedisSessionStore` 가 `TenantContext` 의존을 버린다. **0052 §1 의 키 형식(`auth:{domainId}:sess:{sid}`) 기재를 이 키로 정정**한다(운영 데이터 0·세션 ephemeral·마이그레이션 0).
 
-## 4. admin 영역 (S4b — 후속)
+## 4. admin 영역 (S4b·구현 완료)
 
-`AdminController`(`/admin`·@RequireAdmin): 계정 CRUD·역할 부여/회수·role/permission CRUD. 위임 검사가 필요한 부여(역할 부여·권한 부여)는 `ManageDomainAccounts`(0060) 경유, 단순 읽기/생성(목록·역할 생성)은 `ManageAuthAccounts` 경유. 저장소 +목록/회수 메서드. it: 영역별 가드(is_admin)·위임 HTTP 라운드트립.
+`AdminController`(`/admin`·클래스 @RequireAdmin)가 단일 in-port `ManageDomainAccountsUseCase`(0060 확장)를 거친다 — 컨트롤러는 입력 검증·라우팅만, 판정·쓰기는 유스케이스 하나가 맡는다.
+
+- **읽기**(테넌트 스코프): `GET /admin/accounts`(★자격 해시 비노출 — `AccountView`)·`/admin/accounts/:id/roles`·`/admin/roles`·`/admin/permissions`.
+- **생성**(위임 무관·테넌트 스코프): `POST /admin/accounts`·`/admin/roles`·`/admin/permissions`(ManageAuthAccounts 멱등 재사용). 권한 생성이 위험하지 않은 이유 = 만든 권한도 위임 규칙상 자기가 가져야 남에게 줄 수 있어 escalation 0.
+- **위임 경계 부여**(0060): `POST /admin/roles/:id/permissions`(권한 ∈ 부여자)·`POST /admin/accounts/:id/roles`(역할 권한 전부 ⊆ 부여자) — 초과면 403.
+- **회수**(de-escalation·검사 없음): `DELETE /admin/roles/:id/permissions/:key`·`/admin/accounts/:id/roles/:roleId` — grants 캐시 무효화 동반. 대상 역할이 자기 도메인 밖이면 404.
+- **상태**: `PATCH /admin/accounts/:id`(이름·status active|disabled). 저장소 +findAllUsers·findAllRoles·rolesOfUser·updateAccountProfile·removeRolePermission·removeUserRole.
 
 ## 5. 계약 영향
 
@@ -40,4 +46,6 @@ S2(플래그·전환 게이트)·S3(위임 경계 use case)를 HTTP 로 노출�
 
 ## 6. 실측
 
-- it 스파이크(HTTP): super 도메인 생성·목록·중복 400·전환 존재 검증·운영자 지정(is_admin·admin 역할 실측)·일반 사용자 super 영역 전체 403. **★세션 키 정정으로 super 전환이 다음 요청에 영속됨을 실측**(정정 전 유실). test:it 178 파리티 불변(→191=178+S1 2+S2 3+S3 5+S4a 3).
+- super it 스파이크(HTTP): 도메인 생성·목록·중복 400·전환 존재 검증·운영자 지정(is_admin·admin 역할 실측)·일반 사용자 super 영역 403. **★세션 키 정정으로 super 전환이 다음 요청에 영속됨을 실측**(정정 전 유실).
+- admin it 스파이크(HTTP): 계정 목록(해시 비노출)·생성·권한 부여 위임 200/403·역할 부여 위임 403/200·회수 라운드트립·일반 사용자 admin 영역 403.
+- test:it 178 파리티 불변(→195=178+S1 2+S2 3+S3 5+S4a 3+S4b 4).

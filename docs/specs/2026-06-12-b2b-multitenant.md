@@ -1,6 +1,6 @@
 # 2026-06-12 — B2B 멀티테넌트: 실해석·is_super/is_admin·위임·계정/권한 API·super 콘솔·admin 화면
 
-> 상태: 진행 중(S1~S3·S4a 구현 완료 2026-06-12) · 관련 ADR: 0058(실해석)·0059(is_super/is_admin·scope 안전)·0060(위임 경계)·0061(계정/권한 HTTP)·0062(super 콘솔 web)·0063(domain admin 화면 web)
+> 상태: 진행 중(백엔드 S1~S4 구현 완료 2026-06-12·web S5·S6 남음) · 관련 ADR: 0058(실해석)·0059(is_super/is_admin·scope 안전)·0060(위임 경계)·0061(계정/권한 HTTP)·0062(super 콘솔 web)·0063(domain admin 화면 web)
 > 선행: [0033 멀티테넌트 골격](../decisions/0033-multi-tenancy-skeleton.md)·[0052 인증 세션](../decisions/0052-auth-session-account.md)·[0053 RBAC 4계층](../decisions/0053-rbac-four-layers.md)·[0054 web 로그인](../decisions/0054-web-login-and-guards.md)
 
 ## 1. 맥락·목표

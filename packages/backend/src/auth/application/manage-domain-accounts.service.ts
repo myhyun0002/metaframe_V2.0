@@ -2,21 +2,43 @@ import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nest
 import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../shared/auth/current-principal';
 import { AuthPrincipal } from '../../shared/auth/auth-principal';
 import { Grants, hasPermission, permissionsBeyondGrants } from '../domain/model/grants';
-import { AUTH_ACCOUNT_STORE, AuthAccountStore } from '../domain/port/out/auth-account-store';
+import { Permission, Role, UserAccount } from '../domain/model/user-account';
+import {
+  AUTH_ACCOUNT_STORE,
+  AuthAccountStore,
+  NewPermission,
+} from '../domain/port/out/auth-account-store';
 import { AUTHORIZATION, Authorization } from './port/in/authorization.use-case';
 import {
   MANAGE_AUTH_ACCOUNTS_USE_CASE,
   ManageAuthAccountsUseCase,
 } from './port/in/manage-auth-accounts.use-case';
-import { ManageDomainAccountsUseCase } from './port/in/manage-domain-accounts.use-case';
+import {
+  AccountPatch,
+  AccountView,
+  ManageDomainAccountsUseCase,
+  NewAccountInput,
+} from './port/in/manage-domain-accounts.use-case';
+
+/** 계정 → 표현 — 자격 해시는 절대 내보내지 않는다(목록/상세 응답 안전 형태). */
+function toAccountView(account: UserAccount): AccountView {
+  return {
+    id: account.id,
+    loginId: account.loginId,
+    name: account.name,
+    status: account.status,
+    isSuper: account.isSuper,
+    isAdmin: account.isAdmin,
+  };
+}
 
 /**
- * 도메인 운영자(admin) 위임 경계 유스케이스 — admin 쓰기 앞에 "가진 것만 위임" 검사를 더한다.
+ * 도메인 운영자(admin) 영역 유스케이스 — 자기 도메인의 계정/역할/권한 관리에 위임 경계를 강제한다.
  *
- * 역할: admin 영역 HTTP(S4)가 역할 부여/권한 부여를 호출하면, 먼저 대상 역할이 자기 도메인에 있는지(404)와
- *       부여하려는 권한이 자기 권한 범위인지(403)를 검사하고, 통과하면 ManageAuthAccounts 의 멱등 쓰기에
- *       위임한다(캐시 무효화 포함). 검사 기준은 현재 요청 principal 의 grants 다(요청 테넌트로 스코프).
- * 운영: super 는 도메인 셋업(역할/권한 시드)을 하므로 위임 검사에서 면제된다 — 활성 도메인 스코프는 그대로.
+ * 역할: admin 영역 HTTP 가 호출하는 단일 in-port. 읽기·생성·회수는 테넌트 스코프 안에서 ManageAuthAccounts/
+ *       저장소에 위임하고, 권한을 *남에게 주는* 부여(역할 부여·권한 부여)에만 "가진 것만"(0060) 검사를 더한다.
+ *       검사 기준은 현재 요청 principal 의 grants 다. 회수는 de-escalation 이라 검사 없음.
+ * 운영: super 는 도메인 셋업 권한이라 위임 검사에서 면제된다 — 활성 도메인 스코프는 그대로(우회 0).
  */
 @Injectable()
 export class ManageDomainAccountsService implements ManageDomainAccountsUseCase {
@@ -26,6 +48,49 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
     @Inject(AUTH_ACCOUNT_STORE) private readonly store: AuthAccountStore,
     @Inject(MANAGE_AUTH_ACCOUNTS_USE_CASE) private readonly accounts: ManageAuthAccountsUseCase,
   ) {}
+
+  async listAccounts(): Promise<AccountView[]> {
+    return (await this.store.findAllUsers()).map(toAccountView);
+  }
+
+  accountRoles(userId: string): Promise<Role[]> {
+    return this.store.rolesOfUser(userId);
+  }
+
+  listRoles(): Promise<Role[]> {
+    return this.store.findAllRoles();
+  }
+
+  listPermissions(): Promise<Permission[]> {
+    return this.store.findAllPermissions();
+  }
+
+  async createAccount(input: NewAccountInput): Promise<AccountView> {
+    const account = await this.accounts.ensureUser({
+      loginId: input.loginId,
+      name: input.name,
+      password: input.password,
+    });
+    return toAccountView(account);
+  }
+
+  async updateAccount(id: string, patch: AccountPatch): Promise<void> {
+    const updated = await this.store.updateAccountProfile(id, {
+      ...(patch.name !== undefined ? { name: patch.name } : {}),
+      ...(patch.status !== undefined ? { status: patch.status } : {}),
+    });
+    if (!updated) {
+      throw new NotFoundException(`'${id}' 계정을 찾을 수 없어요. 본인 도메인의 계정만 관리할 수 있어요.`);
+    }
+  }
+
+  createRole(name: string, description: string | null = null): Promise<Role> {
+    return this.accounts.ensureRole(name, description);
+  }
+
+  createPermission(input: NewPermission): Promise<Permission> {
+    return this.accounts.ensurePermission(input);
+  }
 
   async grantPermissionToRole(roleId: string, permissionKey: string): Promise<void> {
     const { principal, grants } = await this.actingContext();
@@ -53,6 +118,19 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
       }
     }
     await this.accounts.assignRole(userId, roleId);
+  }
+
+  async revokePermissionFromRole(roleId: string, permissionKey: string): Promise<void> {
+    await this.assertRoleInDomain(roleId);
+    await this.store.removeRolePermission(roleId, permissionKey);
+    // 권한 변경이 다음 요청에 바로 보이게 한다(부여와 동일한 무효화).
+    await this.authorization.invalidateGrants();
+  }
+
+  async revokeRole(userId: string, roleId: string): Promise<void> {
+    await this.assertRoleInDomain(roleId);
+    await this.store.removeUserRole(userId, roleId);
+    await this.authorization.invalidateGrants();
   }
 
   /** 현재 요청의 acting principal 과 그 grants — 가드를 통과했으므로 principal 은 항상 있다. */

@@ -7,6 +7,7 @@ import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-
 import { Grants } from '../../../domain/model/grants';
 import { Permission, Role, UserAccount } from '../../../domain/model/user-account';
 import {
+  AccountProfilePatch,
   AuthAccountStore,
   LoginStatePatch,
   NewPermission,
@@ -82,6 +83,14 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
     return row ? toUserAccount(row) : null;
   }
 
+  async findAllUsers(): Promise<UserAccount[]> {
+    const rows = await this.users.find({
+      where: { domainId: this.tenant.domainId() },
+      order: { loginId: 'ASC' },
+    });
+    return rows.map(toUserAccount);
+  }
+
   async insertUser(input: NewUserAccount): Promise<UserAccount> {
     const saved = await this.users.save({
       ...this.newRowBase(),
@@ -104,6 +113,12 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
     await this.users.update({ id, domainId: this.tenant.domainId() }, { ...patch });
   }
 
+  async updateAccountProfile(id: string, patch: AccountProfilePatch): Promise<boolean> {
+    // 현재 테넌트의 계정만 갱신한다 — 보낸 필드(이름·상태)만, 자격·잠금은 건드리지 않는다.
+    const result = await this.users.update({ id, domainId: this.tenant.domainId() }, { ...patch });
+    return (result.affected ?? 0) > 0;
+  }
+
   async findRoleByName(name: string): Promise<Role | null> {
     const row = await this.roles.findOne({ where: { name, domainId: this.tenant.domainId() } });
     return row ? { id: row.id, name: row.name, description: row.description } : null;
@@ -124,9 +139,37 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
     return rows.map((row) => row.key);
   }
 
+  async findAllRoles(): Promise<Role[]> {
+    const rows = await this.roles.find({
+      where: { domainId: this.tenant.domainId() },
+      order: { name: 'ASC' },
+    });
+    return rows.map((row) => ({ id: row.id, name: row.name, description: row.description }));
+  }
+
   async insertRole(name: string, description: string | null): Promise<Role> {
     const saved = await this.roles.save({ ...this.newRowBase(), name, description });
     return { id: saved.id, name: saved.name, description: saved.description };
+  }
+
+  async rolesOfUser(userId: string): Promise<Role[]> {
+    const domainId = this.tenant.domainId();
+    const links = await this.userRoles.find({ where: { userId, domainId } });
+    const ids = links.map((link) => link.roleId);
+    if (ids.length === 0) return [];
+    const rows = await this.roles.find({ where: { id: In(ids), domainId } });
+    return rows.map((row) => ({ id: row.id, name: row.name, description: row.description }));
+  }
+
+  async removeRolePermission(roleId: string, permissionKey: string): Promise<void> {
+    const domainId = this.tenant.domainId();
+    const permission = await this.permissions.findOne({ where: { key: permissionKey, domainId } });
+    if (!permission) return; // 없는 권한이면 뗄 것도 없다(멱등).
+    await this.rolePermissions.delete({ roleId, permissionId: permission.id, domainId });
+  }
+
+  async removeUserRole(userId: string, roleId: string): Promise<void> {
+    await this.userRoles.delete({ userId, roleId, domainId: this.tenant.domainId() });
   }
 
   async findAllPermissions(): Promise<Permission[]> {

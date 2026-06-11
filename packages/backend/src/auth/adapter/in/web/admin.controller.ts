@@ -1,0 +1,177 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import { Permission, Role } from '../../../domain/model/user-account';
+import {
+  AccountView,
+  MANAGE_DOMAIN_ACCOUNTS_USE_CASE,
+  ManageDomainAccountsUseCase,
+} from '../../../application/port/in/manage-domain-accounts.use-case';
+import { RequireAdmin } from './account-flags.decorator';
+
+/** POST /admin/accounts 본문 — 새 계정의 아이디·이름·비밀번호. */
+interface CreateAccountBody {
+  loginId?: unknown;
+  name?: unknown;
+  password?: unknown;
+}
+
+/** PATCH /admin/accounts/:id 본문 — 이름·상태(active|disabled) 갱신. */
+interface UpdateAccountBody {
+  name?: unknown;
+  status?: unknown;
+}
+
+/** POST /admin/roles 본문 — 새 역할 이름·설명. */
+interface CreateRoleBody {
+  name?: unknown;
+  description?: unknown;
+}
+
+/** POST /admin/permissions 본문 — 새 권한 키·이름·행 scope. */
+interface CreatePermissionBody {
+  key?: unknown;
+  name?: unknown;
+  rowScope?: unknown;
+}
+
+/** POST /admin/roles/:id/permissions 본문 — 역할에 달 권한 키. */
+interface GrantPermissionBody {
+  permissionKey?: unknown;
+}
+
+/** POST /admin/accounts/:id/roles 본문 — 사용자에게 부여할 역할 id. */
+interface AssignRoleBody {
+  roleId?: unknown;
+}
+
+function str(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * admin 영역 REST 컨트롤러(인바운드 웹 어댑터) — 도메인 운영자(is_admin) 전용 라우트의 진입점.
+ *
+ * 역할: 자기 도메인의 계정/역할/권한을 읽고 쓴다. 모든 작업은 요청 테넌트(=자기 도메인)로 스코프되고,
+ *       권한을 남에게 주는 부여(역할 부여·권한 부여)는 위임 경계("가진 것만")가 강제된다 — 판정·쓰기는
+ *       ManageDomainAccounts 유스케이스 하나가 맡고, 컨트롤러는 입력 검증과 라우팅만 한다.
+ * 운영: 클래스 전체가 @RequireAdmin 로 막혀 admin 이 아니면 403. 자격 해시는 응답에 절대 담기지 않는다.
+ */
+@RequireAdmin()
+@Controller('admin')
+export class AdminController {
+  constructor(
+    @Inject(MANAGE_DOMAIN_ACCOUNTS_USE_CASE)
+    private readonly accounts: ManageDomainAccountsUseCase,
+  ) {}
+
+  @Get('accounts')
+  listAccounts(): Promise<AccountView[]> {
+    return this.accounts.listAccounts();
+  }
+
+  @Post('accounts')
+  @HttpCode(201)
+  createAccount(@Body() body: CreateAccountBody): Promise<AccountView> {
+    const loginId = str(body?.loginId);
+    const name = str(body?.name);
+    const password = typeof body?.password === 'string' ? body.password : '';
+    if (!loginId || !name || !password) {
+      throw new BadRequestException('아이디·이름·비밀번호를 모두 입력해 주세요.');
+    }
+    return this.accounts.createAccount({ loginId, name, password });
+  }
+
+  @Patch('accounts/:id')
+  @HttpCode(200)
+  async updateAccount(@Param('id') id: string, @Body() body: UpdateAccountBody): Promise<{ ok: true }> {
+    const name = typeof body?.name === 'string' ? body.name.trim() : undefined;
+    const status = typeof body?.status === 'string' ? body.status : undefined;
+    if (status !== undefined && status !== 'active' && status !== 'disabled') {
+      throw new BadRequestException("상태는 'active' 또는 'disabled' 여야 해요.");
+    }
+    await this.accounts.updateAccount(id, { name, status });
+    return { ok: true };
+  }
+
+  @Get('accounts/:id/roles')
+  accountRoles(@Param('id') id: string): Promise<Role[]> {
+    return this.accounts.accountRoles(id);
+  }
+
+  @Post('accounts/:id/roles')
+  @HttpCode(200)
+  async assignRole(@Param('id') id: string, @Body() body: AssignRoleBody): Promise<{ ok: true }> {
+    const roleId = str(body?.roleId);
+    if (!roleId) throw new BadRequestException('부여할 역할을 선택해 주세요.');
+    await this.accounts.assignRole(id, roleId);
+    return { ok: true };
+  }
+
+  @Delete('accounts/:id/roles/:roleId')
+  @HttpCode(200)
+  async revokeRole(@Param('id') id: string, @Param('roleId') roleId: string): Promise<{ ok: true }> {
+    await this.accounts.revokeRole(id, roleId);
+    return { ok: true };
+  }
+
+  @Get('roles')
+  listRoles(): Promise<Role[]> {
+    return this.accounts.listRoles();
+  }
+
+  @Post('roles')
+  @HttpCode(201)
+  createRole(@Body() body: CreateRoleBody): Promise<Role> {
+    const name = str(body?.name);
+    const description = typeof body?.description === 'string' ? body.description : null;
+    if (!name) throw new BadRequestException('역할 이름을 입력해 주세요.');
+    return this.accounts.createRole(name, description);
+  }
+
+  @Post('roles/:id/permissions')
+  @HttpCode(200)
+  async grantPermission(
+    @Param('id') id: string,
+    @Body() body: GrantPermissionBody,
+  ): Promise<{ ok: true }> {
+    const permissionKey = str(body?.permissionKey);
+    if (!permissionKey) throw new BadRequestException('부여할 권한을 선택해 주세요.');
+    await this.accounts.grantPermissionToRole(id, permissionKey);
+    return { ok: true };
+  }
+
+  @Delete('roles/:id/permissions/:key')
+  @HttpCode(200)
+  async revokePermission(
+    @Param('id') id: string,
+    @Param('key') key: string,
+  ): Promise<{ ok: true }> {
+    await this.accounts.revokePermissionFromRole(id, key);
+    return { ok: true };
+  }
+
+  @Get('permissions')
+  listPermissions(): Promise<Permission[]> {
+    return this.accounts.listPermissions();
+  }
+
+  @Post('permissions')
+  @HttpCode(201)
+  createPermission(@Body() body: CreatePermissionBody): Promise<Permission> {
+    const key = str(body?.key);
+    const name = str(body?.name);
+    const rowScope = typeof body?.rowScope === 'string' && body.rowScope ? body.rowScope : null;
+    if (!key || !name) throw new BadRequestException('권한 키와 이름을 입력해 주세요.');
+    return this.accounts.createPermission({ key, name, rowScope });
+  }
+}

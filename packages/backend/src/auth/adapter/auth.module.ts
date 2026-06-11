@@ -17,6 +17,7 @@ import { ManageDomainAccountsService } from '../application/manage-domain-accoun
 import { AUTHORIZATION } from '../application/port/in/authorization.use-case';
 import { MANAGE_AUTH_ACCOUNTS_USE_CASE } from '../application/port/in/manage-auth-accounts.use-case';
 import { MANAGE_DOMAIN_ACCOUNTS_USE_CASE } from '../application/port/in/manage-domain-accounts.use-case';
+import { AdminController } from './in/web/admin.controller';
 import { AuthController } from './in/web/auth.controller';
 import { AuthGuard } from './in/web/auth.guard';
 import { AuthorizationGuard } from './in/web/authorization.guard';
@@ -95,7 +96,7 @@ const providers: Provider[] = [
 
 @Module({
   imports: [TypeOrmModule.forFeature(AUTH_ENTITIES), PlatformModule],
-  controllers: [AuthController, SuperController],
+  controllers: [AuthController, SuperController, AdminController],
   providers,
   exports: [
     AuthStrategyRegistry,

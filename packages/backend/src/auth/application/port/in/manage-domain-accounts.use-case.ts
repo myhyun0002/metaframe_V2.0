@@ -1,16 +1,57 @@
+import { Permission, Role } from '../../../domain/model/user-account';
+import { NewPermission } from '../../../domain/port/out/auth-account-store';
+
 export const MANAGE_DOMAIN_ACCOUNTS_USE_CASE = Symbol('MANAGE_DOMAIN_ACCOUNTS_USE_CASE');
 
+/** 계정 한 건의 표현 — admin 영역 목록/상세가 쓰는 형태(자격 해시는 절대 담지 않는다). */
+export interface AccountView {
+  id: string;
+  loginId: string;
+  name: string;
+  status: string;
+  isSuper: boolean;
+  isAdmin: boolean;
+}
+
+/** 새 계정 입력 — admin 영역 계정 생성(비밀번호 평문, 정책 검사·해시는 내부). */
+export interface NewAccountInput {
+  loginId: string;
+  name: string;
+  password: string;
+}
+
+/** 계정 프로필 갱신 입력 — 이름·상태(active|disabled)만(자격·잠금은 건드리지 않는다). */
+export interface AccountPatch {
+  name?: string;
+  status?: string;
+}
+
 /**
- * 도메인 운영자(admin) 위임 경계 안의 계정/역할 쓰기 입력 포트 — admin 영역 HTTP(S4)가 쓰는 진입점.
+ * 도메인 운영자(admin) 영역의 계정/역할/권한 관리 입력 포트 — admin 영역 HTTP(AdminController)의 단일 진입점.
  *
- * 역할: admin 은 자기 도메인의 역할/권한만 다루되, "남에게 줄 수 있는 것은 자기가 가진 것뿐"이라는 위임
- *       경계를 강제한다. 실제 멱등 쓰기·캐시 무효화는 ManageAuthAccounts 에 위임하고, 이 포트는 그 앞에
- *       경계 검사만 더한다. super 는 도메인 셋업 권한이라 위임 검사에서 면제된다.
- * 운영: 대상 역할이 현재(자기) 도메인에 없으면 404(타 도메인 비노출), 가진 권한 범위를 벗어나면 403.
+ * 역할: admin 은 자기 도메인(요청 테넌트)의 계정/역할/권한을 읽고 쓴다. 권한을 *남에게 주는* 쓰기(역할 부여·
+ *       권한 부여)는 위임 경계("가진 것만")를 강제하고, 그 외(목록·생성·회수)는 테넌트 스코프 안에서 자유롭다.
+ *       회수는 de-escalation 이라 위임 검사가 없다. 실제 멱등 쓰기·캐시 무효화는 ManageAuthAccounts 재사용.
+ * 운영: 모든 작업이 현재 요청 테넌트로 스코프된다 — 타 도메인 대상은 보이지 않아 404(super 만 전환으로 넘나든다).
  */
 export interface ManageDomainAccountsUseCase {
-  /** 역할에 권한 키 하나를 단다 — super 가 아니면 부여자가 그 권한을 직접 가져야 한다(없으면 403). */
+  // 읽기 — 전부 현재 테넌트 스코프.
+  listAccounts(): Promise<AccountView[]>;
+  accountRoles(userId: string): Promise<Role[]>;
+  listRoles(): Promise<Role[]>;
+  listPermissions(): Promise<Permission[]>;
+
+  // 생성/갱신 — 테넌트 스코프 안에서 자유(위임 무관).
+  createAccount(input: NewAccountInput): Promise<AccountView>;
+  updateAccount(id: string, patch: AccountPatch): Promise<void>;
+  createRole(name: string, description?: string | null): Promise<Role>;
+  createPermission(input: NewPermission): Promise<Permission>;
+
+  // 위임 경계 쓰기 — super 가 아니면 "가진 것만" 줄 수 있다.
   grantPermissionToRole(roleId: string, permissionKey: string): Promise<void>;
-  /** 사용자에게 역할을 부여한다 — super 가 아니면 그 역할의 권한 전부가 부여자 권한 안이어야 한다(초과면 403). */
   assignRole(userId: string, roleId: string): Promise<void>;
+
+  // 회수 — de-escalation 이라 위임 검사 없음(대상은 자기 도메인이어야 함).
+  revokePermissionFromRole(roleId: string, permissionKey: string): Promise<void>;
+  revokeRole(userId: string, roleId: string): Promise<void>;
 }
