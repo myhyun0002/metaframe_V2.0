@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-11 · 인증/계정/권한(baseline H) 설계 — 세션 인증 + RBAC 4계층 (/design·코드 0)
+
+- **무엇을**: 스펙 `2026-06-11-auth-rbac` + ADR 3건(0052 인증·세션·계정 / 0053 RBAC 4계층 / 0054 web 로그인·가드) 작성. ① **인증 baseline** — express-session 1.19(NestJS 공식 패턴)+**자체 RedisSessionStore**(기존 ioredis 재사용·connect-redis 기각=v9 README 실측 node-redis 전용)·쿠키 HttpOnly+Secure+SameSite=Lax·rolling 3600s·regenerate 고정 방지·argon2id 0.44(기본 파라미터 권장값 내장 실측)·CSRF=synchronizer token 라이브러리 0(csrf-csrf 기각=stateless 용)·잠금 5회/15분. ② **확장점 2종** — AuthStrategy 레지스트리(L2 가 OIDC/SAML 을 L1 수정 0 으로)·RowScopeContributor(행 scope 확장). ③ **RBAC 4계층 메타 주도** — roles·permissions(row_scope)·role_permissions·user_roles + AuthorizationPort 단일 체크(Guard·쿼리·액션·web 공유): ①메뉴(authority 역할 필터) ②화면(Guard 403) ③행(scope 합성 — **it 스파이크 4/4 실측: FindOperator 값 scope 동작·인젝션 0·기존 실행기 변경 0·파리티 불변**, 스파이크 폐기) ④버튼/액션(auth 메타+requiredPermission·숨김). ④ **opt-in AuthModule**(미도입=영향 0·켜면 전 라우트 Guard — 이전 방법 명시)·TenantContext 포트 shared 승격(0033 트리거 발동)·seedAuthAdmin(시드 6종째)·creator/updater 소생(CurrentPrincipal 포트). 구현 슬라이스 s1~s7 확정.
+- **검증**: 문서 게이트 green(build·depcruise·dist 실재 — 코드 0 이라 기존 그대로). 실측 = npm 버전 4종·connect-redis/argon2 README·csrf-csrf context7·행 scope it 스파이크(통과 후 삭제·결과는 ADR 0053 §3 고정).
+- **다음 할 일**: 사용자 합의 후 /next s1(스키마·시드)부터. L2 통보는 구현 시 발송(ADR 0052 §5 메모 보류).
+
 ## 2026-06-10 · 버튼 액션 와이어 구현 — POST /actions/:key + web custom 액션 (ADR 0048 보류분·받아쓰기)
 
 - **무엇을**: ADR 0048 의 보류분(HTTP 디스패치+web 버튼 와이어) 구현. ① **백엔드 `POST /actions/:key`** — `ActionsController` 신설(platform 모듈·body{logic,input}→`ActionRegistry.dispatch` 위임만·미등록 키=무엇을 등록하면 되는지 404 안내 §7.6)·`ActionRegistry` 를 platform 모듈 providers+exports 에 올려 소비 서비스가 주입받아 부팅 시 핸들러를 register 하는 주입점 확정. ② **web custom 액션** — buttons.ts 레지스트리에 `custom` 핸들러 등록형 추가(분기 0): 버튼 `logic` 키 있으면 `POST /actions/{logic}`(input 에 활성 행 동봉)·성공/실패 토스트(서버 message 단일 출처)·logic 미설정은 설정 위치 안내. `GridButton.logic` 추가(toGridButtons 가 자식 버튼 logic 전파)·`ButtonHandler` 에 옵셔널 button 인자(기존 핸들러·호출처 비파괴 additive). ③ **로딩 공통화** — 액션바 버튼이 비동기 핸들러 라운드트립 중 그 버튼만 스피너+비활성(§7.5 — custom·export·cache-clear 등 단일 메커니즘). ④ **데모 에코 핸들러**(sample_echo·OnModuleInit 등록) — 확장점 소비 배선 표본. ★I-42 해소(잔여=menu_details 예약 4종은 I-43 묶음으로 명시).
