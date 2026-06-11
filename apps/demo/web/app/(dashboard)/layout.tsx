@@ -38,6 +38,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             brandTagline={messages.app.tagline}
             account={me ? { name: me.name, loginId: me.loginId } : null}
             isSuper={me?.isSuper ?? false}
+            isAdmin={me?.isAdmin ?? false}
           />
           {/* 본문은 남은 높이를 채우고(flex-1 min-h-0) 넘치면 자식이 안에서 스크롤한다 */}
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-6">{children}</main>

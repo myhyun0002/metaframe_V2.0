@@ -89,7 +89,7 @@ export function CommandPaletteProvider({
   );
 }
 
-/** 상단바에 두는 ⌘K 검색 버튼 — 클릭하면 팔레트를 연다. */
+/** 상단바에 두는 ⌘K 검색 버튼 — 클릭하면 팔레트를 연다. 계정 이름을 우선 배치하려고 아이콘으로 축약한다. */
 export function CommandMenuButton() {
   const { setOpen } = useCommandPalette();
   return (
@@ -97,11 +97,10 @@ export function CommandMenuButton() {
       type="button"
       onClick={() => setOpen(true)}
       aria-label={messages.command.openAria}
-      className="inline-flex h-9 items-center gap-2 rounded-md border border-input bg-background px-3 text-sm text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      title={`${messages.command.open} (⌘K)`}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Search className="h-4 w-4" />
-      <span className="hidden sm:inline">{messages.command.open}</span>
-      <kbd className="hidden rounded border bg-muted px-1.5 font-sans text-xs sm:inline">⌘K</kbd>
     </button>
   );
 }

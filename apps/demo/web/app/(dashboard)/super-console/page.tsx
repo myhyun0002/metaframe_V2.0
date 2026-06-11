@@ -111,7 +111,7 @@ export default function SuperConsolePage() {
   const activeName = domains?.find((d) => d.id === activeId)?.name ?? String(activeId);
 
   return (
-    <div className="flex flex-col gap-6 overflow-auto">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-auto">
       <header>
         <h1 className="text-xl font-semibold">{m.super.title}</h1>
         <p className="text-sm text-muted-foreground">{m.super.subtitle}</p>

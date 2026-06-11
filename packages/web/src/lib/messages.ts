@@ -533,7 +533,13 @@ export const messages = {
     label: '데모 계정',
     email: 'demo@local',
     logout: '로그아웃',
-    menu: '사용자 메뉴', // 상단바 계정 드롭다운 트리거(아바타 아이콘만 보임)의 접근명
+    menu: '사용자 메뉴', // 상단바 계정 드롭다운 트리거(계정 이름·역할 배지)의 접근명
+    // 상단바에 상시 노출하는 역할 배지 — 계정 권한을 한눈에 보인다(super/admin/일반).
+    role: {
+      super: 'super',
+      admin: 'admin',
+      member: '일반',
+    },
   },
   // B2B 멀티테넌트 운영 영역(super 콘솔·도메인 선택기·admin 관리) 문구 — 한 곳에서 일관된 톤.
   tenant: {

@@ -114,7 +114,7 @@ export default function DomainAdminPage() {
   const grantablePermissions = permissions.filter((p) => myPerms.includes(p.key));
 
   return (
-    <div className="flex flex-col gap-8 overflow-auto">
+    <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-auto">
       <header>
         <h1 className="text-xl font-semibold">{m.admin.title}</h1>
         <p className="text-sm text-muted-foreground">{m.admin.subtitle}</p>

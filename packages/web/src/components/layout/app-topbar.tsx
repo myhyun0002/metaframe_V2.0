@@ -40,6 +40,7 @@ export function AppTopbar({
   brandTagline,
   account,
   isSuper = false,
+  isAdmin = false,
 }: {
   navItems: NavItem[];
   navTree: NavEntry[];
@@ -50,6 +51,8 @@ export function AppTopbar({
   account?: AccountInfo | null;
   // 플랫폼 운영자(super) 여부 — true 면 상단바에 활성 도메인 선택기를 보인다.
   isSuper?: boolean;
+  // 도메인 운영자(admin) 여부 — 계정 역할 배지를 가른다(super > admin > 일반).
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
 
@@ -60,6 +63,12 @@ export function AppTopbar({
     router.push('/login');
   }
 
+  // 역할 배지 — super/admin 은 포인트 컬러 틴트로 또렷이, 일반은 중립으로(클릭 전에도 상시 노출).
+  const role = messages.account.role;
+  const roleLabel = isSuper ? role.super : isAdmin ? role.admin : role.member;
+  const privileged = isSuper || isAdmin;
+  const displayName = account ? account.name : messages.account.label;
+
   return (
     <header className="flex h-14 items-center gap-3 border-b bg-background px-4">
       <MobileNav items={navTree} brandName={brandName} brandTagline={brandTagline} />
@@ -69,11 +78,22 @@ export function AppTopbar({
         {isSuper && <TenantSwitcher />}
         <CommandMenuButton />
         <DropdownMenu>
+          {/* 계정 이름 + 역할 배지를 상시 보인다(클릭 전에도) — 클릭하면 로그아웃 메뉴가 열린다. */}
           <DropdownMenuTrigger
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-input bg-background text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-9 max-w-[14rem] items-center gap-2 rounded-md border border-input bg-background py-1 pl-2 pr-2.5 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={messages.account.menu}
           >
-            <User className="h-4 w-4" />
+            <User className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <span className="truncate font-medium">{displayName}</span>
+            <span
+              className={
+                privileged
+                  ? 'shrink-0 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary'
+                  : 'shrink-0 rounded-md border border-input bg-muted px-1.5 py-0.5 text-xs text-muted-foreground'
+              }
+            >
+              {roleLabel}
+            </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuLabel>
