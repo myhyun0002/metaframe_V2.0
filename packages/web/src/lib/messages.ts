@@ -535,4 +535,15 @@ export const messages = {
     logout: '로그아웃',
     menu: '사용자 메뉴', // 상단바 계정 드롭다운 트리거(아바타 아이콘만 보임)의 접근명
   },
+  // B2B 멀티테넌트 운영 영역(super 콘솔·도메인 선택기·admin 관리) 문구 — 한 곳에서 일관된 톤.
+  tenant: {
+    switcher: '활성 도메인',
+    switcherHint: '데이터를 볼 도메인을 고르세요',
+    switching: '전환 중…',
+    loading: '도메인 불러오는 중…',
+    empty: '전환할 도메인이 없어요.',
+    error: '도메인을 불러오지 못했어요. 다시 시도해 주세요.',
+    retry: '다시 시도',
+    switched: (name: string) => `'${name}' 도메인으로 전환했어요.`,
+  },
 } as const;

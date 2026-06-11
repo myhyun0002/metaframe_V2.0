@@ -312,12 +312,15 @@ export async function getGridPage(
   return (await res.json()) as GridPage<GridRow>;
 }
 
-/** 현재 로그인 사용자(principal) — 인증 호스트 셸의 계정 표기에 쓴다(roles/permissions 는 web 미사용). */
+/** 현재 로그인 사용자(principal) — 인증 호스트 셸의 계정 표기·super/admin 영역 진입 판단에 쓴다. */
 export interface AuthPrincipal {
   userId: string;
   domainId: number;
   loginId: string;
   name: string;
+  // 플랫폼 운영자(super)·도메인 운영자(admin) 여부 — 셸이 운영 영역(도메인 선택기·관리 화면) 노출을 가른다.
+  isSuper: boolean;
+  isAdmin: boolean;
 }
 
 /**

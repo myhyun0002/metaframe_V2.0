@@ -1,0 +1,153 @@
+import { apiFetch } from '@metaframe/web/lib/auth-client';
+
+/**
+ * B2B 멀티테넌트 운영 영역의 브라우저 클라이언트 — super 콘솔·admin 관리 화면이 쓰는 쓰기/읽기 함수 모음.
+ *
+ * 역할: same-origin `/api/super/*`·`/api/admin/*` 프록시를 apiFetch(CSRF 자동·401 로그인 이동)로 친다.
+ *       서버가 권한(@RequireSuper/@RequireAdmin)·위임 경계·테넌트 스코프를 최종 강제하므로, 화면은 받은
+ *       결과만 그리고 실패(403/404/400)는 서버 안내 문구를 그대로 보인다(§7.6).
+ * 운영: 응답이 실패면 서버 message 를 담아 throw 한다 — 호출 화면이 catch 해 토스트/인라인으로 안내한다.
+ */
+
+/** 테넌트(도메인) 한 건 — super 콘솔 목록·선택기. */
+export interface DomainView {
+  id: number;
+  name: string;
+  description: string | null;
+}
+
+/** 계정 한 건 — admin 목록(자격 해시는 서버가 비워 보낸다). */
+export interface AccountView {
+  id: string;
+  loginId: string;
+  name: string;
+  status: string;
+  isSuper: boolean;
+  isAdmin: boolean;
+}
+
+/** 역할 한 건. */
+export interface RoleView {
+  id: string;
+  name: string;
+  description: string | null;
+}
+
+/** 권한 한 건. */
+export interface PermissionView {
+  id: string;
+  key: string;
+  name: string;
+  rowScope: string | null;
+  description: string | null;
+}
+
+/** apiFetch 한 번 — 실패면 서버 안내 문구를 담아 throw, 성공이면 JSON(없으면 null)을 돌려준다. */
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await apiFetch(path, {
+    ...init,
+    headers: { ...(init.body ? { 'content-type': 'application/json' } : {}), ...init.headers },
+  });
+  const text = await res.text();
+  const body = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    const message = body && typeof body.message === 'string' ? body.message : `요청 실패(HTTP ${res.status})`;
+    throw new Error(message);
+  }
+  return body as T;
+}
+
+// ── super 영역(플랫폼 운영자) ───────────────────────────────────────────────
+
+export function listDomains(): Promise<DomainView[]> {
+  return request('/api/super/domains');
+}
+
+export function createDomain(name: string, description?: string | null): Promise<DomainView> {
+  return request('/api/super/domains', { method: 'POST', body: JSON.stringify({ name, description }) });
+}
+
+export function getActiveDomain(): Promise<{ domainId: number }> {
+  return request('/api/super/active-domain');
+}
+
+export function setActiveDomain(domainId: number): Promise<{ domainId: number }> {
+  return request('/api/super/active-domain', { method: 'POST', body: JSON.stringify({ domainId }) });
+}
+
+export function designateDomainAdmin(
+  loginId: string,
+  name: string,
+  password: string,
+): Promise<{ userId: string; loginId: string }> {
+  return request('/api/super/domain-admin', {
+    method: 'POST',
+    body: JSON.stringify({ loginId, name, password }),
+  });
+}
+
+// ── admin 영역(도메인 운영자) ───────────────────────────────────────────────
+
+export function listAccounts(): Promise<AccountView[]> {
+  return request('/api/admin/accounts');
+}
+
+export function createAccount(loginId: string, name: string, password: string): Promise<AccountView> {
+  return request('/api/admin/accounts', {
+    method: 'POST',
+    body: JSON.stringify({ loginId, name, password }),
+  });
+}
+
+export function updateAccount(id: string, patch: { name?: string; status?: string }): Promise<void> {
+  return request(`/api/admin/accounts/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export function accountRoles(id: string): Promise<RoleView[]> {
+  return request(`/api/admin/accounts/${id}/roles`);
+}
+
+export function assignRole(accountId: string, roleId: string): Promise<void> {
+  return request(`/api/admin/accounts/${accountId}/roles`, {
+    method: 'POST',
+    body: JSON.stringify({ roleId }),
+  });
+}
+
+export function revokeRole(accountId: string, roleId: string): Promise<void> {
+  return request(`/api/admin/accounts/${accountId}/roles/${roleId}`, { method: 'DELETE' });
+}
+
+export function listRoles(): Promise<RoleView[]> {
+  return request('/api/admin/roles');
+}
+
+export function createRole(name: string, description?: string | null): Promise<RoleView> {
+  return request('/api/admin/roles', { method: 'POST', body: JSON.stringify({ name, description }) });
+}
+
+export function grantPermission(roleId: string, permissionKey: string): Promise<void> {
+  return request(`/api/admin/roles/${roleId}/permissions`, {
+    method: 'POST',
+    body: JSON.stringify({ permissionKey }),
+  });
+}
+
+export function revokePermission(roleId: string, key: string): Promise<void> {
+  return request(`/api/admin/roles/${roleId}/permissions/${encodeURIComponent(key)}`, { method: 'DELETE' });
+}
+
+export function listPermissions(): Promise<PermissionView[]> {
+  return request('/api/admin/permissions');
+}
+
+export function createPermission(
+  key: string,
+  name: string,
+  rowScope?: string | null,
+): Promise<PermissionView> {
+  return request('/api/admin/permissions', {
+    method: 'POST',
+    body: JSON.stringify({ key, name, rowScope }),
+  });
+}

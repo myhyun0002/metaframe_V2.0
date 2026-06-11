@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-12 · B2B 멀티테넌트 S5 — web super 콘솔 + 활성 도메인 선택기 (/next 야간 자율·코드 게이트·시각 검증 대기)
+
+- **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0062 의 S5(web). ① **운영 클라이언트 L1 lib** `tenant-admin-client.ts`(apiFetch — super/admin 영역 함수 모음·실패 시 서버 문구 throw). ② **활성 도메인 선택기** `TenantSwitcher`(L1 client·상단바·super 만) — 드롭다운 첫 열림에 도메인 목록+현재 활성 로드(3상태)·고르면 `POST /super/active-domain`+전체 새로고침(RSC 재스코프). `AppTopbar` +isSuper prop·`AuthPrincipal` web 타입 +isSuper/isAdmin·데모 레이아웃이 `getMe().isSuper` 주입. ③ **super 콘솔** 데모 직접 라우트 `(dashboard)/super-console/page.tsx`(도메인 목록·생성·운영자 지정·403 시 super 전용 안내)·사이드바 링크는 메뉴 시드(path=/super-console·직접 라우트 우선). ④ **데모 시드** super 1명(super/super1234·isSuper)+샘플 도메인 2개(acme·globex·멱등)·`MANAGE_DOMAINS_USE_CASE` index.ts 공개. messages 단일 출처(tenant·b2b 섹션).
+- **검증**: 코드 게이트 green — backend build·test **244**(불변)·test:it **195**(불변)·depcruise 0·dist 실재·**demo:check(web+service tsc) green**·web .mjs **46**(불변). **화면(브라우저) 미확인** — 도메인 생성·전환·운영자 지정·403 안내는 데모 시각 검증(§5.2·사용자 아침)이 완료 조건. **데모 스모크(super/super1234)**: 상단바 선택기·/super-console 목록/생성·전환 재로딩·운영자 지정·admin 으로는 선택기 숨음+console 전용 안내.
+- **다음 할 일**: S6(domain admin 화면 web — 자기 도메인 계정 그리드·계정 생성·역할 부여·role/permission 관리·위임 경계 UI·is_admin 진입). **계약**: web 공개 표면 순수 추가(AuthPrincipal +2·AppTopbar +isSuper·tenant-admin-client·TenantSwitcher)·MANAGE_DOMAINS_USE_CASE 공개·인증/멀티테넌트 묶음 합류(사용자 지시 후 통보).
+
 ## 2026-06-12 · B2B 멀티테넌트 S4b — admin 영역 HTTP(계정/역할/권한 CRUD·위임 부여/회수) (/next 야간 자율·받아쓰기)
 
 - **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0061 §4 의 admin 영역. ① **ManageDomainAccountsUseCase 확장**(0060 위임 use case 에 admin 전 표면) — 읽기(listAccounts[★AccountView·해시 비노출]·accountRoles·listRoles·listPermissions)·생성(createAccount·createRole·createPermission — ManageAuthAccounts 멱등 재사용)·위임 부여(grantPermissionToRole·assignRole — 0060 경계)·회수(revokePermissionFromRole·revokeRole — de-escalation·검사 없음·grants 캐시 무효화). ② **AdminController**(`/admin`·클래스 @RequireAdmin·단일 in-port 주입·컨트롤러는 입력검증/라우팅만) — GET/POST /admin/accounts·PATCH /admin/accounts/:id(이름·status)·GET/POST /admin/accounts/:id/roles·DELETE .../:roleId·GET/POST /admin/roles·POST/DELETE /admin/roles/:id/permissions·GET/POST /admin/permissions. ③ **저장소 +6메서드**(findAllUsers·findAllRoles·rolesOfUser·updateAccountProfile·removeRolePermission·removeUserRole·전부 테넌트 스코프). 권한 생성이 안전한 이유=만든 권한도 위임 규칙상 자기가 가져야 남에게 줄 수 있어 escalation 0.

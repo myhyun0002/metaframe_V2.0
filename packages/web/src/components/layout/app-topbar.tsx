@@ -14,6 +14,7 @@ import {
 import { MobileNav } from '@metaframe/web/components/layout/mobile-nav';
 import { Breadcrumb } from '@metaframe/web/components/layout/breadcrumb';
 import { CommandMenuButton } from '@metaframe/web/components/layout/command-palette';
+import { TenantSwitcher } from '@metaframe/web/components/layout/tenant-switcher';
 import type { NavEntry, NavItem } from '@metaframe/web/lib/nav';
 import { messages } from '@metaframe/web/lib/messages';
 import { logout as logoutRequest } from '@metaframe/web/lib/auth-client';
@@ -38,6 +39,7 @@ export function AppTopbar({
   brandName,
   brandTagline,
   account,
+  isSuper = false,
 }: {
   navItems: NavItem[];
   navTree: NavEntry[];
@@ -46,6 +48,8 @@ export function AppTopbar({
   brandTagline: string;
   // 인증 호스트의 현재 사용자(셸 RSC 가 getMe 로 받아 주입). 미인증/미도입이면 null.
   account?: AccountInfo | null;
+  // 플랫폼 운영자(super) 여부 — true 면 상단바에 활성 도메인 선택기를 보인다.
+  isSuper?: boolean;
 }) {
   const router = useRouter();
 
@@ -61,6 +65,8 @@ export function AppTopbar({
       <MobileNav items={navTree} brandName={brandName} brandTagline={brandTagline} />
       <Breadcrumb items={navItems} />
       <div className="ml-auto flex items-center gap-2">
+        {/* 플랫폼 운영자만 보이는 활성 도메인 선택기 — 데이터를 볼 테넌트를 고른다. */}
+        {isSuper && <TenantSwitcher />}
         <CommandMenuButton />
         <DropdownMenu>
           <DropdownMenuTrigger

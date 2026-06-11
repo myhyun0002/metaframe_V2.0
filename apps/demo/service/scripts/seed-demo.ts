@@ -3,6 +3,10 @@ import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import {
   CodeGroupSpec,
+  MANAGE_AUTH_ACCOUNTS_USE_CASE,
+  MANAGE_DOMAINS_USE_CASE,
+  ManageAuthAccountsUseCase,
+  ManageDomainsUseCase,
   MenuSpec,
   cleanupRetiredScreens,
   seedAuthAdmin,
@@ -53,6 +57,19 @@ const HOME_MENU: MenuSpec = {
   visible: true,
 };
 
+// super 콘솔 — 사이드바 링크용 메뉴. path 가 직접 Next 라우트(/super-console)를 가리키고 그 라우트가
+// catch-all 엔진보다 우선해 렌더하므로 template 은 쓰이지 않는다(페이지가 super 아니면 자체 403 안내).
+const SUPER_CONSOLE_MENU: MenuSpec = {
+  name: 'super-console',
+  label: 'super 콘솔',
+  path: '/super-console',
+  menuType: 'SCREEN',
+  icon: 'shield',
+  template: 'grid',
+  rank: 90,
+  visible: true,
+};
+
 // 폐기 화면 경로 — 데모에서 화면을 내리게 되면 여기 등록한다(지금은 없음 — 빈 호출도 계약 표면 실행).
 const RETIRED_MENU_PATHS: string[] = [];
 
@@ -82,12 +99,25 @@ async function main(): Promise<void> {
     // 코드그룹 먼저 — 화면 컬럼이 공통코드 그룹을 바인딩하므로 옵션이 비는 틈을 안 만든다.
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
+    await seedScreen(app, SUPER_CONSOLE_MENU, [], []);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
     await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
     // 인증 초기 관리자 — 데모는 고정 자격(admin/admin1234)으로 만들어 스모크를 결정적으로 둔다(멱등·이미 있으면 비번 불변).
     await seedAuthAdmin(app, { loginId: 'admin', password: 'admin1234', name: '데모 관리자' });
-    console.log('완료 — demo:service + demo:web 를 띄우고 http://localhost:4001 로 확인하세요 (로그인 admin / admin1234).');
+    // B2B 멀티테넌트 시연 — 플랫폼 운영자(super) 1명 + 샘플 도메인 2개(전부 멱등).
+    const accounts = app.get<ManageAuthAccountsUseCase>(MANAGE_AUTH_ACCOUNTS_USE_CASE, { strict: false });
+    await accounts.ensureUser({ loginId: 'super', name: '플랫폼 운영자', password: 'super1234', isSuper: true });
+    const domains = app.get<ManageDomainsUseCase>(MANAGE_DOMAINS_USE_CASE, { strict: false });
+    for (const name of ['acme', 'globex']) {
+      // 이미 있으면 이름 유일 제약으로 거절되므로 무시한다(시드 재실행 안전).
+      try {
+        await domains.create({ name, description: `샘플 테넌트 ${name}` });
+      } catch {
+        /* 이미 존재 — 멱등 */
+      }
+    }
+    console.log('완료 — demo:service + demo:web 를 띄우고 http://localhost:4001 로 확인하세요 (로그인 admin/admin1234 · super/super1234).');
   } finally {
     await app.close();
   }

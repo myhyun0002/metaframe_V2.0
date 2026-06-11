@@ -32,6 +32,10 @@ export type {
 export type { AuthSnapshot, Grants } from './auth/domain/model/grants';
 export { AccountLockedError } from './auth/domain/model/account-locked-error';
 
+// 도메인(테넌트) 관리 — 플랫폼 운영자(super)가 테넌트를 만들고 목록을 보는 포트(시드·super 콘솔이 소비).
+export { MANAGE_DOMAINS_USE_CASE } from './platform/application/port/in/manage-domains.use-case';
+export type { DomainView, ManageDomainsUseCase, NewDomain } from './platform/application/port/in/manage-domains.use-case';
+
 // 파일 업로드 — 스토리지 포트(어댑터 교체로 저장소 재정의)·1-슬롯 교체 레지스트리·고아 GC 유스케이스.
 export { FileModule } from './file/adapter/file.module';
 export { STORAGE_PORT } from './file/domain/port/out/storage-port';
