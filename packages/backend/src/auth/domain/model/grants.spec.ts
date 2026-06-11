@@ -2,12 +2,17 @@ import { AuthPrincipal } from '../../../shared/auth/auth-principal';
 import { RowScopeContributorRegistry } from '../../../shared/auth/row-scope-registry';
 import {
   buildRowScope,
-  filterTreeByRoles,
+  filterTreeByAuthority,
   Grants,
   hasPermission,
   hasRole,
   permissionsBeyondGrants,
 } from './grants';
+
+/** super·admin·일반 플래그 — 단락 판정 테스트용. */
+const SUPER = { isSuper: true, isAdmin: false };
+const ADMIN = { isSuper: false, isAdmin: true };
+const PLAIN = { isSuper: false, isAdmin: false };
 
 const PRINCIPAL: AuthPrincipal = {
   userId: 'u-1',
@@ -32,6 +37,28 @@ describe('hasRole — 메뉴/화면 허용 판정', () => {
     expect(hasRole(grants({ roles: ['viewer', 'admin'] }), ['admin'])).toBe(true);
     expect(hasRole(grants({ roles: ['viewer'] }), ['admin'])).toBe(false);
   });
+
+  it('특수 토큰 @super 는 super 계정만, @admin 은 admin·super 계정을 통과시킨다', () => {
+    const none = grants({ roles: [] });
+    expect(hasRole(none, ['@super'], SUPER)).toBe(true);
+    expect(hasRole(none, ['@super'], ADMIN)).toBe(false);
+    expect(hasRole(none, ['@super'], PLAIN)).toBe(false);
+    expect(hasRole(none, ['@admin'], SUPER)).toBe(true);
+    expect(hasRole(none, ['@admin'], ADMIN)).toBe(true);
+    expect(hasRole(none, ['@admin'], PLAIN)).toBe(false);
+  });
+
+  it('super·admin 플래그는 일반 역할 항목을 역할 없이도 전부 통과한다(전 권한 단락)', () => {
+    const none = grants({ roles: [] });
+    expect(hasRole(none, ['ops'], SUPER)).toBe(true);
+    expect(hasRole(none, ['ops'], ADMIN)).toBe(true);
+    expect(hasRole(none, ['ops'], PLAIN)).toBe(false);
+  });
+
+  it('flags 미전달이면 단락 없이 역할 교집합만 본다(@토큰은 일반 역할명 취급=불일치)', () => {
+    expect(hasRole(grants({ roles: [] }), ['@super'])).toBe(false);
+    expect(hasRole(grants({ roles: ['ops'] }), ['ops'])).toBe(true);
+  });
 });
 
 describe('hasPermission — 버튼/액션 허용 판정', () => {
@@ -45,6 +72,13 @@ describe('hasPermission — 버튼/액션 허용 판정', () => {
     expect(hasPermission(g, 'entity:manage')).toBe(true);
     expect(hasPermission(g, 'rows:own')).toBe(true);
     expect(hasPermission(g, 'cache:clear')).toBe(false);
+  });
+
+  it('super·admin 플래그는 못 가진 권한 키도 통과한다(전 권한 단락), 일반은 불변', () => {
+    const g = grants({ permissions: {} });
+    expect(hasPermission(g, 'cache:clear', SUPER)).toBe(true);
+    expect(hasPermission(g, 'cache:clear', ADMIN)).toBe(true);
+    expect(hasPermission(g, 'cache:clear', PLAIN)).toBe(false);
   });
 });
 
@@ -97,7 +131,7 @@ describe('buildRowScope — 행 수준 scope 합성', () => {
   });
 });
 
-describe('filterTreeByRoles — 메뉴 트리 거름', () => {
+describe('filterTreeByAuthority — 메뉴 트리 거름', () => {
   interface Node {
     name: string;
     authority: string[] | null;
@@ -114,15 +148,31 @@ describe('filterTreeByRoles — 메뉴 트리 거름', () => {
       node('open', null, [node('child-secret', ['ops'])]),
       node('secret', ['ops'], [node('grandchild', null)]),
     ];
-    const filtered = filterTreeByRoles(tree, grants({ roles: ['viewer'] }));
+    const filtered = filterTreeByAuthority(tree, grants({ roles: ['viewer'] }));
     expect(filtered.map((n) => n.name)).toEqual(['open']);
     expect(filtered[0].children).toEqual([]);
   });
 
   it('역할이 맞으면 하위까지 유지된다(입력 불변)', () => {
     const tree = [node('secret', ['ops'], [node('grandchild', null)])];
-    const filtered = filterTreeByRoles(tree, grants({ roles: ['ops'] }));
+    const filtered = filterTreeByAuthority(tree, grants({ roles: ['ops'] }));
     expect(filtered[0].children.map((n) => n.name)).toEqual(['grandchild']);
     expect(tree[0].children.length).toBe(1);
+  });
+
+  it('@super 노드는 super 만, @admin 노드는 admin·super 만 본다(일반은 둘 다 숨김)', () => {
+    const tree = [node('superOnly', ['@super']), node('adminArea', ['@admin']), node('open', null)];
+    const namesFor = (flags: { isSuper: boolean; isAdmin: boolean }) =>
+      filterTreeByAuthority(tree, grants({ roles: [] }), flags).map((n) => n.name);
+    expect(namesFor(SUPER)).toEqual(['superOnly', 'adminArea', 'open']);
+    expect(namesFor(ADMIN)).toEqual(['adminArea', 'open']);
+    expect(namesFor(PLAIN)).toEqual(['open']);
+  });
+
+  it('super·admin 은 일반 역할 메뉴도 역할 없이 전부 본다(전 권한 단락)', () => {
+    const tree = [node('opsScreen', ['ops'])];
+    expect(filterTreeByAuthority(tree, grants({ roles: [] }), SUPER).map((n) => n.name)).toEqual(['opsScreen']);
+    expect(filterTreeByAuthority(tree, grants({ roles: [] }), ADMIN).map((n) => n.name)).toEqual(['opsScreen']);
+    expect(filterTreeByAuthority(tree, grants({ roles: [] }), PLAIN)).toEqual([]);
   });
 });

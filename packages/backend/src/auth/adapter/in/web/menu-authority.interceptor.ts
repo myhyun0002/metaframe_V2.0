@@ -2,7 +2,7 @@ import { CallHandler, ExecutionContext, Inject, Injectable, NestInterceptor } fr
 import { Observable } from 'rxjs';
 import { mergeMap } from 'rxjs/operators';
 import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../../shared/auth/current-principal';
-import { filterTreeByRoles } from '../../../domain/model/grants';
+import { filterTreeByAuthority } from '../../../domain/model/grants';
 import { AUTHORIZATION, Authorization } from '../../../application/port/in/authorization.use-case';
 import { AuthRequest } from './auth-session';
 
@@ -37,7 +37,7 @@ export class MenuAuthorityInterceptor implements NestInterceptor {
     return next.handle().pipe(
       mergeMap(async (tree) => {
         const grants = await this.authorization.grantsOf(principal);
-        return filterTreeByRoles(tree as AuthorityNode[], grants);
+        return filterTreeByAuthority(tree as AuthorityNode[], grants, principal);
       }),
     );
   }

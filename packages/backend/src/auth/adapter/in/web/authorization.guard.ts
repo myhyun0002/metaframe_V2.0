@@ -72,7 +72,7 @@ export class AuthorizationGuard implements CanActivate {
       const required = this.actions.find(key)?.requiredPermission;
       if (required) {
         const grants = await this.authorization.grantsOf(principal);
-        if (!this.authorization.hasPermission(grants, required)) {
+        if (!this.authorization.hasPermission(grants, required, principal)) {
           throw new ForbiddenException(
             `'${key}' 액션을 실행할 권한이 없어요. 관리자에게 '${required}' 권한 부여를 요청해 주세요.`,
           );
@@ -127,7 +127,7 @@ export class AuthorizationGuard implements CanActivate {
     target: string,
   ): Promise<void> {
     const grants = await this.authorization.grantsOf(principal);
-    const allowed = authorities.some((authority) => this.authorization.hasRole(grants, authority));
+    const allowed = authorities.some((authority) => this.authorization.hasRole(grants, authority, principal));
     if (!allowed) {
       throw new ForbiddenException(
         `'${target}' 화면에 접근할 권한이 없어요. 관리자에게 이 화면의 허용 역할 부여를 요청해 주세요.`,

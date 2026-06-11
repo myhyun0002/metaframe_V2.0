@@ -46,10 +46,10 @@ export class ScreenMetaAuthorityInterceptor implements NestInterceptor {
         // 마스터·상세 버튼을 같은 규칙으로 거른다 — auth=null 버튼은 항상 노출.
         return {
           ...screen,
-          buttons: filterByPermission(screen.buttons, grants),
+          buttons: filterByPermission(screen.buttons, grants, principal),
           details: screen.details.map((detail) => ({
             ...detail,
-            buttons: filterByPermission(detail.buttons, grants),
+            buttons: filterByPermission(detail.buttons, grants, principal),
           })),
         };
       }),

@@ -9,6 +9,7 @@ import {
   Grants,
   hasPermission,
   hasRole,
+  PrincipalFlags,
 } from '../domain/model/grants';
 import { AUTH_ACCOUNT_STORE, AuthAccountStore } from '../domain/port/out/auth-account-store';
 import { GRANTS_CACHE, GrantsCache } from '../domain/port/out/grants-cache';
@@ -58,12 +59,12 @@ export class AuthorizationService implements Authorization {
     return snapshot?.grants ?? { roles: [], permissions: {} };
   }
 
-  hasRole(grants: Grants, roles: string[] | null): boolean {
-    return hasRole(grants, roles);
+  hasRole(grants: Grants, roles: string[] | null, flags?: PrincipalFlags): boolean {
+    return hasRole(grants, roles, flags);
   }
 
-  hasPermission(grants: Grants, key: string | null): boolean {
-    return hasPermission(grants, key);
+  hasPermission(grants: Grants, key: string | null, flags?: PrincipalFlags): boolean {
+    return hasPermission(grants, key, flags);
   }
 
   rowScope(grants: Grants, principal: AuthPrincipal): Scope {

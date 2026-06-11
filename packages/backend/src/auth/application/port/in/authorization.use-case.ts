@@ -1,6 +1,6 @@
 import { AuthPrincipal } from '../../../../shared/auth/auth-principal';
 import { Scope } from '../../../../shared/query/query-spec';
-import { AuthSnapshot, Grants } from '../../../domain/model/grants';
+import { AuthSnapshot, Grants, PrincipalFlags } from '../../../domain/model/grants';
 
 export const AUTHORIZATION = Symbol('AUTHORIZATION');
 
@@ -15,10 +15,10 @@ export interface Authorization {
   snapshotOf(userId: string): Promise<AuthSnapshot | null>;
   /** principal 의 grants — 스냅샷에서 권한 부분만(사용자가 사라졌으면 빈 grants). */
   grantsOf(principal: AuthPrincipal): Promise<Grants>;
-  /** 메뉴/화면 허용 판정 — 요구 역할 null=무제한. */
-  hasRole(grants: Grants, roles: string[] | null): boolean;
-  /** 버튼/액션 허용 판정 — 요구 권한 키 null=무제한. */
-  hasPermission(grants: Grants, key: string | null): boolean;
+  /** 메뉴/화면 허용 판정 — 요구 역할 null=무제한. flags 를 주면 super/admin 은 전부 통과(단락). */
+  hasRole(grants: Grants, roles: string[] | null, flags?: PrincipalFlags): boolean;
+  /** 버튼/액션 허용 판정 — 요구 권한 키 null=무제한. flags 를 주면 super/admin 은 전부 통과(단락). */
+  hasPermission(grants: Grants, key: string | null, flags?: PrincipalFlags): boolean;
   /** 행 수준 추가 scope 합성 — row_scope 권한이 없으면 빈 객체(기존 쿼리 파리티). */
   rowScope(grants: Grants, principal: AuthPrincipal): Scope;
   /** 현재 테넌트의 grants 캐시 전체 무효화 — 역할/권한을 바꾼 쓰기가 호출한다. */

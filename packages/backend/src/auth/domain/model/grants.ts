@@ -18,20 +18,58 @@ export interface Grants {
   permissions: Record<string, string | null>;
 }
 
+/**
+ * 계정 운영 플래그 — super(플랫폼 운영자)·admin(도메인 운영자) 여부. 권한 판정 함수에 넘기면 그 도메인
+ * 안에서 권한 체크(무엇을 할 수 있나)를 단락한다. 데이터 격리(domain scope·row scope)는 이 플래그로
+ * 풀리지 않는다 — 격리는 테넌트 컨텍스트가 따로 강제한다. AuthPrincipal 이 이 형상을 만족한다(구조 타입).
+ */
+export interface PrincipalFlags {
+  isSuper: boolean;
+  isAdmin: boolean;
+}
+
+/** 메뉴/화면 authority 의 특수 토큰 — 역할 이름이 아니라 계정 플래그로 해석한다(단일 출처). */
+export const SUPER_AUTHORITY = '@super';
+export const ADMIN_AUTHORITY = '@admin';
+
+/** super·admin 둘 중 하나면 그 도메인 전 권한 — 권한 체크만 단락(격리는 불변). flags 미전달이면 단락 없음. */
+function hasFullAuthority(flags: PrincipalFlags | undefined): boolean {
+  return flags !== undefined && (flags.isSuper || flags.isAdmin);
+}
+
+/**
+ * authority 한 항목의 허용 판정 — 특수 토큰은 계정 플래그로, 일반 토큰은 역할 보유로 본다.
+ *  - '@super' : super 계정만
+ *  - '@admin' : admin 또는 super 계정
+ *  - 일반 역할: 그 역할 보유 || super || admin(전 권한 단락)
+ */
+function authorityItemAllows(grants: Grants, item: string, flags: PrincipalFlags | undefined): boolean {
+  if (item === SUPER_AUTHORITY) return flags?.isSuper === true;
+  if (item === ADMIN_AUTHORITY) return hasFullAuthority(flags);
+  return grants.roles.includes(item) || hasFullAuthority(flags);
+}
+
 /** principal+grants 한 묶음 — grants 캐시에 저장되는 단위(요청마다 한 번에 로드). */
 export interface AuthSnapshot {
   principal: AuthPrincipal;
   grants: Grants;
 }
 
-/** 메뉴/화면 허용 판정 — 요구 역할 목록(authority)이 null/빈 배열이면 무제한, 아니면 교집합 1개 이상. */
-export function hasRole(grants: Grants, roles: string[] | null): boolean {
+/**
+ * 메뉴/화면 허용 판정 — authority 가 null/빈 배열이면 무제한, 아니면 항목 중 하나라도 허용(OR).
+ * 항목은 특수 토큰(@super·@admin)이거나 일반 역할이다. flags 를 주면 super/admin 은 일반 역할 항목을 전부 통과한다.
+ */
+export function hasRole(grants: Grants, roles: string[] | null, flags?: PrincipalFlags): boolean {
   if (roles === null || roles.length === 0) return true;
-  return roles.some((role) => grants.roles.includes(role));
+  return roles.some((item) => authorityItemAllows(grants, item, flags));
 }
 
-/** 버튼/액션 허용 판정 — 요구 권한 키가 null/빈 문자열이면 무제한, 아니면 grants 에 그 키 보유. */
-export function hasPermission(grants: Grants, key: string | null): boolean {
+/**
+ * 버튼/액션 허용 판정 — 요구 권한 키가 null/빈 문자열이면 무제한, 아니면 grants 에 그 키 보유.
+ * flags 를 주면 super/admin 은 그 도메인 전 권한이라 키와 무관하게 통과(단락).
+ */
+export function hasPermission(grants: Grants, key: string | null, flags?: PrincipalFlags): boolean {
+  if (hasFullAuthority(flags)) return true;
   if (key === null || key === '') return true;
   return key in grants.permissions;
 }
@@ -66,21 +104,28 @@ export function buildRowScope(
 
 /**
  * auth(권한 키)가 걸린 항목 목록을 grants 로 거른다 — 키 없는(null) 항목은 무제한(항상 통과).
- * 구조 타입이라 화면 메타의 마스터·상세 버튼 등 같은 형상이면 어디든 동작한다(모듈 결합 0).
+ * flags 를 주면 super/admin 은 모든 버튼을 본다. 구조 타입이라 화면 메타의 마스터·상세 버튼 등 같은 형상이면
+ * 어디든 동작한다(모듈 결합 0).
  */
-export function filterByPermission<T extends { auth: string | null }>(items: T[], grants: Grants): T[] {
-  return items.filter((item) => hasPermission(grants, item.auth));
+export function filterByPermission<T extends { auth: string | null }>(
+  items: T[],
+  grants: Grants,
+  flags?: PrincipalFlags,
+): T[] {
+  return items.filter((item) => hasPermission(grants, item.auth, flags));
 }
 
 /**
- * authority 가 걸린 트리를 역할로 거른다 — 허용 안 되는 노드는 자식까지 통째로 제외(숨김).
- * 구조 타입이라 메뉴 트리(MenuNode)든 같은 형상의 다른 트리든 동작한다(모듈 결합 0).
+ * authority 가 걸린 트리를 거른다 — 허용 안 되는 노드는 자식까지 통째로 제외(숨김). 항목 해석은 hasRole 과
+ * 동일(특수 토큰 @super·@admin + 일반 역할 + flags 단락). 구조 타입이라 메뉴 트리(MenuNode)든 같은 형상의
+ * 다른 트리든 동작한다(모듈 결합 0).
  */
-export function filterTreeByRoles<T extends { authority: string[] | null; children: T[] }>(
+export function filterTreeByAuthority<T extends { authority: string[] | null; children: T[] }>(
   nodes: T[],
   grants: Grants,
+  flags?: PrincipalFlags,
 ): T[] {
   return nodes
-    .filter((node) => hasRole(grants, node.authority))
-    .map((node) => ({ ...node, children: filterTreeByRoles(node.children, grants) }));
+    .filter((node) => hasRole(grants, node.authority, flags))
+    .map((node) => ({ ...node, children: filterTreeByAuthority(node.children, grants, flags) }));
 }

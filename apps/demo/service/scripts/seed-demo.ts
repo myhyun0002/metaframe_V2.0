@@ -67,6 +67,8 @@ const SUPER_CONSOLE_MENU: MenuSpec = {
   icon: 'shield',
   template: 'grid',
   rank: 90,
+  // 특수 토큰 @super — 플랫폼 운영자(is_super) 계정에게만 사이드바에 보인다(메뉴 트리 서버 필터).
+  authority: ['@super'],
   visible: true,
 };
 
@@ -79,6 +81,8 @@ const DOMAIN_ADMIN_MENU: MenuSpec = {
   icon: 'users',
   template: 'grid',
   rank: 91,
+  // 특수 토큰 @admin — 도메인 운영자(is_admin)·플랫폼 운영자(is_super) 계정에게 보인다.
+  authority: ['@admin'],
   visible: true,
 };
 
