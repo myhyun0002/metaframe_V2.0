@@ -4,7 +4,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { MenuCache, MENU_CACHE } from '../../../../domain/port/out/menu-cache';
-import { TENANT_CONTEXT, TenantContext } from '../../../../domain/port/out/tenant-context';
+import { TENANT_CONTEXT, TenantContext } from '../../../../../shared/tenant/tenant-context';
 import { DEFAULT_DOMAIN_NAME } from '../../../../adapter/out/tenant/static-tenant-context';
 import { buildPlatformDataSourceOptions } from '../../../../adapter/out/persistence/typeorm.options';
 import {

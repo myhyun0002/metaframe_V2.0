@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { TenantContext } from '../../../domain/port/out/tenant-context';
+import { TenantContext } from '../../../../shared/tenant/tenant-context';
 import { DomainOrmEntity } from '../persistence/domain.orm-entity';
 
 // 기본 테넌트의 domains.name — 프로젝트 고정 식별자라 환경변수가 아닌 이름 붙은 상수로 둔다.

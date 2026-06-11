@@ -2,7 +2,7 @@ import { Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import Redis from 'ioredis';
 import { CommonCodeDetail } from '../../../domain/model/common-code';
 import { CommonCodeCache } from '../../../domain/port/out/common-code-cache';
-import { TenantContext } from '../../../domain/port/out/tenant-context';
+import { TenantContext } from '../../../../shared/tenant/tenant-context';
 
 // 이 어댑터가 소유하는 키 가족 전체(차원 표기와 무관하게 codes 키 전부 매칭) — 부팅 때 지운다(멱등).
 // 코드값은 read-through 라 첫 조회가 곧바로 다시 채운다(콜드 스타트 비용 무시 가능).

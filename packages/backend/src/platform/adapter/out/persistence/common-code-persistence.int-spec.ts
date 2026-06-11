@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { COMMON_CODE_CACHE, CommonCodeCache } from '../../../domain/port/out/common-code-cache';
-import { TENANT_CONTEXT, TenantContext } from '../../../domain/port/out/tenant-context';
+import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
 import { DEFAULT_DOMAIN_NAME } from '../tenant/static-tenant-context';
 import {
   LIST_COMMON_CODES_USE_CASE,

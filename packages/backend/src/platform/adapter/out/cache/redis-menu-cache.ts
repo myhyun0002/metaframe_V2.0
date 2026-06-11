@@ -3,7 +3,7 @@ import Redis from 'ioredis';
 import { MenuNode } from '../../../domain/model/menu';
 import { ScreenMeta } from '../../../domain/model/screen-meta';
 import { MenuCache } from '../../../domain/port/out/menu-cache';
-import { TenantContext } from '../../../domain/port/out/tenant-context';
+import { TenantContext } from '../../../../shared/tenant/tenant-context';
 
 // 이 어댑터가 소유하는 키 가족 전체(무차원 구키·구 uuid 차원·현 정수 차원 모두 매칭) — 부팅 때 지운다(멱등).
 // 메타는 read-through 라 첫 조회가 곧바로 다시 채운다(콜드 스타트 비용 무시 가능).
