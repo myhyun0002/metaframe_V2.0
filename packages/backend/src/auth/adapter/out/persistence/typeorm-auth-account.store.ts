@@ -1,0 +1,188 @@
+import { randomUUID } from 'crypto';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { In, Repository } from 'typeorm';
+import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../../shared/auth/current-principal';
+import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
+import { Grants } from '../../../domain/model/grants';
+import { Permission, Role, UserAccount } from '../../../domain/model/user-account';
+import {
+  AuthAccountStore,
+  LoginStatePatch,
+  NewPermission,
+  NewUserAccount,
+} from '../../../domain/port/out/auth-account-store';
+import { PermissionOrmEntity } from './permission.orm-entity';
+import { RoleOrmEntity } from './role.orm-entity';
+import { RolePermissionOrmEntity } from './role-permission.orm-entity';
+import { UserOrmEntity } from './user.orm-entity';
+import { UserRoleOrmEntity } from './user-role.orm-entity';
+
+/** users 행 → 도메인 계정 복원 — 테넌트·감사 컬럼은 영속 전용이라 도메인에 올리지 않는다. */
+function toUserAccount(orm: UserOrmEntity): UserAccount {
+  return {
+    id: orm.id,
+    loginId: orm.loginId,
+    name: orm.name,
+    passwordHash: orm.passwordHash,
+    status: orm.status,
+    failedLoginCount: orm.failedLoginCount,
+    lockedUntil: orm.lockedUntil,
+    lastLoginAt: orm.lastLoginAt,
+  };
+}
+
+/**
+ * 인증 계정/RBAC 저장소 포트의 TypeORM(Postgres) 구현 — 5테이블(users·roles·permissions·
+ * role_permissions·user_roles) 접근의 유일 지점.
+ *
+ * 역할: 모든 읽기/쓰기를 현재 테넌트로 스코프하고, 연결 테이블 쓰기는 기존 쌍을 걸러 멱등으로 만든다.
+ * 운영: 로그인(계정 조회·상태 갱신)·grants 로드(요청 캐시 미스 때)·시드/관리 쓰기(저빈도)가 들어온다.
+ *       insert 는 creator/updater 를 현재 principal 로 기록한다(미인증 흐름·시드는 null).
+ */
+@Injectable()
+export class TypeOrmAuthAccountStore implements AuthAccountStore {
+  private readonly logger = new Logger(TypeOrmAuthAccountStore.name);
+
+  constructor(
+    @InjectRepository(UserOrmEntity) private readonly users: Repository<UserOrmEntity>,
+    @InjectRepository(RoleOrmEntity) private readonly roles: Repository<RoleOrmEntity>,
+    @InjectRepository(PermissionOrmEntity)
+    private readonly permissions: Repository<PermissionOrmEntity>,
+    @InjectRepository(RolePermissionOrmEntity)
+    private readonly rolePermissions: Repository<RolePermissionOrmEntity>,
+    @InjectRepository(UserRoleOrmEntity)
+    private readonly userRoles: Repository<UserRoleOrmEntity>,
+    @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
+    @Inject(CURRENT_PRINCIPAL) private readonly principal: CurrentPrincipal,
+  ) {}
+
+  // 표준 컬럼(식별자·테넌트·감사)을 서버 권위로 채운 새 행 골격 — 모든 insert 가 공유한다.
+  private newRowBase() {
+    const principalId = this.principal.get()?.userId ?? null;
+    return {
+      id: randomUUID(),
+      domainId: this.tenant.domainId(),
+      creatorId: principalId,
+      updaterId: principalId,
+    };
+  }
+
+  async findUserByLoginId(loginId: string): Promise<UserAccount | null> {
+    const row = await this.users.findOne({
+      where: { loginId, domainId: this.tenant.domainId() },
+    });
+    return row ? toUserAccount(row) : null;
+  }
+
+  async findUserById(id: string): Promise<UserAccount | null> {
+    const row = await this.users.findOne({ where: { id, domainId: this.tenant.domainId() } });
+    return row ? toUserAccount(row) : null;
+  }
+
+  async insertUser(input: NewUserAccount): Promise<UserAccount> {
+    const saved = await this.users.save({
+      ...this.newRowBase(),
+      loginId: input.loginId,
+      name: input.name,
+      passwordHash: input.passwordHash,
+      status: 'active',
+      failedLoginCount: 0,
+      lockedUntil: null,
+      lastLoginAt: null,
+    });
+    this.logger.log(`계정 insert (loginId=${saved.loginId})`);
+    return toUserAccount(saved);
+  }
+
+  async updateLoginState(id: string, patch: LoginStatePatch): Promise<void> {
+    // 보낸 필드만 갱신한다 — 로그인 경로의 상태 컬럼 외에는 손대지 않는다.
+    await this.users.update({ id, domainId: this.tenant.domainId() }, { ...patch });
+  }
+
+  async findRoleByName(name: string): Promise<Role | null> {
+    const row = await this.roles.findOne({ where: { name, domainId: this.tenant.domainId() } });
+    return row ? { id: row.id, name: row.name, description: row.description } : null;
+  }
+
+  async insertRole(name: string, description: string | null): Promise<Role> {
+    const saved = await this.roles.save({ ...this.newRowBase(), name, description });
+    return { id: saved.id, name: saved.name, description: saved.description };
+  }
+
+  async findAllPermissions(): Promise<Permission[]> {
+    const rows = await this.permissions.find({ where: { domainId: this.tenant.domainId() } });
+    return rows.map((row) => ({
+      id: row.id,
+      key: row.key,
+      name: row.name,
+      rowScope: row.rowScope,
+      description: row.description,
+    }));
+  }
+
+  async findPermissionByKey(key: string): Promise<Permission | null> {
+    const row = await this.permissions.findOne({
+      where: { key, domainId: this.tenant.domainId() },
+    });
+    return row
+      ? { id: row.id, key: row.key, name: row.name, rowScope: row.rowScope, description: row.description }
+      : null;
+  }
+
+  async insertPermission(input: NewPermission): Promise<Permission> {
+    const saved = await this.permissions.save({
+      ...this.newRowBase(),
+      key: input.key,
+      name: input.name,
+      rowScope: input.rowScope ?? null,
+      description: input.description ?? null,
+    });
+    return { id: saved.id, key: saved.key, name: saved.name, rowScope: saved.rowScope, description: saved.description };
+  }
+
+  async addRolePermissions(roleId: string, permissionIds: string[]): Promise<number> {
+    if (permissionIds.length === 0) return 0;
+    // 이미 연결된 쌍을 걸러 새 쌍만 모아 한 번에 insert 한다(멱등·batch).
+    const existing = await this.rolePermissions.find({
+      where: { roleId, domainId: this.tenant.domainId() },
+    });
+    const linked = new Set(existing.map((row) => row.permissionId));
+    const fresh = permissionIds.filter((permissionId) => !linked.has(permissionId));
+    if (fresh.length === 0) return 0;
+    await this.rolePermissions.save(
+      fresh.map((permissionId) => ({ ...this.newRowBase(), roleId, permissionId })),
+    );
+    return fresh.length;
+  }
+
+  async addUserRole(userId: string, roleId: string): Promise<void> {
+    const existing = await this.userRoles.findOne({
+      where: { userId, roleId, domainId: this.tenant.domainId() },
+    });
+    if (existing) return;
+    await this.userRoles.save({ ...this.newRowBase(), userId, roleId });
+  }
+
+  async loadGrants(userId: string): Promise<Grants> {
+    const domainId = this.tenant.domainId();
+    // 연결 테이블을 단계별로 모아서(batch in) 푼다 — 역할 이름 목록과 권한 키→row_scope 맵.
+    const roleLinks = await this.userRoles.find({ where: { userId, domainId } });
+    const roleIds = roleLinks.map((link) => link.roleId);
+    if (roleIds.length === 0) return { roles: [], permissions: {} };
+
+    const [roleRows, permissionLinks] = await Promise.all([
+      this.roles.find({ where: { id: In(roleIds), domainId } }),
+      this.rolePermissions.find({ where: { roleId: In(roleIds), domainId } }),
+    ]);
+    const permissionIds = [...new Set(permissionLinks.map((link) => link.permissionId))];
+    const permissionRows =
+      permissionIds.length > 0
+        ? await this.permissions.find({ where: { id: In(permissionIds), domainId } })
+        : [];
+
+    const permissions: Record<string, string | null> = {};
+    for (const row of permissionRows) permissions[row.key] = row.rowScope;
+    return { roles: roleRows.map((row) => row.name), permissions };
+  }
+}
