@@ -1,6 +1,6 @@
 # 0055 — 파일 스토리지 포트(StoragePort) + 로컬 디스크 baseline 어댑터 [L1]
 
-> 상태: 채택(설계 완료·구현 전) · 날짜: 2026-06-11 · 스펙: [2026-06-11-file-upload](../specs/2026-06-11-file-upload.md) §3
+> 상태: 채택·구현 완료(2026-06-12) · 날짜: 2026-06-11 · 스펙: [2026-06-11-file-upload](../specs/2026-06-11-file-upload.md) §3
 > 관련: [0007 크레덴셜 스토어](0007-credential-store.md)(포트 본보기) · [0056 files 메타·HTTP](0056-files-meta-http-access.md) · [0057 web file 필드타입](0057-web-file-field-type-instant-upload.md)
 
 ## 1. 맥락

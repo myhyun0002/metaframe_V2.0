@@ -8,7 +8,7 @@
 
 | 패키지 | 내용 | 소비 방식 |
 |---|---|---|
-| `@metaframe/backend` (`packages/backend`) | NestJS 모듈 3종 — **platform**(메뉴·화면·컬럼·버튼·공통코드·용어 레지스트리 + Redis 캐시), **dynamic-entity**(화면에서 엔티티 정의→DDL 게이트→제네릭 REST `/data/:entity`→화면 동기화), **credential**(외부 API 키 보관소 포트) + 공유 인프라(BaseOrmEntity·grid-query 서버 쿼리 엔진·DataSource 빌더·PG 오류 사용자 안내) + 멱등 시드 헬퍼 | tsc 빌드 산출물(dist) — 루트 진입점만 공개(`exports` 맵) |
+| `@metaframe/backend` (`packages/backend`) | NestJS 모듈 5종 — **platform**(메뉴·화면·컬럼·버튼·공통코드·용어 레지스트리 + Redis 캐시), **dynamic-entity**(화면에서 엔티티 정의→DDL 게이트→제네릭 REST `/data/:entity`→화면 동기화), **credential**(외부 API 키 보관소 포트), **auth**(세션 인증+RBAC 4계층·opt-in), **file**(범용 파일 업로드 — StoragePort+로컬 디스크 baseline·HTTP `/files`·고아 GC·opt-in) + 공유 인프라(BaseOrmEntity·grid-query 서버 쿼리 엔진·DataSource 빌더·PG 오류 사용자 안내) + 멱등 시드 헬퍼 | tsc 빌드 산출물(dist) — 루트 진입점만 공개(`exports` 맵) |
 | `@metaframe/web` (`packages/web`) | Next.js(App Router) 컴포넌트/라이브러리 — 데이터 그리드(엑셀식 2단계 편집·범위선택·복붙·undo)·화면 엔진(grid/master-detail 템플릿)·앱 셸(사이드바·탑바·⌘K)·메뉴 빌더·필드타입 레지스트리·디자인 토큰(`styles/tokens.css`) | TS 소스 배포 — 소비 앱이 `transpilePackages` 로 컴파일. react·next 는 peer |
 
 스택: TypeScript·NestJS·Next.js·PostgreSQL(TypeORM)·Redis. 크롤링·큐 같은 서비스 특화 기술은 없다.
@@ -28,9 +28,11 @@ git submodule add https://github.com/myhyun0002/metaframe.git metaframe
 git clone --recurse-submodules <your-repo>   # 또는 git submodule update --init
 ```
 
-- 백엔드: 컴포지션 루트에서 `PlatformModule`·`DynamicEntityModule`·`CredentialModule` import,
-  TypeORM 루트 연결에 `autoLoadEntities: true`. 시드는 `seedCommonCodes`·`seedScreen`·`seedSettingsScreens`·
-  `seedDynamicEntities`·`cleanupRetiredScreens` 를 서비스 시드 스크립트에서 조립 호출(전부 멱등).
+- 백엔드: 컴포지션 루트에서 `PlatformModule`·`DynamicEntityModule`·`CredentialModule` import(인증은 `AuthModule`,
+  파일 업로드는 `FileModule` 을 올린 호스트만 활성 — opt-in), TypeORM 루트 연결에 `autoLoadEntities: true`. 파일 저장소는
+  기본 로컬 디스크이고 L2 는 `StoragePortRegistry` 에 자기 어댑터(S3 등)를 등록해 교체한다. 시드는 `seedCommonCodes`·
+  `seedScreen`·`seedSettingsScreens`·`seedDynamicEntities`·`cleanupRetiredScreens` 를 서비스 시드 스크립트에서 조립
+  호출(전부 멱등).
 - 프론트: `next.config` 에 `transpilePackages: ['@metaframe/web']`, tsconfig `paths` 에
   `"@metaframe/web/*": ["./metaframe/packages/web/src/*"]`, `globals.css` 에서
   `@import '@metaframe/web/styles/tokens.css'` + `@source '<패키지 src 실경로>'`(Tailwind v4 스캔).

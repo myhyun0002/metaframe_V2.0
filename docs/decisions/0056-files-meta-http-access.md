@@ -1,6 +1,6 @@
 # 0056 — files 메타 테이블 + HTTP /files 3종 + 접근제어·고아 GC [L1]
 
-> 상태: 채택(설계 완료·구현 전) · 날짜: 2026-06-11 · 스펙: [2026-06-11-file-upload](../specs/2026-06-11-file-upload.md) §4~§5·§7~§8
+> 상태: 채택·구현 완료(2026-06-12) · 날짜: 2026-06-11 · 스펙: [2026-06-11-file-upload](../specs/2026-06-11-file-upload.md) §4~§5·§7~§8
 > 관련: [0055 스토리지 포트](0055-file-storage-port-local-adapter.md) · [0052~0053 인증/RBAC](0052-auth-session-account.md)(domain_id·creator 베이스) · [0057 web 필드타입](0057-web-file-field-type-instant-upload.md)
 
 ## 1. 맥락

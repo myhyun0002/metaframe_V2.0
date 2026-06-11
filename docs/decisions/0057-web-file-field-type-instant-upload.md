@@ -1,6 +1,6 @@
 # 0057 — web file 필드타입 + 그리드 즉시 업로드 [L1]
 
-> 상태: 채택(설계 완료·구현 전) · 날짜: 2026-06-11 · 스펙: [2026-06-11-file-upload](../specs/2026-06-11-file-upload.md) §6·§10
+> 상태: 채택·구현 완료(2026-06-12) · 날짜: 2026-06-11 · 스펙: [2026-06-11-file-upload](../specs/2026-06-11-file-upload.md) §6·§10
 > 관련: [0055 스토리지 포트](0055-file-storage-port-local-adapter.md) · [0056 files 메타·HTTP](0056-files-meta-http-access.md) · [0049 web 표시(array 선례)](0049-web-display-reference-and-array.md)
 
 ## 1. 맥락

@@ -1,6 +1,6 @@
 # 범용 파일 업로드 — 스토리지 포트·files 메타·HTTP·file 필드타입·즉시 업로드 (2026-06-11)
 
-> 상태: 설계 완료(구현 전) · 관련 ADR: [0055 스토리지 포트·로컬 어댑터](../decisions/0055-file-storage-port-local-adapter.md) · [0056 files 메타·HTTP·접근제어](../decisions/0056-files-meta-http-access.md) · [0057 web file 필드타입·즉시 업로드](../decisions/0057-web-file-field-type-instant-upload.md)
+> 상태: s1+s2 구현 완료(2026-06-12·데모 시각 검증 대기) · 관련 ADR: [0055 스토리지 포트·로컬 어댑터](../decisions/0055-file-storage-port-local-adapter.md) · [0056 files 메타·HTTP·접근제어](../decisions/0056-files-meta-http-access.md) · [0057 web file 필드타입·즉시 업로드](../decisions/0057-web-file-field-type-instant-upload.md)
 > 선행: 인증/권한 백엔드(0052~0054 — domain_id·creator 기록·Guard 가 이 설계의 접근제어 베이스)
 
 ## 1. 목적
