@@ -34,6 +34,8 @@ export interface ActionResult {
 export interface ActionHandler {
   /** 액션 식별 키 — 버튼 action/logic 메타가 이 키로 핸들러를 가리킨다(레지스트리 내 유일). */
   readonly key: string;
+  /** 실행에 필요한 permission 키 — 인증 모듈을 켠 호스트에서 디스패치 전 검사된다. 없으면 무제한. */
+  readonly requiredPermission?: string;
   /** 액션을 실행한다 — 컨텍스트(logic·input)를 받아 결과를 돌려준다. */
   run(context: ActionContext): Promise<ActionResult>;
 }
@@ -58,6 +60,11 @@ export class ActionRegistry {
   /** 키에 핸들러가 등록돼 있는지 — 디스패치 전에 존재를 확인할 때. */
   has(key: string): boolean {
     return this.handlers.has(key);
+  }
+
+  /** 키의 핸들러 — 디스패치 전에 메타(requiredPermission 등)를 볼 때. 미등록이면 null. */
+  find(key: string): ActionHandler | null {
+    return this.handlers.get(key) ?? null;
   }
 
   /** 등록된 액션 키 전체 — 진단·열거용. */

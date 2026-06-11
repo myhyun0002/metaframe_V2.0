@@ -27,9 +27,10 @@ module.exports = {
         '다른 모듈의 domain/adapter 내부를 직접 import 금지. ' +
         '모듈 간에는 application/port/in 의 공개 인터페이스만 호출한다. ' +
         '예외: 다른 모듈의 NestJS 모듈 파일(*.module.ts)은 in-port 를 export 하는 ' +
-        '공개 조립 지점이라 DI 배선 위해 import 를 허용한다(내부 어댑터는 여전히 금지).',
+        '공개 조립 지점이라 DI 배선 위해 import 를 허용한다(내부 어댑터는 여전히 금지). ' +
+        '통합 테스트(*.int-spec.ts)는 여러 모듈을 실제로 조립하는 컴포지션 루트라 예외다.',
       severity: 'error',
-      from: { path: '^src/([^/]+)/' },
+      from: { path: '^src/([^/]+)/', pathNot: '\\.int-spec\\.ts$' },
       to: {
         path: '^src/([^/]+)/(domain|adapter)/',
         pathNot: ['^src/$1/', '\\.module\\.ts$'],
@@ -62,7 +63,7 @@ module.exports = {
         '동적 엔티티 엔진(platform/dynamic-entity)은 platform 내부 서브트리 — 다른 모듈이 ' +
         'import 금지(프론트는 HTTP 로만 소비). 모듈 파일은 컴포지션 루트 배선용으로 허용.',
       severity: 'error',
-      from: { path: '^src/', pathNot: '^src/(platform/|index\\.ts$)' },
+      from: { path: '^src/', pathNot: ['^src/(platform/|index\\.ts$)', '\\.int-spec\\.ts$'] },
       to: { path: '^src/platform/dynamic-entity/', pathNot: '\\.module\\.ts$' },
     },
     {
@@ -92,7 +93,7 @@ module.exports = {
         '전용 DataSource·private buildMetadatas 는 dynamic-entity 어댑터(out/dynamic) 한 곳 — ' +
         '그 구현을 다른 위치가 직접 import 하지 못한다(포트로만).',
       severity: 'error',
-      from: { path: '^src/', pathNot: '^src/platform/dynamic-entity/adapter/' },
+      from: { path: '^src/', pathNot: ['^src/platform/dynamic-entity/adapter/', '\\.int-spec\\.ts$'] },
       to: { path: '^src/platform/dynamic-entity/adapter/out/dynamic/' },
     },
     {

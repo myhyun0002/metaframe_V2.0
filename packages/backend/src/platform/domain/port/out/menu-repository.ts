@@ -97,7 +97,7 @@ export type NewMenuDetailColumn = Omit<NewMenuColumn, 'menuId'> & { menuDetailId
 
 export type MenuDetailColumnPatch = Partial<Omit<NewMenuDetailColumn, 'menuDetailId'>>;
 
-/** 자식 그리드 버튼 신규 생성 입력 — 마스터 버튼과 동형(동작·4분면 위치·순서) + 참조 동형 logic. */
+/** 자식 그리드 버튼 신규 생성 입력 — 마스터 버튼과 동형(동작·4분면 위치·순서·auth) + 참조 동형 logic. */
 export interface NewMenuDetailButton {
   menuDetailId: string;
   name: string;
@@ -108,6 +108,7 @@ export interface NewMenuDetailButton {
   rank?: number;
   icon?: string | null;
   logic?: string | null;
+  auth?: string | null;
 }
 
 export type MenuDetailButtonPatch = Partial<Omit<NewMenuDetailButton, 'menuDetailId'>>;

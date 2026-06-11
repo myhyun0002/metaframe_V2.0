@@ -4,10 +4,32 @@
  * ORM 엔티티는 각 모듈의 forFeature + 소비 앱의 autoLoadEntities 로 DB 연결에 합류하므로 노출이 필요 없다.
  */
 
-// NestJS 모듈 — 소비 앱의 컴포지션 루트가 imports 에 올린다.
+// NestJS 모듈 — 소비 앱의 컴포지션 루트가 imports 에 올린다. AuthModule 은 opt-in(올린 호스트만 인증 활성).
 export { PlatformModule } from './platform/adapter/platform.module';
 export { DynamicEntityModule } from './platform/dynamic-entity/adapter/dynamic-entity.module';
 export { CredentialModule } from './credential/adapter/credential.module';
+export { AuthModule } from './auth/adapter/auth.module';
+
+// 인증/권한 — 공개 라우트 마킹·확장점 레지스트리(전략·행 scope)·principal 공유 포트·권한 체크 포트.
+export { Public } from './auth/adapter/in/web/public.decorator';
+export { AuthStrategyRegistry } from './shared/auth/auth-strategy';
+export type { AuthStrategy } from './shared/auth/auth-strategy';
+export type { AuthPrincipal } from './shared/auth/auth-principal';
+export { RowScopeContributorRegistry } from './shared/auth/row-scope-registry';
+export type { RowScopeContributor } from './shared/auth/row-scope-registry';
+export { CURRENT_PRINCIPAL } from './shared/auth/current-principal';
+export type { CurrentPrincipal } from './shared/auth/current-principal';
+export { AUTHORIZATION } from './auth/application/port/in/authorization.use-case';
+export type { Authorization } from './auth/application/port/in/authorization.use-case';
+export {
+  MANAGE_AUTH_ACCOUNTS_USE_CASE,
+} from './auth/application/port/in/manage-auth-accounts.use-case';
+export type {
+  EnsureUserInput,
+  ManageAuthAccountsUseCase,
+} from './auth/application/port/in/manage-auth-accounts.use-case';
+export type { AuthSnapshot, Grants } from './auth/domain/model/grants';
+export { AccountLockedError } from './auth/domain/model/account-locked-error';
 
 // credential — 외부 API 키 보관소 포트(값은 런타임에만 읽는다).
 export { CREDENTIAL_STORE } from './credential/domain/port/out/credential-store';
@@ -35,7 +57,7 @@ export * from './shared/query/query-runner';
 export * from './shared/query/query-builder';
 export * from './shared/query/grid-to-spec';
 
-// 시드 헬퍼 — 멱등 화면/공통코드/동적 엔티티 시드. 서비스 시드 스크립트가 조립해 호출한다.
+// 시드 헬퍼 — 멱등 화면/공통코드/동적 엔티티/인증 시드. 서비스 시드 스크립트가 조립해 호출한다.
 export {
   GRID_BUTTONS,
   cleanupRetiredScreens,
@@ -45,3 +67,5 @@ export {
   seedSettingsScreens,
 } from './platform/platform-seed';
 export type { ButtonSpec, CodeGroupSpec, ColumnSpec, DetailSpec, MenuSpec } from './platform/platform-seed';
+export { seedAuthAdmin } from './auth/auth-seed';
+export type { SeedAuthAdminOptions } from './auth/auth-seed';

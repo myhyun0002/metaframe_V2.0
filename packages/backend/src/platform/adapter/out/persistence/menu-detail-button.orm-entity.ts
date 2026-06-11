@@ -49,4 +49,8 @@ export class MenuDetailButtonOrmEntity extends StandardOrmEntity {
   // 커스텀 동작 정의(스크립트/핸들러 키 — 참조 동형, 소비처는 엔진 확장에서). null=없음.
   @Column({ name: 'logic', type: 'text', nullable: true })
   logic!: string | null;
+
+  // 버튼 단위 권한 코드(필요 permission key — 마스터 버튼 auth 와 대칭). null=무제한.
+  @Column({ name: 'auth', type: 'varchar', nullable: true })
+  auth!: string | null;
 }

@@ -191,7 +191,7 @@ describe('assembleScreenMeta', () => {
       columns: [],
       buttons: [{
         id: 'db1', menuDetailId: 'd1', name: 'save', term: 'button.commit', text: '', rank: 0,
-        icon: null, action: 'save', position: 'top-right', style: 'default', logic: null,
+        icon: null, action: 'save', position: 'top-right', style: 'default', logic: null, auth: null,
       }],
     });
     expect(meta.details[0].buttons[0].text).toBe('반영');
@@ -313,7 +313,7 @@ describe('assembleScreenMeta', () => {
     function detailButton(
       over: Partial<MenuDetailButton> & Pick<MenuDetailButton, 'id' | 'name' | 'menuDetailId'>,
     ): MenuDetailButton {
-      return { term: null, text: '', rank: 0, icon: null, action: 'save', position: 'top-right', style: 'default', logic: null, ...over };
+      return { term: null, text: '', rank: 0, icon: null, action: 'save', position: 'top-right', style: 'default', logic: null, auth: null, ...over };
     }
 
     it('섹션을 name 순으로, 자식 컬럼·버튼을 섹션별로 걸러 조립한다(컬럼=gridRank 순·라벨 해석)', () => {
