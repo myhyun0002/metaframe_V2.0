@@ -27,6 +27,8 @@ import {
 } from './registry';
 import { deserializeByColType } from '@metaframe/web/lib/grid/types';
 import { arrayItems } from '@metaframe/web/lib/grid/display-ref';
+import { fileDisplayText, fileUrl, isFileEnvelope, isImageMime, parseFileEnvelope } from '@metaframe/web/lib/grid/file-envelope';
+import { FileUploadCell } from '@metaframe/web/components/data-grid/file-upload-cell';
 
 /**
  * 내장 필드 타입 정의·등록 — 모든 타입의 표시·편집·붙여넣기·검색 동작이 모이는 한 곳.
@@ -744,14 +746,53 @@ registerFieldType({
   displayText: formattedText,
 });
 
+/** 8×8 썸네일 마크업 — image(URL 문자열)와 file(envelope→/api/files/:id)이 공유하는 단일 출처. */
+function thumbnail(src: string): React.ReactNode {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" className="h-8 w-8 rounded object-cover" />;
+}
+
 registerFieldType({
   key: 'image',
   display: (v, ctx) => {
     const text = formattedText(v, ctx);
-    return text ? (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={text} alt="" className="h-8 w-8 rounded object-cover" />
-    ) : null;
+    return text ? thumbnail(text) : null;
   },
   displayText: formattedText,
+});
+
+// 파일 업로드 — 셀 값은 JSON envelope({fileId,name,mime}) 문자열(CellValue=string 유지·array 선례 동형).
+// 표시: 이미지면 /api/files/:id 썸네일, 그 외는 파일명 다운로드 링크, 깨진 값은 원문 폴백.
+// 편집: 즉시 업로드 위젯(재클릭/Enter→파일 다이얼로그·첫 클릭은 선택만 §7.5). files 행이 권위·envelope 는 표시 캐시.
+registerFieldType({
+  key: 'file',
+  display: (v) => {
+    const env = parseFileEnvelope(v);
+    if (!env) {
+      // envelope 가 아닌 값(깨짐) — 원문을 흐린 글자로 보이되 title 로 안내한다(침묵 금지).
+      const text = v === null || v === undefined || v === '' ? '' : String(v);
+      return text ? (
+        <span className="text-muted-foreground" title={messages.grid.upload.broken}>
+          {text}
+        </span>
+      ) : null;
+    }
+    const href = fileUrl(env.fileId);
+    if (isImageMime(env.mime)) return thumbnail(href);
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        download
+        className="text-primary underline-offset-2 hover:underline"
+      >
+        {env.name || env.fileId}
+      </a>
+    );
+  },
+  displayText: (v) => fileDisplayText(v),
+  edit: { render: (p) => <FileUploadCell {...p} />, picker: true, emptyValue: '' },
+  paste: (c) => (isFileEnvelope(c) ? c : null), // envelope 만 수용(같은 파일을 여러 행이 참조 가능)
+  validate: (v) => (v === '' || v == null ? null : isFileEnvelope(v) ? null : messages.grid.upload.invalid),
 });
