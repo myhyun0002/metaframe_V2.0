@@ -1,0 +1,115 @@
+import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ActionRegistry } from '../../../../shared/action/action-registry';
+import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../../shared/auth/current-principal';
+import {
+  GET_SCREEN_META_USE_CASE,
+  GetScreenMetaUseCase,
+} from '../../../../platform/application/port/in/get-screen-meta.use-case';
+import {
+  LIST_MENUS_USE_CASE,
+  ListMenusUseCase,
+} from '../../../../platform/application/port/in/list-menus.use-case';
+import { AUTHORIZATION, Authorization } from '../../../application/port/in/authorization.use-case';
+import { AuthRequest } from './auth-session';
+import { IS_PUBLIC_KEY } from './public.decorator';
+
+/** 요청 경로가 메타 URL(화면의 resource/save 계약 경로)에 속하는지 — 같거나 그 하위 세그먼트. */
+function underUrl(requestPath: string, metaUrl: string | null): boolean {
+  if (!metaUrl) return false;
+  // 메타 URL 의 쿼리 부분은 경로 비교에서 뗀다(계약 경로만 본다).
+  const base = metaUrl.split('?')[0];
+  return requestPath === base || requestPath.startsWith(`${base}/`);
+}
+
+/** 트리를 평탄화한다 — 화면 데이터 URL 대조는 계층이 아니라 전체 메뉴 집합 기준이다. */
+function flatten<T extends { children: T[] }>(nodes: T[]): T[] {
+  return nodes.flatMap((node) => [node, ...flatten(node.children)]);
+}
+
+/**
+ * 권한 전역 가드 — 화면(menus.authority)·액션(ActionHandler.requiredPermission) 계층의 서버측 강제 지점.
+ *
+ * 역할: ② 화면 — GET /menus/screen?path= 는 그 화면의 authority 를, 화면의 resource_url/grid_save_url
+ *       에 속하는 데이터 요청은 그 URL 을 쓰는 화면들의 authority 를 역할로 검사해 403 을 던진다
+ *       (같은 URL 을 여러 화면이 쓰면 하나라도 허용이면 통과). ④ 액션 — POST /actions/:key 는 등록
+ *       핸들러의 requiredPermission 을 권한 키로 검사한다. 판정은 전부 Authorization 포트 하나다.
+ * 운영: 화면 목록은 캐시된 메뉴 트리(보이는 메뉴)로 대조한다 — 숨김 화면의 데이터 URL 은 화면 메타
+ *       경로(/menus/screen) 검사로만 걸린다. 어떤 화면 메타에도 안 속한 경로(인증 API·관리 CRUD 등)는
+ *       이 가드의 대상이 아니다(인증·CSRF 가드는 이미 통과한 뒤다).
+ */
+@Injectable()
+export class AuthorizationGuard implements CanActivate {
+  constructor(
+    private readonly reflector: Reflector,
+    @Inject(CURRENT_PRINCIPAL) private readonly principals: CurrentPrincipal,
+    @Inject(AUTHORIZATION) private readonly authorization: Authorization,
+    @Inject(GET_SCREEN_META_USE_CASE) private readonly screens: GetScreenMetaUseCase,
+    @Inject(LIST_MENUS_USE_CASE) private readonly menus: ListMenusUseCase,
+    private readonly actions: ActionRegistry,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+    // 인증은 앞 가드(AuthGuard) 책임 — principal 이 없으면 이미 401 로 끊겼다.
+    const principal = this.principals.get();
+    if (!principal) return true;
+
+    const request = context.switchToHttp().getRequest<AuthRequest>();
+    const path = (request.originalUrl ?? request.url).split('?')[0];
+
+    // ④ 액션 — 핸들러가 권한 키를 요구하면 grants 에 그 키가 있어야 한다.
+    if (request.method === 'POST' && path.startsWith('/actions/')) {
+      const key = decodeURIComponent(path.slice('/actions/'.length));
+      const required = this.actions.find(key)?.requiredPermission;
+      if (required) {
+        const grants = await this.authorization.grantsOf(principal);
+        if (!this.authorization.hasPermission(grants, required)) {
+          throw new ForbiddenException(
+            `'${key}' 액션을 실행할 권한이 없어요. 관리자에게 '${required}' 권한 부여를 요청해 주세요.`,
+          );
+        }
+      }
+      return true;
+    }
+
+    // ② 화면 메타 — path 쿼리의 화면 authority 를 검사한다(메타가 없으면 컨트롤러의 404 안내에 맡긴다).
+    if (request.method === 'GET' && path === '/menus/screen') {
+      const target = request.query?.path;
+      if (typeof target === 'string') {
+        const meta = await this.screens.execute(target);
+        if (meta) await this.assertScreenAllowed(principal, [meta.menu.authority], target);
+      }
+      return true;
+    }
+
+    // ② 화면 데이터 — 요청 경로가 속한 화면(resource/save URL 기준)들의 authority 를 검사한다.
+    const tree = await this.menus.execute();
+    const owners = flatten(tree).filter(
+      (menu) => underUrl(path, menu.resourceUrl) || underUrl(path, menu.gridSaveUrl),
+    );
+    if (owners.length > 0) {
+      await this.assertScreenAllowed(principal, owners.map((menu) => menu.authority), path);
+    }
+    return true;
+  }
+
+  /** authority 목록 중 하나라도 통과하면 허용 — 전부 막히면 무엇이 왜 막혔고 뭘 하면 되는지 403. */
+  private async assertScreenAllowed(
+    principal: NonNullable<ReturnType<CurrentPrincipal['get']>>,
+    authorities: (string[] | null)[],
+    target: string,
+  ): Promise<void> {
+    const grants = await this.authorization.grantsOf(principal);
+    const allowed = authorities.some((authority) => this.authorization.hasRole(grants, authority));
+    if (!allowed) {
+      throw new ForbiddenException(
+        `'${target}' 화면에 접근할 권한이 없어요. 관리자에게 이 화면의 허용 역할 부여를 요청해 주세요.`,
+      );
+    }
+  }
+}

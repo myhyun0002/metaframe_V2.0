@@ -1,6 +1,7 @@
 import { Module, Provider } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActionRegistry } from '../../shared/action/action-registry';
+import { CURRENT_PRINCIPAL, CurrentPrincipalContext } from '../../shared/auth/current-principal';
 import { CodeMapProvider } from '../application/code-map-provider';
 import { GetScreenMetaService } from '../application/get-screen-meta.service';
 import { ListCommonCodesService } from '../application/list-common-codes.service';
@@ -17,7 +18,7 @@ import { COMMON_CODE_CACHE } from '../domain/port/out/common-code-cache';
 import { COMMON_CODE_REPOSITORY } from '../domain/port/out/common-code-repository';
 import { MENU_CACHE } from '../domain/port/out/menu-cache';
 import { MENU_REPOSITORY } from '../domain/port/out/menu-repository';
-import { TENANT_CONTEXT, TenantContext } from '../domain/port/out/tenant-context';
+import { TENANT_CONTEXT, TenantContext } from '../../shared/tenant/tenant-context';
 import { TERMINOLOGY_CACHE } from '../domain/port/out/terminology-cache';
 import { TERMINOLOGY_REPOSITORY } from '../domain/port/out/terminology-repository';
 import { ActionsController } from './in/web/actions.controller';
@@ -49,6 +50,8 @@ const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
 const providers: Provider[] = [
   // 테넌트 해석은 포트 뒤에 둔다 — 요청별 실해석이 필요해지면 이 어댑터만 교체한다.
   { provide: TENANT_CONTEXT, useClass: StaticTenantContext },
+  // 현재 요청 principal 컨텍스트 — 기본 익명(null). 인증 모듈(opt-in)이 요청마다 바인딩한다.
+  { provide: CURRENT_PRINCIPAL, useClass: CurrentPrincipalContext },
   { provide: MENU_REPOSITORY, useClass: TypeOrmMenuRepository },
   { provide: TERMINOLOGY_REPOSITORY, useClass: TypeOrmTerminologyRepository },
   { provide: COMMON_CODE_REPOSITORY, useClass: TypeOrmCommonCodeRepository },
@@ -83,8 +86,15 @@ const providers: Provider[] = [
   imports: [TypeOrmModule.forFeature(PLATFORM_ENTITIES)],
   controllers: [MenuController, TerminologyController, CommonCodeController, PlatformCacheController, ActionsController],
   providers,
-  // dynamic-entity 모듈이 같은 테넌트 해석·캐시 무효화·화면 메타 읽기를 재사용한다(인스턴스 공유 — 이중 구현 0).
-  // ActionRegistry 는 소비 서비스가 주입받아 서버 액션 핸들러를 등록하는 확장점이다.
-  exports: [TENANT_CONTEXT, MANAGE_PLATFORM_USE_CASE, GET_SCREEN_META_USE_CASE, ActionRegistry],
+  // dynamic-entity·auth 모듈이 같은 테넌트 해석·principal 컨텍스트·캐시 무효화·메뉴/화면 읽기를
+  // 재사용한다(인스턴스 공유 — 이중 구현 0). ActionRegistry 는 소비측 서버 액션 등록 확장점이다.
+  exports: [
+    TENANT_CONTEXT,
+    CURRENT_PRINCIPAL,
+    MANAGE_PLATFORM_USE_CASE,
+    GET_SCREEN_META_USE_CASE,
+    LIST_MENUS_USE_CASE,
+    ActionRegistry,
+  ],
 })
 export class PlatformModule {}
