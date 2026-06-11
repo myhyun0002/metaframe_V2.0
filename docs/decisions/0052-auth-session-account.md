@@ -1,6 +1,6 @@
 # 0052 — 인증 baseline: 서버 세션(Redis)·argon2id 계정·AuthStrategy 확장점 [L1]
 
-> 상태: 채택(설계 완료·구현 전) · 날짜: 2026-06-11 · 스펙: [2026-06-11-auth-rbac](../specs/2026-06-11-auth-rbac.md)
+> 상태: 채택 · **백엔드 구현 완료(2026-06-11 — web 로그인(0054)은 후속)** · 날짜: 2026-06-11 · 스펙: [2026-06-11-auth-rbac](../specs/2026-06-11-auth-rbac.md)
 > 관련: [0033 멀티테넌트 골격](0033-multi-tenancy-skeleton.md)(TenantContext — §3 승격 트리거 발동)·[0039 StandardOrmEntity](0039-standard-orm-entity-base.md)·[0053 RBAC](0053-rbac-four-layers.md)·[0054 web](0054-web-login-and-guards.md)
 
 ## 1. 맥락
@@ -73,3 +73,4 @@ baseline H(인증/계정/권한)는 의도적 deferred 였고 예약 스키마(a
 ## 6. 의존성 추가 (§3.20)
 
 - `argon2`(비번 해시 — 표준 라이브러리 대체 불가·레퍼런스 구현 바인딩)·`express-session`(+`@types/express-session`) — NestJS 공식 패턴·검증 표준. 둘 다 L2 전파 전제로 보수 판단(다운로드·유지보수·보안 이력 검증 완료). 그 외 추가 0(CSRF·세션 스토어 자체 구현).
+- 구현 시 dev 전용 추가(런타임·L2 전파 0): `@types/express`(세션 미들웨어 타입)·`@nestjs/platform-express`(통합 테스트가 실제 HTTP 리슨 — 기존 트리에 이미 존재하던 것을 명시 선언). argon2 는 Node25 환경 install+hash/verify 실측 통과(2026-06-11).

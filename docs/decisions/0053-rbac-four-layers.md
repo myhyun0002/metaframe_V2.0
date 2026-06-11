@@ -1,6 +1,6 @@
 # 0053 — RBAC 4계층: 메타 주도 권한 + AuthorizationPort 단일 체크 + 행 수준 scope 합성 [L1]
 
-> 상태: 채택(설계 완료·구현 전) · 날짜: 2026-06-11 · 스펙: [2026-06-11-auth-rbac](../specs/2026-06-11-auth-rbac.md)
+> 상태: 채택 · **백엔드 구현 완료(2026-06-11 — web 숨김(s6)만 후속)** · 날짜: 2026-06-11 · 스펙: [2026-06-11-auth-rbac](../specs/2026-06-11-auth-rbac.md)
 > 관련: [0052 인증·세션·계정](0052-auth-session-account.md)·[0041~0051 쿼리 계층](0041-declarative-query-core.md)(scope 구조)·[0048 ActionRegistry](0048-action-framework-and-reserved-meta.md)
 
 ## 1. 맥락
@@ -29,7 +29,7 @@ authority(jsonb string[]) = 허용 role 이름 목록·null=무제한. 메뉴 �
 
 ### ⑤ 계층 ④ 버튼/액션 = menu_buttons.auth 소생 + ActionRegistry requiredPermission
 
-- `auth`(varchar) = 필요한 permission key·null=무제한. web = 권한 없으면 **숨김**. 서버 = `ActionRegistry.register(key, handler, { requiredPermission? })` 옵션 추가 → 디스패치 시 403. 화면(메타)과 서버(등록 옵션)의 이중 방어 — 서버가 최종.
+- `auth`(varchar) = 필요한 permission key·null=무제한. web = 권한 없으면 **숨김**. 서버 = **정정(구현 실측): register 는 단일 인자 `register(handler)` 라 `ActionHandler.requiredPermission?: string` 옵셔널 필드 추가형으로 구현**(비파괴) → 디스패치 시 403. 화면(메타)과 서버(핸들러 선언)의 이중 방어 — 서버가 최종.
 
 ### ⑥ creator/updater 기록 = CurrentPrincipal 포트 소생
 
@@ -65,7 +65,7 @@ shared `CurrentPrincipal` 포트(기본 구현 = 익명 null·AuthModule 이 세
 | 예약 메타 | 소생 증명(it) |
 |---|---|
 | menus.authority | 역할 밖 메뉴 트리 제외 + 화면 메타/데이터 403 |
-| menu_buttons.auth·menu_detail_buttons.auth | 액션 403(서버) + 버튼 숨김(web 단위) |
+| menu_buttons.auth·menu_detail_buttons.auth(**정정: detail 쪽은 예약이 아니라 2026-06-11 신규 추가** — logic 만 있던 테이블에 varchar nullable 컬럼 추가·마스터와 대칭) | 액션 403(서버 — it 증명 완료) + 버튼 숨김(web 단위·s6 후속) |
 | permissions.row_scope | 'own' 내 행만·Contributor In() scope·rowScope 없으면 기존 파리티 |
 | creator_id/updater_id | insert/update 기록·AuthModule 미도입 시 null |
 | users.status·locked_until | disabled/잠금 로그인 거부 |

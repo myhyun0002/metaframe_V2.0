@@ -1,7 +1,7 @@
 # OVERVIEW.md — 전체 설계 누적 지도
 
 > **마지막 갱신: 2026-06-11**
-> (최신: **인증/계정/권한 baseline H 설계 완료(0052~0054·코드 0)** — 세션 인증(express-session+자체 ioredis 스토어·argon2id·CSRF synchronizer)·AuthStrategy/RowScopeContributor 확장점·RBAC 4계층(메뉴·화면·행·액션)·opt-in AuthModule. 행 수준 scope 는 it 스파이크 4/4 실측(FindOperator 값·인젝션 0·파리티 불변). 구현은 /next 슬라이스 s1~s7. 직전 구현: **객체 한 건 upsert(0051·구현 완료)** — queryFor `upsert(obj)` PK 값 분기형(있으면 부분 update[담긴 칼럼만]·없으면 insert·ON CONFLICT 기각[PK-자동+부분 불가]·scope 격리·`primaryKeyField` 0050 재사용). test 200·test:it 140·파리티 197/134 불변. 직전: 객체 기반 CRUD 오버로드(0050) — `insert(row)` 단건·`update(obj,(c)=>[c.col])`·`delete(obj)` 객체 PK형. **L2 통보 완료(2026-06-10)**(0041~0051 본 통보 + web 소비·시드 +array 추가 통보·전부 순수 추가). 후속: 집계/join HTTP+화면)
+> (최신: **인증/권한 백엔드 구현 완료(2026-06-11·s1~s5 합본)** — opt-in AuthModule(세션 인증 express-session+자체 RedisSessionStore·argon2id·CSRF synchronizer·잠금)+RBAC 4계층 it 실차단(메뉴 필터·화면/데이터 403·행 scope 'own'/In()·액션 requiredPermission)+creator/updater 기록+seedAuthAdmin(시드 6종째)+TenantContext shared 승격. test 222·test:it 156(기존 140 파리티 불변). 남은 것 s6 web·s7 관리 화면(설계 0052~0054). 직전 구현: **객체 한 건 upsert(0051·구현 완료)** — queryFor `upsert(obj)` PK 값 분기형(있으면 부분 update[담긴 칼럼만]·없으면 insert·ON CONFLICT 기각[PK-자동+부분 불가]·scope 격리·`primaryKeyField` 0050 재사용). test 200·test:it 140·파리티 197/134 불변. 직전: 객체 기반 CRUD 오버로드(0050) — `insert(row)` 단건·`update(obj,(c)=>[c.col])`·`delete(obj)` 객체 PK형. **L2 통보 완료(2026-06-10)**(0041~0051 본 통보 + web 소비·시드 +array 추가 통보·전부 순수 추가). 후속: 집계/join HTTP+화면)
 > 이 파일은 "무엇이 있고 어떤 상태인지"의 지도다. 갱신은 바뀐 줄만(전체 재작성 금지).
 > 현황·이슈는 [STATUS.md](STATUS.md), 작업 이력은 [PROGRESS.md](PROGRESS.md), 규칙은 [CLAUDE.md](../CLAUDE.md)·[ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -16,8 +16,9 @@
 | **platform** | 메뉴·화면·컬럼·버튼·공통코드·용어 메타 레지스트리. Postgres 단일 원천 + Redis read-through 캐시 | 완료 | 컨트롤러 4종(menus·common-codes·terminologies·platform/cache). master-detail 메타 3테이블 포함 |
 | **platform/dynamic-entity** | 엔티티 self-hosting 엔진 — 메타 정의→DDL 게이트→제네릭 REST `/data/:entity`→화면 sync | 완료 | EntitySchema 핫 등록(전용 DataSource). 타입 변경 = 값 보존 ALTER 재작성(ADR 0037 개정 3) |
 | **credential** | 외부 API 키 보관소 — `CredentialStore` 포트 + TypeORM 어댑터(api_credential) | 완료 | HTTP 없음·읽기 전용. 유스케이스 없이 포트 주입만 |
-| **shared** | BaseOrmEntity(감사 타임스탬프)·선언적 쿼리(operators 16종 레지스트리·WhereNode AND/OR 트리·QuerySpec·QueryBuilder 통일 실행기·정적 전용 타입드 빌더 queryFor·join 다중/단일·grid-to-spec 매퍼, 0041~0046)·grid-query(계산 읽기모델용 인메모리 applyGridQuery 잔존)·ActionRegistry(서버 액션 핸들러 확장점·0048)·DataSource 빌더(`_test` DB 강제)·PG 오류 한국어 안내(5 SQLSTATE)·bigint 변환기 | 완료 | 전부 루트 진입점에서 export |
-| **시드 헬퍼 5종** | seedCommonCodes·seedScreen·seedSettingsScreens·seedDynamicEntities·cleanupRetiredScreens — 전부 멱등(name/path 수렴 upsert) | 완료 | **공개 API 계약**(CLAUDE.md §8.3) |
+| **auth** | 세션 인증(express-session+RedisSessionStore·argon2id·CSRF)+RBAC 4계층(메뉴·화면·행·액션) — **opt-in**(import 한 호스트만 전 라우트 Guard) | 백엔드 완료 | /auth/login·logout·me·전역 가드 3종+@Public·grants Redis 캐시·AuthStrategy/RowScopeContributor 레지스트리(L2 확장점). web 로그인(s6)·관리 화면(s7)은 후속 |
+| **shared** | BaseOrmEntity(감사 타임스탬프)·선언적 쿼리(operators 16종 레지스트리·WhereNode AND/OR 트리·QuerySpec·QueryBuilder 통일 실행기·정적 전용 타입드 빌더 queryFor·join 다중/단일·grid-to-spec 매퍼, 0041~0046)·grid-query(계산 읽기모델용 인메모리 applyGridQuery 잔존)·ActionRegistry(서버 액션 핸들러 확장점·0048·requiredPermission)·TenantContext 포트(0052 승격)·CurrentPrincipal(AsyncLocalStorage·기본 익명)·AuthStrategy/RowScopeContributor 레지스트리·DataSource 빌더(`_test` DB 강제)·PG 오류 한국어 안내(5 SQLSTATE)·bigint 변환기 | 완료 | 전부 루트 진입점에서 export |
+| **시드 헬퍼 6종** | seedCommonCodes·seedScreen·seedSettingsScreens·seedDynamicEntities·cleanupRetiredScreens·seedAuthAdmin — 전부 멱등(수렴 upsert·기존 계정 비번 불변) | 완료 | **공개 API 계약**(CLAUDE.md §8.3) |
 
 ### @metaframe/web (`packages/web` — TS 소스 배포, react·next peer)
 
@@ -32,7 +33,7 @@
 | **단일 출처** | 디자인 토큰(`styles/tokens.css`)·메시지(`lib/messages.ts` 500여 줄)·HTTP 계약 타입(`lib/api.ts`) | 완료 | |
 | 폼/입력 엔진 | formEditor·formValidator·refUrl 소비 | 계획 | 메타 필드만 예약(死 메타 — STATUS I-43) |
 | 버튼 커스텀 로직 | menu_detail_buttons.logic 핸들러 확장 지점 | 계획 | 키 정의·빌더 칸만(STATUS I-42) |
-| 인증/계정/권한 (baseline H) | authority·creator/updater 강제 | 설계 완료 | ADR 0052~0054·스펙 2026-06-11-auth-rbac — 구현은 /next 슬라이스 |
+| 인증/계정/권한 (baseline H) | authority·creator/updater 강제 | 백엔드 완료 | 백엔드 s1~s5 구현 완료(2026-06-11) — web 은 s6(로그인 화면·401 리다이렉트·버튼 숨김·계정 메뉴) 남음(ADR 0054) |
 
 ### 데모 호스트 앱 (`apps/demo` — 화면 검증 하니스, 계약 표면 아님 = ADR 0038)
 
@@ -41,7 +42,7 @@
 | **metaframe-demo-service** | NestJS 호스트(기본 :4000·metaframe_demo) — 컴포지션 루트만(모듈 3종 전부 import·비즈니스 코드 0) + 중립 시드(헬퍼 5종 조립) | 완료 | 스모크 통과(2026-06-07). 루트 demo:service·demo:seed |
 | **metaframe-demo-web** | Next 호스트(기본 :4001) — 캐치올 화면 엔진·pageMap·셸 브랜딩 props·404/에러/로딩 — 소비 배선의 살아있는 레퍼런스 | 완료 | 스모크 통과(2026-06-07). depcruise 데모 규칙(공개 표면만 소비) 상시 게이트. 루트 demo:web·demo:check |
 
-## 2. 스키마 상태 (ORM 엔티티 14종 — 멱등 시드가 소유, 마이그레이션 보류 = ADR 0034)
+## 2. 스키마 상태 (ORM 엔티티 19종 — 멱등 시드가 소유, 마이그레이션 보류 = ADR 0034)
 
 > 표준화 완료(ADR 0039 — 2026-06-07 구현): 12종 = StandardOrmEntity 상속(5종은 creator/updater nullable 추가됨), api_credential = surrogate id PK(DB default) + (provider,name) unique. domains·BaseOrmEntity 불변. 표준 정합은 단위 테스트가 고정.
 
@@ -54,6 +55,7 @@
 | domains | 테넌트(골격 — Static TenantContext, ADR 0033) |
 | entity_defs / entity_columns / entity_children | 동적 엔티티 정의·컬럼·자식(entity_children 은 예약) |
 | api_credential | 외부 API 키(값 접근 금지 — CLAUDE.md §3.3) |
+| users / roles / permissions / role_permissions / user_roles | 인증 계정·RBAC 메타(2026-06-11 신설 — 전부 StandardOrmEntity·FK 없는 ID 참조·permissions.row_scope 가 행 수준 키) |
 
 ## 3. ADR 인덱스 (docs/decisions/ — 번호순)
 
@@ -97,8 +99,8 @@
 | 0048 | 액션 프레임워크(I-42 골격) + 예약 메타 판정(I-43) | I-42 `logic` 소생 — 서버측 `ActionRegistry`(register/dispatch·키→핸들러 맵·분기 0·L2 확장점)+`ActionHandler`/`ActionContext{logic,input}`/`ActionResult`. 백엔드 골격+단위 it 까지(web 버튼→dispatch 와이어·HTTP 엔드포인트 보류=화면 검증 필요). I-43 예약 메타(form_editor·form_validator·ref_url·virtual_field·ext_entity·entity_children)=전부 소생 보류(로드맵 합류·제거 0) 판정만. 순수 추가·계약 비파괴. **골격 구현 완료(2026-06-10·test 192·단위 it 5) + 보류분(HTTP·web 와이어) 구현 완료(2026-06-10)** — `POST /actions/:key` 컨트롤러(미등록 404 안내)·ActionRegistry DI 제공/exports·web custom 액션(logic→디스패치·로딩·토스트)·데모 에코 핸들러·test 203·I-42 해결(잔여=menu_details 예약 4종)·데모 시각 스모크는 사용자 확인(§5.2) |
 | 0049 | web 표시 슬라이스: 참조/조인 표시 + 배열 col_type | 백엔드가 만든 표시 자산(`col__display`·array)을 그리드가 표시 — 표시명 우선·원본 폴백(런타임 `${col}__display` 감지·메타 0)·원본 툴팁·배열 표시 필드타입(칩·기존 토큰)·빌더 col_type 'array' 노출(ENTITY_FIELD_TYPE 시드 +1=계약·L2 통보는 0041~0051 묶음 포함). **구현 완료(2026-06-10·display-ref.ts 순수 모듈+draft-grid 적용+array 필드타입+시드 +1·test 200/test:it 140 불변·web .mjs 29·데모 시각 스모크는 사용자 확인 대기 §5.2)** |
 | 0051 | 객체 한 건 upsert(PK 값 분기) | `queryFor` 빌더에 `upsert(obj: Partial<T>): Promise<T>` 객체 단건 오버로드 순수 추가 — `obj[pk]` 있으면 부분 update(담긴 칼럼만 SET·WHERE pk AND scope), 없으면 insert(새 행·PK 자동·scope 각인). **★ON CONFLICT 기각**(PK-자동 ON CONFLICT 은 NOT NULL/arbiter 한계로 불가 — 앱 코드 PK 값 분기가 유일 단순 경로)·PK 메타 자동(0050 `primaryKeyField` 재사용·복합/부재 throw)·`Array.isArray` 분기·실행기(insertRows/updateRows) 위임(중복 0). 기각: B 전체행+conflict(객체만 위배)·C 미추가(요구 미충족)·repo.save(scope 격리 깨짐). 기존 배열형 upsert·객체형 CRUD 불변(인자 형태 비중첩)·순수 추가·계약 비파괴. **구현 완료(2026-06-10·test 200·test:it 140[+객체 upsert 6]·파리티 197/134 불변·死메타0 단위3+타입레벨+it6[scope 격리·widgetId·배열형 파리티])** |
-| 0052 | 인증 baseline: 세션·계정·AuthStrategy | express-session 1.19+자체 RedisSessionStore(ioredis 재사용·connect-redis 기각=v9 node-redis 전용 실측)·argon2id 0.44(기본 파라미터)·CSRF=SameSite Lax+synchronizer token(라이브러리 0·csrf-csrf 기각)·rolling 세션 3600s·regenerate 고정 방지·users(StandardOrmEntity·잠금 5회/15분)·AuthStrategy 레지스트리(L2 SSO 확장점·L1 수정 0)·TenantContext 포트 shared 승격(0033 트리거)·**AuthModule opt-in**(미도입=영향 0)·`/auth/login·logout·me`·seedAuthAdmin(시드 6종째). 의존 +2(argon2·express-session). L2 통보 보류(구현 시 발송) |
-| 0053 | RBAC 4계층 권한 | roles·permissions(row_scope)·role_permissions·user_roles 4테이블(StandardOrmEntity·ID 참조)+AuthorizationPort 단일 체크(Guard·쿼리·액션·web 공유·분기 0)+grants Redis 캐시. ①메뉴=authority 역할 필터(트리 캐시 무필터 유지) ②화면=Guard 403 ③행=scope 합성(tenant∧rowScope·'own'+RowScopeContributor 레지스트리 — **it 스파이크 4/4 실측: FindOperator 값 scope·인젝션 0·파리티 불변·실행기 변경 0**) ④버튼/액션=auth 메타+requiredPermission(web 숨김·서버 최종). creator/updater 소생=CurrentPrincipal 포트(기본 익명). 死메타0 매트릭스 5종 |
+| 0052 | 인증 baseline: 세션·계정·AuthStrategy | express-session 1.19+자체 RedisSessionStore(ioredis 재사용·connect-redis 기각=v9 node-redis 전용 실측)·argon2id 0.44(기본 파라미터)·CSRF=SameSite Lax+synchronizer token(라이브러리 0·csrf-csrf 기각)·rolling 세션 3600s·regenerate 고정 방지·users(StandardOrmEntity·잠금 5회/15분)·AuthStrategy 레지스트리(L2 SSO 확장점·L1 수정 0)·TenantContext 포트 shared 승격(0033 트리거)·**AuthModule opt-in**(미도입=영향 0)·`/auth/login·logout·me`·seedAuthAdmin(시드 6종째). 의존 +2(argon2·express-session). **백엔드 구현 완료(2026-06-11)** — L2 통보는 web(s6) 후 발송 |
+| 0053 | RBAC 4계층 권한 | roles·permissions(row_scope)·role_permissions·user_roles 4테이블(StandardOrmEntity·ID 참조)+AuthorizationPort 단일 체크(Guard·쿼리·액션·web 공유·분기 0)+grants Redis 캐시. ①메뉴=authority 역할 필터(트리 캐시 무필터 유지) ②화면=Guard 403 ③행=scope 합성(tenant∧rowScope·'own'+RowScopeContributor 레지스트리 — **it 스파이크 4/4 실측: FindOperator 값 scope·인젝션 0·파리티 불변·실행기 변경 0**) ④버튼/액션=auth 메타+requiredPermission(web 숨김·서버 최종). creator/updater 소생=CurrentPrincipal 포트(기본 익명). 死메타0 매트릭스 5종. **백엔드 구현 완료(2026-06-11 — it 실차단 증명·menu_detail_buttons.auth 신규 추가 정정·web 숨김 s6 후속)** |
 | 0054 | web 로그인·가드 | `/login` 공개 화면(§7.6)·미인증=fetch 401 일원화 리다이렉트(**Next 미들웨어 기각** — 세션 검증 불가·왕복 중복)·RSC cookies() 전달+`/api/*` 프록시 유지·CSRF 헤더 단일 지점·버튼 grants 숨김·계정 메뉴(이름+로그아웃). web 공개 표면 순수 추가·구현 시 데모 시각 검증 필수(§5.2) |
 | 0050 | 객체 기반 CRUD 오버로드 | `queryFor` 타입드 빌더에 객체 한 건 CRUD 오버로드 순수 추가 — `insert(row)` 단건·`update(obj, (c)=>[c.col])` 객체 PK형(선택 칼럼만 SET·WHERE pk)·`delete(obj)` 객체 PK형. PK 자동 인식(`repo.metadata.primaryColumns[0].propertyName`·실측 고정·단일 PK 전제·복합/부재 throw)·scope AND 병합. 인자 수·Array.isArray 분기·기존 실행기 위임(중복 0). 기존 where형/배열형 불변(인자 형태 비중첩). 기각: 문자열 칼럼명(→칼럼변수)·이름 분리(→오버로드)·id 하드코딩(→메타). 순수 추가·계약 비파괴. **구현 완료(2026-06-10·test 197·test:it 134[+객체 CRUD 8]·파리티 126 불변·PK 메타 실측 widgetId 증명·死메타0 타입레벨6+it8)** |
 
@@ -138,5 +140,5 @@
 | 2026-06-10 action-framework-and-reserved-meta | 액션 프레임워크(I-42 골격) + 예약 메타 판정(I-43) — 서버측 ActionRegistry/ActionHandler(키→핸들러 맵·logic 소비·L2 확장점) 백엔드 골격+단위 it. **보류분(HTTP POST /actions/:key·web custom 액션 와이어) 구현 완료(2026-06-10·I-42 해결)**. I-43 예약 메타 전부 소생 보류 판정(제거 0). 순수 추가 |
 | 2026-06-10 web-display-reference-and-array | web 표시 슬라이스(설계만·구현 보류) — 참조/조인 `col__display` 표시명 우선·원본 폴백(런타임 감지)·툴팁·배열 col_type 표시 필드타입(칩)·빌더 드롭다운 노출(시드 +array=계약). **구현 완료(2026-06-10)** — 데모 시각 스모크는 사용자 확인(§5.2)·백엔드 변경은 시드 1줄 |
 | 2026-06-10 object-upsert | 객체 한 건 upsert(PK 값 분기) — `queryFor` 빌더 `upsert(obj)` 오버로드. PK 값 있으면 부분 update(담긴 칼럼만·WHERE pk AND scope)·없으면 insert(새 행·PK 자동). ON CONFLICT 기각(PK-자동+부분 불가 실측 근거)·`primaryKeyField`(0050) 재사용·`Array.isArray` 분기·실행기 위임(중복 0). 기존 배열형/객체형 CRUD 불변·순수 추가·死메타0 it 매트릭스·파리티 게이트 |
-| 2026-06-11 auth-rbac | 인증/계정/권한 baseline H — 세션 인증(Redis·argon2id·CSRF)·AuthStrategy/RowScopeContributor 확장점·RBAC 4계층(메뉴·화면·행·액션)·AuthorizationPort 단일 체크·creator/updater 소생·web 로그인/가드·기능×테스트 매트릭스·구현 슬라이스 s1~s7. **설계만(코드 0) — 구현은 /next** |
+| 2026-06-11 auth-rbac | 인증/계정/권한 baseline H — 세션 인증(Redis·argon2id·CSRF)·AuthStrategy/RowScopeContributor 확장점·RBAC 4계층(메뉴·화면·행·액션)·AuthorizationPort 단일 체크·creator/updater 소생·web 로그인/가드·기능×테스트 매트릭스·구현 슬라이스 s1~s7. **백엔드 s1~s5 구현 완료(2026-06-11) — s6 web·s7 관리 화면 남음** |
 | 2026-06-10 object-based-crud | 객체 기반 CRUD 오버로드 — `queryFor` 빌더 `insert(row)` 단건·`update(obj,(c)=>[c.col])` 객체 PK형(선택 칼럼만 SET·WHERE pk)·`delete(obj)` 객체 PK형. PK 자동 인식(metadata.primaryColumns propertyName·단일 PK 전제·복합 throw)·scope 병합·인자수/Array.isArray 분기·실행기 위임(중복 0). 기존 where형/배열형 불변(인자 비중첩)·순수 추가·死메타0 it 매트릭스·파리티 게이트 |
