@@ -18,6 +18,7 @@ import { COMMON_CODE_CACHE } from '../domain/port/out/common-code-cache';
 import { COMMON_CODE_REPOSITORY } from '../domain/port/out/common-code-repository';
 import { MENU_CACHE } from '../domain/port/out/menu-cache';
 import { MENU_REPOSITORY } from '../domain/port/out/menu-repository';
+import { RequestTenantContext } from '../../shared/tenant/request-tenant-context';
 import { TENANT_CONTEXT, TenantContext } from '../../shared/tenant/tenant-context';
 import { TERMINOLOGY_CACHE } from '../domain/port/out/terminology-cache';
 import { TERMINOLOGY_REPOSITORY } from '../domain/port/out/terminology-repository';
@@ -48,8 +49,16 @@ import { StaticTenantContext } from './out/tenant/static-tenant-context';
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
 
 const providers: Provider[] = [
-  // 테넌트 해석은 포트 뒤에 둔다 — 요청별 실해석이 필요해지면 이 어댑터만 교체한다.
-  { provide: TENANT_CONTEXT, useClass: StaticTenantContext },
+  // 정적 테넌트 해석(부팅 시 기본 도메인 보장·해석) — 요청 컨텍스트가 없을 때의 폴백이자
+  // 인증 미도입 호스트의 해석기. 요청별 실해석은 이 위에 RequestTenantContext 가 얹는다.
+  StaticTenantContext,
+  // 테넌트 해석 포트 — 요청 인지 구현이 표면이고, 바인딩이 없으면 정적 폴백으로 떨어진다.
+  // 인증 미들웨어(opt-in)가 요청마다 세션의 활성 domainId 로 ALS 를 감는다. 미도입이면 항상 폴백(파리티).
+  {
+    provide: TENANT_CONTEXT,
+    useFactory: (fallback: StaticTenantContext) => new RequestTenantContext(fallback),
+    inject: [StaticTenantContext],
+  },
   // 현재 요청 principal 컨텍스트 — 기본 익명(null). 인증 모듈(opt-in)이 요청마다 바인딩한다.
   { provide: CURRENT_PRINCIPAL, useClass: CurrentPrincipalContext },
   { provide: MENU_REPOSITORY, useClass: TypeOrmMenuRepository },
