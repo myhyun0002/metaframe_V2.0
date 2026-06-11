@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-12 · B2B 멀티테넌트 S6 — web 도메인 관리 화면(admin)·아크 완성 (/next 야간 자율·코드 게이트·시각 검증 대기)
+
+- **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0063 의 S6(web·B2B 아크 마지막). ① **도메인 관리 화면** 데모 직접 라우트 `(dashboard)/domain-admin/page.tsx`(client·3구역: 계정[목록+계정마다 역할 동반 조회·생성·역할 부여/회수]·역할[목록·생성·권한 부여]·권한[목록·생성·내 보유 표시])·`tenant-admin-client` admin 함수 소비·`run()` 헬퍼로 busy/토스트/재로딩 일원화·403 시 admin 전용 안내. ② **위임 경계 UI** — 권한 부여 선택지를 `myPermissionKeys()`(/auth/me 권한)로 필터(못 줄 권한 미표시·편의일 뿐 서버가 0060 으로 최종 강제). 역할 부여는 서버 거절(초과 역할 403)에 맡김. ③ **데모 시드** is_admin 운영자 dadmin(dadmin/dadmin1234·admin 역할 전 권한)+domain-admin 메뉴(path=/domain-admin·직접 라우트 우선). `tenant-admin-client` +myPermissionKeys.
+- **검증**: 코드 게이트 green — **demo:check(web+service tsc) green**·depcruise 0·web .mjs **46**(불변)·backend 게이트 불변(test 244·test:it 195·dist). **화면(브라우저) 미확인** — 계정/역할/권한 CRUD·역할 부여/회수·권한 부여(위임 선택지)·admin 아님 403 은 데모 시각 검증(§5.2·사용자 아침)이 완료 조건. **데모 스모크(dadmin/dadmin1234)**: /domain-admin 계정 목록(해시 비노출)/생성·역할 부여/회수·역할/권한 생성·권한 부여(선택지=내 권한)·admin 아니면 전용 안내.
+- **다음 할 일**: **B2B 멀티테넌트 아크(S1~S6) 코드 완성** — 데모 시각 검증(사용자 아침·super/admin/도메인 전환·위임). 후속 후보: 멀티-realm 직접 로그인(서브도메인/헤더 어댑터 교체)·역할별 권한 조회 GET·super/admin 화면 L1 컴포넌트 추출. **L2 통보: 인증+멀티테넌트 묶음(ADR 0052~0063) 발송 준비**(도메인 중립·사용자 지시 후).
+
 ## 2026-06-12 · B2B 멀티테넌트 S5 — web super 콘솔 + 활성 도메인 선택기 (/next 야간 자율·코드 게이트·시각 검증 대기)
 
 - **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0062 의 S5(web). ① **운영 클라이언트 L1 lib** `tenant-admin-client.ts`(apiFetch — super/admin 영역 함수 모음·실패 시 서버 문구 throw). ② **활성 도메인 선택기** `TenantSwitcher`(L1 client·상단바·super 만) — 드롭다운 첫 열림에 도메인 목록+현재 활성 로드(3상태)·고르면 `POST /super/active-domain`+전체 새로고침(RSC 재스코프). `AppTopbar` +isSuper prop·`AuthPrincipal` web 타입 +isSuper/isAdmin·데모 레이아웃이 `getMe().isSuper` 주입. ③ **super 콘솔** 데모 직접 라우트 `(dashboard)/super-console/page.tsx`(도메인 목록·생성·운영자 지정·403 시 super 전용 안내)·사이드바 링크는 메뉴 시드(path=/super-console·직접 라우트 우선). ④ **데모 시드** super 1명(super/super1234·isSuper)+샘플 도메인 2개(acme·globex·멱등)·`MANAGE_DOMAINS_USE_CASE` index.ts 공개. messages 단일 출처(tenant·b2b 섹션).

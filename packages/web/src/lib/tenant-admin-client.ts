@@ -88,6 +88,15 @@ export function designateDomainAdmin(
 
 // ── admin 영역(도메인 운영자) ───────────────────────────────────────────────
 
+/**
+ * 현재 로그인 사용자가 가진 권한 키 목록(/auth/me) — admin 화면의 위임 경계 UI 가 쓴다(자기 권한만 선택지로).
+ * 서버가 위임을 최종 강제하므로 이 필터는 편의(못 줄 걸 미리 안 보임)지 보안 경계가 아니다.
+ */
+export async function myPermissionKeys(): Promise<string[]> {
+  const me = await request<{ permissions?: unknown }>('/api/auth/me');
+  return Array.isArray(me?.permissions) ? (me.permissions as string[]) : [];
+}
+
 export function listAccounts(): Promise<AccountView[]> {
   return request('/api/admin/accounts');
 }

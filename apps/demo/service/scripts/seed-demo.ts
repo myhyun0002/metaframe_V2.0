@@ -70,6 +70,18 @@ const SUPER_CONSOLE_MENU: MenuSpec = {
   visible: true,
 };
 
+// 도메인 관리 — admin 영역 사이드바 링크용 메뉴(super 콘솔과 동형·직접 라우트 /domain-admin 가 우선).
+const DOMAIN_ADMIN_MENU: MenuSpec = {
+  name: 'domain-admin',
+  label: '도메인 관리',
+  path: '/domain-admin',
+  menuType: 'SCREEN',
+  icon: 'users',
+  template: 'grid',
+  rank: 91,
+  visible: true,
+};
+
 // 폐기 화면 경로 — 데모에서 화면을 내리게 되면 여기 등록한다(지금은 없음 — 빈 호출도 계약 표면 실행).
 const RETIRED_MENU_PATHS: string[] = [];
 
@@ -100,6 +112,7 @@ async function main(): Promise<void> {
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
     await seedScreen(app, SUPER_CONSOLE_MENU, [], []);
+    await seedScreen(app, DOMAIN_ADMIN_MENU, [], []);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
     await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
@@ -117,7 +130,18 @@ async function main(): Promise<void> {
         /* 이미 존재 — 멱등 */
       }
     }
-    console.log('완료 — demo:service + demo:web 를 띄우고 http://localhost:4001 로 확인하세요 (로그인 admin/admin1234 · super/super1234).');
+    // 기본 도메인의 운영자(admin) — is_admin + admin 역할(전 권한)이라 위임 경계 안에서 자유롭게 관리한다.
+    const dadmin = await accounts.ensureUser({
+      loginId: 'dadmin',
+      name: '도메인 운영자',
+      password: 'dadmin1234',
+      isAdmin: true,
+    });
+    const adminRole = await accounts.ensureRole('admin'); // seedAuthAdmin 이 만든 전 권한 역할.
+    await accounts.assignRole(dadmin.id, adminRole.id);
+    console.log(
+      '완료 — http://localhost:4001 (admin/admin1234 · super/super1234 · dadmin/dadmin1234).',
+    );
   } finally {
     await app.close();
   }
