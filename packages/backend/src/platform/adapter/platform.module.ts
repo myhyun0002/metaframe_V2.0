@@ -7,15 +7,18 @@ import { GetScreenMetaService } from '../application/get-screen-meta.service';
 import { ListCommonCodesService } from '../application/list-common-codes.service';
 import { ListMenusService } from '../application/list-menus.service';
 import { ManageCommonCodesService } from '../application/manage-common-codes.service';
+import { ManageDomainsService } from '../application/manage-domains.service';
 import { ManagePlatformService } from '../application/manage-platform.service';
 import { TermMapProvider } from '../application/term-map-provider';
 import { GET_SCREEN_META_USE_CASE } from '../application/port/in/get-screen-meta.use-case';
 import { LIST_COMMON_CODES_USE_CASE } from '../application/port/in/list-common-codes.use-case';
 import { LIST_MENUS_USE_CASE } from '../application/port/in/list-menus.use-case';
 import { MANAGE_COMMON_CODES_USE_CASE } from '../application/port/in/manage-common-codes.use-case';
+import { MANAGE_DOMAINS_USE_CASE } from '../application/port/in/manage-domains.use-case';
 import { MANAGE_PLATFORM_USE_CASE } from '../application/port/in/manage-platform.use-case';
 import { COMMON_CODE_CACHE } from '../domain/port/out/common-code-cache';
 import { COMMON_CODE_REPOSITORY } from '../domain/port/out/common-code-repository';
+import { DOMAIN_REGISTRY } from '../domain/port/out/domain-registry';
 import { MENU_CACHE } from '../domain/port/out/menu-cache';
 import { MENU_REPOSITORY } from '../domain/port/out/menu-repository';
 import { RequestTenantContext } from '../../shared/tenant/request-tenant-context';
@@ -32,6 +35,7 @@ import { RedisMenuCache } from './out/cache/redis-menu-cache';
 import { RedisTerminologyCache } from './out/cache/redis-terminology-cache';
 import { PLATFORM_ENTITIES } from './out/persistence/typeorm.options';
 import { TypeOrmCommonCodeRepository } from './out/persistence/typeorm-common-code.repository';
+import { TypeOrmDomainRepository } from './out/persistence/typeorm-domain.repository';
 import { TypeOrmMenuRepository } from './out/persistence/typeorm-menu.repository';
 import { TypeOrmTerminologyRepository } from './out/persistence/typeorm-terminology.repository';
 import { StaticTenantContext } from './out/tenant/static-tenant-context';
@@ -62,6 +66,7 @@ const providers: Provider[] = [
   // 현재 요청 principal 컨텍스트 — 기본 익명(null). 인증 모듈(opt-in)이 요청마다 바인딩한다.
   { provide: CURRENT_PRINCIPAL, useClass: CurrentPrincipalContext },
   { provide: MENU_REPOSITORY, useClass: TypeOrmMenuRepository },
+  { provide: DOMAIN_REGISTRY, useClass: TypeOrmDomainRepository },
   { provide: TERMINOLOGY_REPOSITORY, useClass: TypeOrmTerminologyRepository },
   { provide: COMMON_CODE_REPOSITORY, useClass: TypeOrmCommonCodeRepository },
   // 캐시 키가 테넌트 스코프라 캐시 어댑터도 TenantContext 를 받는다.
@@ -85,6 +90,7 @@ const providers: Provider[] = [
   { provide: LIST_MENUS_USE_CASE, useClass: ListMenusService },
   { provide: GET_SCREEN_META_USE_CASE, useClass: GetScreenMetaService },
   { provide: MANAGE_PLATFORM_USE_CASE, useClass: ManagePlatformService },
+  { provide: MANAGE_DOMAINS_USE_CASE, useClass: ManageDomainsService },
   { provide: LIST_COMMON_CODES_USE_CASE, useClass: ListCommonCodesService },
   { provide: MANAGE_COMMON_CODES_USE_CASE, useClass: ManageCommonCodesService },
   // 서버 액션 확장점 — 소비 서비스가 부팅 시 핸들러를 register 하고, /actions/:key 가 dispatch 한다.
@@ -101,6 +107,7 @@ const providers: Provider[] = [
     TENANT_CONTEXT,
     CURRENT_PRINCIPAL,
     MANAGE_PLATFORM_USE_CASE,
+    MANAGE_DOMAINS_USE_CASE,
     GET_SCREEN_META_USE_CASE,
     LIST_MENUS_USE_CASE,
     ActionRegistry,

@@ -1,6 +1,6 @@
 # 2026-06-12 — B2B 멀티테넌트: 실해석·is_super/is_admin·위임·계정/권한 API·super 콘솔·admin 화면
 
-> 상태: 진행 중(S1~S3 구현 완료 2026-06-12) · 관련 ADR: 0058(실해석)·0059(is_super/is_admin·scope 안전)·0060(위임 경계)·0061(계정/권한 HTTP)·0062(super 콘솔 web)·0063(domain admin 화면 web)
+> 상태: 진행 중(S1~S3·S4a 구현 완료 2026-06-12) · 관련 ADR: 0058(실해석)·0059(is_super/is_admin·scope 안전)·0060(위임 경계)·0061(계정/권한 HTTP)·0062(super 콘솔 web)·0063(domain admin 화면 web)
 > 선행: [0033 멀티테넌트 골격](../decisions/0033-multi-tenancy-skeleton.md)·[0052 인증 세션](../decisions/0052-auth-session-account.md)·[0053 RBAC 4계층](../decisions/0053-rbac-four-layers.md)·[0054 web 로그인](../decisions/0054-web-login-and-guards.md)
 
 ## 1. 맥락·목표
@@ -21,7 +21,7 @@
 ### S2 — is_super/is_admin + scope 안전(우회 아님)
 
 - `users` + `is_super`·`is_admin`(boolean·기본 false). principal 에 두 플래그를 싣는다(grants 스냅샷에 포함·캐시 무효화로 변경 즉시 반영).
-- **★super 도 데이터는 활성 domainId 로 스코프된다(우회 0·격리 항상).** is_super 의 효과는 두 가지뿐: ① 도메인 cross-domain 목록/관리(super 전용 API) ② 활성 도메인 전환. 그리고 RBAC 역할/권한 판정을 통과(활성 테넌트 안에서 전권). **테넌트 scope 는 그대로 적용** — super 가 활성 A면 A만, B는 격리.
+- **★super 도 데이터는 활성 domainId 로 스코프된다(우회 0·격리 항상).** is_super 의 효과는 두 가지뿐: ① 도메인 cross-domain 목록/관리(super 전용 API) ② 활성 도메인 전환. **그 외에는 일반 사용자와 동일** — RBAC 역할/권한 판정도 우회하지 않는다(super 의 도메인 셋업은 is_super 게이트 super 영역이 활성 테넌트에 수행·업무 화면 RBAC 통과 불필요·ADR 0059). **테넌트 scope 는 그대로 적용** — super 가 활성 A면 A만, B는 격리.
 - 도메인 전환 = 세션 `activeDomainId` 변경(`POST /super/active-domain`·is_super 가드). 로그인 시 `activeDomainId` 기본값 = 자기 홈 도메인.
 - super 의 행 scope = `{}`(활성 테넌트 안 전 행 — 'own' 제한 없음).
 - ★it 스파이크: super 활성 A면 A만·B 격리·전환 후 B만·일반 사용자는 고정·격리 단일 경로.

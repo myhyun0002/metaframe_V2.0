@@ -12,7 +12,7 @@ baseline H(인증/계정/권한)는 의도적 deferred 였고 예약 스키마(a
 ### ① 세션 = express-session + 자체 RedisSessionStore (ioredis 재사용)
 
 - **express-session 1.19** 채택 — NestJS 공식 세션 패턴·20년 검증 표준. 보안 민감 코드(쿠키 서명·세션 수명주기)를 자체 구현하지 않는다.
-- 세션 스토어는 **자체 `RedisSessionStore`** — express-session `Store` 서브클래스(`get`/`set`/`destroy`/`touch`), **기존 ioredis 클라이언트 재사용**(새 인프라 0). 키 `auth:{domainId}:sess:{sid}`·TTL=세션 만료.
+- 세션 스토어는 **자체 `RedisSessionStore`** — express-session `Store` 서브클래스(`get`/`set`/`destroy`/`touch`), **기존 ioredis 클라이언트 재사용**(새 인프라 0). 키 ~~`auth:{domainId}:sess:{sid}`~~ → **`auth:sess:{sid}`(테넌트 비의존)로 정정**([0061](0061-account-role-permission-http.md) §3 — 요청-해석 테넌트 도입 후 세션 mw 가 바인딩 전에 돌아 read/write 키가 갈리던 버그·sid 전역 유일이라 테넌트 스코프 원래 무의미). TTL=세션 만료.
 - 쿠키: HttpOnly+Secure(env)+SameSite=Lax·기본명 `mf.sid`. 만료 = rolling idle 3600초 기본(env). 로그인 성공 시 `session.regenerate`(고정 공격 방지)·로그아웃 `destroy`.
 - 세션 페이로드 최소 `{ userId, domainId, csrfSecret }` — 권한은 세션에 굽지 않는다(0053 grants 캐시 — 변경 즉시 반영).
 

@@ -1,5 +1,23 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Post,
+  Req,
+} from '@nestjs/common';
+import {
+  DomainView,
+  MANAGE_DOMAINS_USE_CASE,
+  ManageDomainsUseCase,
+} from '../../../../platform/application/port/in/manage-domains.use-case';
 import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
+import {
+  MANAGE_AUTH_ACCOUNTS_USE_CASE,
+  ManageAuthAccountsUseCase,
+} from '../../../application/port/in/manage-auth-accounts.use-case';
 import { RequireSuper } from './account-flags.decorator';
 import { AuthRequest } from './auth-session';
 
@@ -8,18 +26,51 @@ interface SetActiveDomainBody {
   domainId?: unknown;
 }
 
+/** POST /super/domains 본문 — 새 도메인의 이름과 설명(선택). */
+interface CreateDomainBody {
+  name?: unknown;
+  description?: unknown;
+}
+
+/** POST /super/domain-admin 본문 — 활성 도메인에 둘 운영자(admin) 계정. */
+interface DesignateAdminBody {
+  loginId?: unknown;
+  name?: unknown;
+  password?: unknown;
+}
+
+/** 도메인 운영자(admin) 역할 이름 — 도메인마다 모든 권한을 가진 운영 역할의 고정 이름. */
+const DOMAIN_ADMIN_ROLE = 'admin';
+
 /**
  * super 영역 REST 컨트롤러(인바운드 웹 어댑터) — 플랫폼 운영자(is_super) 전용 라우트의 진입점.
  *
- * 역할: 활성 도메인 전환의 단일 지점. super 가 어느 테넌트로 스코프해 볼지를 세션 activeDomainId 로 바꾼다 —
- *       전환은 격리를 벗는 게 아니라 좁히는 도메인을 고르는 것이고, 데이터는 늘 활성 테넌트로만 보인다.
- * 운영: 클래스 전체가 @RequireSuper 로 막혀 super 가 아니면 403. 도메인 CRUD·목록은 S4(super 영역 HTTP)에서
- *       이 컨트롤러에 합류한다 — 여기선 전환만 다룬다.
+ * 역할: 멀티테넌트 운영의 두 가지 cross-domain 권한을 다룬다 — ① 도메인(테넌트) 목록/생성 ② 활성 도메인
+ *       전환. 그리고 활성 도메인에 운영자(admin)를 지정한다(역할/권한 시드 포함). 데이터는 늘 활성 테넌트로만
+ *       스코프되므로, 전환은 격리를 벗는 게 아니라 어느 테넌트로 좁힐지의 선택이다.
+ * 운영: 클래스 전체가 @RequireSuper 로 막혀 super 가 아니면 403. 도메인 셋업(역할/권한 시드)은 super 가
+ *       위임 검사에서 면제되므로(ManageAuthAccounts 직접) 신생 도메인의 admin 에게 전 권한을 줄 수 있다.
  */
 @RequireSuper()
 @Controller('super')
 export class SuperController {
-  constructor(@Inject(TENANT_CONTEXT) private readonly tenant: TenantContext) {}
+  constructor(
+    @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
+    @Inject(MANAGE_DOMAINS_USE_CASE) private readonly domains: ManageDomainsUseCase,
+    @Inject(MANAGE_AUTH_ACCOUNTS_USE_CASE) private readonly accounts: ManageAuthAccountsUseCase,
+  ) {}
+
+  @Get('domains')
+  listDomains(): Promise<DomainView[]> {
+    return this.domains.list();
+  }
+
+  @Post('domains')
+  async createDomain(@Body() body: CreateDomainBody): Promise<DomainView> {
+    const name = typeof body?.name === 'string' ? body.name : '';
+    const description = typeof body?.description === 'string' ? body.description : null;
+    return this.domains.create({ name, description });
+  }
 
   @Get('active-domain')
   activeDomain(): { domainId: number } {
@@ -29,15 +80,43 @@ export class SuperController {
 
   @Post('active-domain')
   @HttpCode(200)
-  setActiveDomain(@Req() req: AuthRequest, @Body() body: SetActiveDomainBody): { domainId: number } {
+  async setActiveDomain(
+    @Req() req: AuthRequest,
+    @Body() body: SetActiveDomainBody,
+  ): Promise<{ domainId: number }> {
     const domainId = Number(body?.domainId);
     if (!Number.isInteger(domainId) || domainId < 1) {
       throw new BadRequestException(
         '전환할 도메인 id 가 올바르지 않아요. 도메인 목록에서 고른 id 를 보내 주세요.',
       );
     }
+    if (!(await this.domains.exists(domainId))) {
+      throw new BadRequestException(
+        `id=${domainId} 도메인을 찾을 수 없어요. 도메인 목록에 있는 도메인으로 전환해 주세요.`,
+      );
+    }
     // 다음 요청부터 이 도메인으로 스코프된다 — express-session 이 응답 끝에 세션을 저장한다.
     req.session.activeDomainId = domainId;
     return { domainId };
+  }
+
+  @Post('domain-admin')
+  @HttpCode(201)
+  async designateAdmin(
+    @Body() body: DesignateAdminBody,
+  ): Promise<{ userId: string; loginId: string }> {
+    const loginId = typeof body?.loginId === 'string' ? body.loginId.trim() : '';
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const password = typeof body?.password === 'string' ? body.password : '';
+    if (!loginId || !name || !password) {
+      throw new BadRequestException('운영자 아이디·이름·비밀번호를 모두 입력해 주세요.');
+    }
+    // 활성 도메인(super 가 전환한 도메인)에 운영자를 둔다 — 역할(전 권한)과 계정을 멱등 보장한다.
+    // super 는 위임 검사에서 면제되므로(ManageAuthAccounts 직접) 신생 도메인 운영자에게 전 권한을 줄 수 있다.
+    const role = await this.accounts.ensureRole(DOMAIN_ADMIN_ROLE, '도메인 운영 역할(모든 권한)');
+    await this.accounts.grantAllPermissionsToRole(role.id);
+    const user = await this.accounts.ensureUser({ loginId, name, password, isAdmin: true });
+    await this.accounts.assignRole(user.id, role.id);
+    return { userId: user.id, loginId: user.loginId };
   }
 }

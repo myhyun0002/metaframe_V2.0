@@ -72,9 +72,8 @@ const providers: Provider[] = [
   },
   {
     provide: SESSION_STORE,
-    useFactory: (tenant: TenantContext, config: AuthConfig) =>
-      new RedisSessionStore(REDIS_URL, tenant, config.sessionTtlSeconds),
-    inject: [TENANT_CONTEXT, AUTH_CONFIG],
+    useFactory: (config: AuthConfig) => new RedisSessionStore(REDIS_URL, config.sessionTtlSeconds),
+    inject: [AUTH_CONFIG],
   },
   // 확장점 레지스트리 — 소비 서비스가 주입받아 자기 인증 전략·행 scope 기여자를 등록한다.
   AuthStrategyRegistry,

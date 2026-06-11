@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-12 · B2B 멀티테넌트 S4a — super 영역 HTTP(도메인 관리·운영자 지정) + 세션 키 정정 (/next 야간 자율·받아쓰기)
+
+- **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0061 의 S4 super 영역. ① **도메인 관리(cross-domain)** — `ManageDomainsUseCase`(platform)+`DomainRegistry` out-port+`TypeOrmDomainRepository`(헥사고날 — domains 는 테넌트 레지스트리라 cross-domain·application-no-adapter 준수). ② **SuperController 확장**(@RequireSuper) — `GET/POST /super/domains`(목록/생성·중복 400)·`GET/POST /super/active-domain`(전환 존재 검증 추가)·`POST /super/domain-admin`(활성 도메인에 운영자 지정 — admin 역할[전 권한]+is_admin 계정 보장+부여·ManageAuthAccounts 멱등 재사용·super 위임 면제로 신생 도메인 부트스트랩). ③ **★세션 키 정정(실측 버그)** — `RedisSessionStore` 키가 `auth:{tenant.domainId()}:sess:{sid}` 라 세션 mw(바인딩 전·READ=폴백)와 응답 끝 SET(활성 ALS·WRITE=활성)이 갈려 super 전환이 영속 안 됨. **키를 테넌트 비의존 `auth:sess:{sid}` 로 정정**(sid 전역 유일·요청-해석 테넌트와 양립하는 유일한 길·TenantContext 의존 제거). 격리 누수 아님(고아 항목·fail-safe). 0052 §1 키 형식 정정.
+- **검증**: 완료 게이트 전종 green — ① build · ② test **244**(불변) · ③ test:it **191**(**★기존 178 파리티 불변** + S1 2 + S2 3 + S3 5 + S4a 3: super 도메인 생성/목록/중복400·전환 존재검증·운영자 지정[is_admin·admin 역할 실측]·일반 super 영역 403) · ④ depcruise 0위반(domains 헥사고날 분리로 application-no-adapter 해소) · ⑤ dist 실재. **死메타 0**·**★세션 키 정정으로 전환 영속 실측**. 화면 무관(S5 web 이 이 API 소비).
+- **다음 할 일**: S4b(admin 영역 HTTP — `AdminController` @RequireAdmin·계정 CRUD·역할 부여/회수·role/permission CRUD·위임은 ManageDomainAccounts 경유·저장소 목록/회수 메서드·영역별 가드 it). **계약**: 세션 키 형식 변경(내부 영속·계약 아님)·domains use case 신규(internal). 인증 묶음 합류(사용자 지시 후 통보).
+
 ## 2026-06-12 · B2B 멀티테넌트 S3 — 위임 경계(admin 은 가진 권한만 위임) (/next 야간 자율·받아쓰기)
 
 - **무엇을**: 스펙 `2026-06-12-b2b-multitenant`·ADR 0060 의 S3 구현. ① **순수 위임 규칙** `permissionsBeyondGrants(grants, keys)`(grants.ts) — 부여하려는 권한 키 중 부여자가 못 가진 초과분 가려냄(빈 배열=전부 위임 가능·hasPermission 재사용). ② **ManageDomainAccountsUseCase/Service**(admin 영역 in-port) — `grantPermissionToRole`(권한 키 ∈ 부여자 권한)·`assignRole`(역할의 권한 전부 ⊆ 부여자 권한). 흐름: 현재 principal grants 로드(Authorization)→대상 역할 자기 도메인 확인(404)→위임 경계(403)→통과 시 ManageAuthAccounts 멱등 쓰기 위임(중복 0·캐시 무효화 재사용). ③ **타 도메인 404** — findRoleById/permissionKeysOfRole 테넌트 스코프라 admin(활성=홈)에겐 타 도메인 역할 비노출(권한 상승 우회 차단). ④ **super 면제** — 도메인 셋업 권한이라 위임 검사 건너뜀(활성 도메인 스코프는 그대로). ⑤ **저장소 +findRoleById·permissionKeysOfRole**(out-port 확장).
