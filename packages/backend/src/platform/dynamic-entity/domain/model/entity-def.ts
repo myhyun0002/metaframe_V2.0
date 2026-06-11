@@ -16,8 +16,10 @@ export type IdType = 'uuid' | 'bigint';
 /**
  * 컬럼 값 종류 — ENTITY_FIELD_TYPE 공통코드와 짝(직렬화·PG 타입·기본 편집기 파생의 권위).
  * 'array' = PG text 에 JSON 문자열 배열(["v1","v2"])을 담는 다값 컬럼 — 배열 참조 해석의 판별 토큰이다.
+ * 'file' = PG text 에 파일 참조 envelope(JSON {fileId,name,mime})을 담는 컬럼 — files 원장이 권위이고
+ *          셀은 표시 캐시다(업로드 위젯·썸네일/다운로드 링크는 web file 필드타입이 그린다).
  */
-export type ColType = 'string' | 'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'array';
+export type ColType = 'string' | 'text' | 'number' | 'boolean' | 'date' | 'datetime' | 'array' | 'file';
 
 export interface EntityDef {
   // 행 식별자(PK).

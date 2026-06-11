@@ -21,6 +21,8 @@ const PG_TYPE_BY_COL_TYPE: Record<ColType, string> = {
   datetime: 'timestamptz',
   // JSON 문자열 배열을 text 에 담는다 — 배열 참조 해석이 ::jsonb 가드로 풀어 읽는다.
   array: 'text',
+  // 파일 참조 envelope(JSON 문자열)를 text 에 담는다 — files 원장이 권위·셀은 표시 캐시(array 동형).
+  file: 'text',
 };
 
 /** JSON 배열을 담는 다값 col_type 인지 — 배열 참조 갈래 판별의 단일 출처(분기 흩지 않음). */

@@ -1,6 +1,8 @@
 import { Module, Provider } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PlatformModule } from '../../adapter/platform.module';
+import { FileModule } from '../../../file/adapter/file.module';
+import { COMMIT_REFERENCES, CommitReferences } from '../../../file/application/port/in/commit-references.use-case';
 import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../../shared/auth/current-principal';
 import { TENANT_CONTEXT, TenantContext } from '../../../shared/tenant/tenant-context';
 import { ApplyEntityDdlService } from '../application/apply-entity-ddl.service';
@@ -48,9 +50,9 @@ const providers: Provider[] = [
   // 전용 DataSource·buildMetadatas 는 이 store 구현 한 곳에만 존재한다(격리 지점).
   {
     provide: DYNAMIC_ENTITY_STORE,
-    useFactory: (tenant: TenantContext, principals: CurrentPrincipal) =>
-      new TypeOrmDynamicEntityStore(DYNAMIC_DB_POOL_SIZE, tenant, principals),
-    inject: [TENANT_CONTEXT, CURRENT_PRINCIPAL],
+    useFactory: (tenant: TenantContext, principals: CurrentPrincipal, fileCommit: CommitReferences) =>
+      new TypeOrmDynamicEntityStore(DYNAMIC_DB_POOL_SIZE, tenant, principals, fileCommit),
+    inject: [TENANT_CONTEXT, CURRENT_PRINCIPAL, COMMIT_REFERENCES],
   },
   { provide: REGISTER_ENTITY_USE_CASE, useClass: RegisterEntityService },
   { provide: APPLY_ENTITY_DDL_USE_CASE, useClass: ApplyEntityDdlService },
@@ -61,7 +63,7 @@ const providers: Provider[] = [
 ];
 
 @Module({
-  imports: [TypeOrmModule.forFeature(DYNAMIC_ENTITY_META_ENTITIES), PlatformModule],
+  imports: [TypeOrmModule.forFeature(DYNAMIC_ENTITY_META_ENTITIES), PlatformModule, FileModule],
   controllers: [DataController, EntityDdlController, EntitiesController],
   providers,
 })

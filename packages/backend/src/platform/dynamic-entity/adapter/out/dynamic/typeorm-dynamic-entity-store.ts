@@ -16,7 +16,9 @@ import { queryAggregate, queryJoinPage, queryPage } from '../../../../../shared/
 import { JoinQuerySpec, JoinSpec, QuerySpec, RefSpec, Scope } from '../../../../../shared/query/query-spec';
 import { CurrentPrincipal } from '../../../../../shared/auth/current-principal';
 import { TenantContext } from '../../../../../shared/tenant/tenant-context';
+import { CommitReferences } from '../../../../../file/application/port/in/commit-references.use-case';
 import { EntityColumnDef, EntityDef } from '../../../domain/model/entity-def';
+import { collectReferencedFileIds } from '../../../domain/model/file-ref';
 import {
   composeColumnSpecs,
   composeUniqueGroups,
@@ -87,6 +89,7 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
     private readonly poolSize: number,
     private readonly tenant: TenantContext,
     private readonly principals: CurrentPrincipal,
+    private readonly fileCommit: CommitReferences,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -276,6 +279,8 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
     const mapped = new Set(entry.mappedColumnNames);
     // 감사 컬럼에 기록할 현재 요청의 principal(인증 미도입·익명이면 null — 현행 그대로).
     const principalId = this.principals.get()?.userId ?? null;
+    // file 콜타입 컬럼들 — 저장될 행값에서 참조 fileId 를 모아 같은 트랜잭션에서 커밋한다.
+    const fileColumns = entry.columns.filter((column) => column.colType === 'file').map((column) => column.name);
     // created/updated/deleted 를 한 트랜잭션으로 — 부분 성공이 데이터를 어중간하게 남기지 않는다.
     await this.dataSource.transaction(async (em) => {
       const repo = em.getRepository<Record<string, unknown>>(entityName);
@@ -299,6 +304,9 @@ export class TypeOrmDynamicEntityStore implements DynamicEntityStore, OnModuleIn
         }));
         await repo.save(rows);
       }
+      // 참조된 파일을 같은 트랜잭션에서 committed 로 — 롤백 시 파일은 temp 로 남아 GC 가 회수한다.
+      const fileIds = collectReferencedFileIds(changes, fileColumns);
+      if (fileIds.length > 0) await this.fileCommit.commitReferences(fileIds, em);
     });
   }
 

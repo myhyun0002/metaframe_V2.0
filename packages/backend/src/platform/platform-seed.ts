@@ -257,6 +257,8 @@ const CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'datetime', description: '일시', rank: 50 },
       // PG text 에 JSON 문자열 배열을 담는 다값 컬럼 — 참조 배열 표시·EXISTS 검색의 판별 토큰.
       { name: 'array', description: '배열(다값 참조)', rank: 60 },
+      // PG text 에 파일 참조 envelope(JSON)를 담는 컬럼 — 그리드 셀이 즉시 업로드 위젯·썸네일/다운로드 링크가 된다.
+      { name: 'file', description: '파일(업로드)', rank: 70 },
     ],
   },
   {

@@ -31,6 +31,14 @@ export type {
 export type { AuthSnapshot, Grants } from './auth/domain/model/grants';
 export { AccountLockedError } from './auth/domain/model/account-locked-error';
 
+// 파일 업로드 — 스토리지 포트(어댑터 교체로 저장소 재정의)·1-슬롯 교체 레지스트리·고아 GC 유스케이스.
+export { FileModule } from './file/adapter/file.module';
+export { STORAGE_PORT } from './file/domain/port/out/storage-port';
+export type { StoragePort } from './file/domain/port/out/storage-port';
+export { StoragePortRegistry } from './file/adapter/out/storage/storage-port-registry';
+export { CLEANUP_ORPHAN_FILES } from './file/application/port/in/cleanup-orphan-files.use-case';
+export type { CleanupOrphanFiles } from './file/application/port/in/cleanup-orphan-files.use-case';
+
 // credential — 외부 API 키 보관소 포트(값은 런타임에만 읽는다).
 export { CREDENTIAL_STORE } from './credential/domain/port/out/credential-store';
 export type { CredentialStore } from './credential/domain/port/out/credential-store';

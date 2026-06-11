@@ -23,6 +23,9 @@
     "rxjs": "^7.8.1",
     "typeorm": "^0.3.30"
   },
+  "peerDependencies": {
+    "@nestjs/platform-express": "^11.0.0"
+  },
   "devDependencies": {
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/testing": "^11.0.0",
