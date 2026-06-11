@@ -96,6 +96,8 @@ export interface MenuButton {
   position: ButtonPosition;
   // 스타일 키 — 목록은 코드그룹 BUTTON_STYLE(DB)·시각 매핑(variant)은 grid-action-bar 코드가 한다.
   style: string;
+  // 버튼 단위 권한 키. 인증(AuthModule) 호스트는 서버가 권한 밖 버튼을 응답에서 이미 걸러 보낸다. null=무제한.
+  auth?: string | null;
 }
 
 /** master-detail 상세(자식) 섹션 정의(menu_details 1행) — 마스터 행 선택 시 자식 조회·저장의 계약. */
@@ -135,6 +137,8 @@ export interface MenuDetailButton {
   position: ButtonPosition;
   style: MenuButton['style'];
   logic: string | null;
+  // 버튼 단위 권한 키(마스터 버튼 auth 동형) — 서버(AuthModule)가 권한 밖 버튼을 걸러 보낸다. null=무제한.
+  auth?: string | null;
 }
 
 /** 상세 섹션 한 개의 렌더 메타 — 섹션 정의 + 자식 컬럼·버튼(마스터와 같은 해석 적용). */

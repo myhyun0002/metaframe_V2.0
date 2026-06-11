@@ -22,6 +22,7 @@ import { SESSION_COOKIE_NAME } from './in/web/auth-session';
 import { CsrfGuard } from './in/web/csrf.guard';
 import { MenuAuthorityInterceptor } from './in/web/menu-authority.interceptor';
 import { PrincipalBindingMiddleware } from './in/web/principal-binding.middleware';
+import { ScreenMetaAuthorityInterceptor } from './in/web/screen-meta-authority.interceptor';
 import { Argon2PasswordHasher } from './out/hash/argon2-password-hasher';
 import { RedisGrantsCache } from './out/cache/redis-grants-cache';
 import { RedisSessionStore } from './out/session/redis-session.store';
@@ -85,6 +86,8 @@ const providers: Provider[] = [
   { provide: APP_GUARD, useClass: AuthorizationGuard },
   // 메뉴 트리 응답을 역할로 거른다(계층 ① — 캐시는 무필터 전체본 유지).
   { provide: APP_INTERCEPTOR, useClass: MenuAuthorityInterceptor },
+  // 화면 메타 응답의 버튼을 권한 키(buttons.auth)로 거른다(버튼 가시성 — 캐시는 무필터 전체본 유지).
+  { provide: APP_INTERCEPTOR, useClass: ScreenMetaAuthorityInterceptor },
 ];
 
 @Module({

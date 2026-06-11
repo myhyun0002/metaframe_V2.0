@@ -30,6 +30,7 @@ authority(jsonb string[]) = 허용 role 이름 목록·null=무제한. 메뉴 �
 ### ⑤ 계층 ④ 버튼/액션 = menu_buttons.auth 소생 + ActionRegistry requiredPermission
 
 - `auth`(varchar) = 필요한 permission key·null=무제한. web = 권한 없으면 **숨김**. 서버 = **정정(구현 실측): register 는 단일 인자 `register(handler)` 라 `ActionHandler.requiredPermission?: string` 옵셔널 필드 추가형으로 구현**(비파괴) → 디스패치 시 403. 화면(메타)과 서버(핸들러 선언)의 이중 방어 — 서버가 최종.
+- **정정(2026-06-11 독립검증): buttons.auth(버튼 가시성)와 requiredPermission(액션 실행 강제)은 별개 계층이다 — 후자가 전자를 대신 소생하지 못한다.** buttons.auth 의 서버측 소비 = 화면 메타 응답(GET /menus/screen)의 버튼을 grants 권한 키로 거르는 auth 모듈 인터셉터(메뉴 트리 필터와 동형·캐시는 무필터 전체본·hasPermission 단일 포트). auth=null 은 항상 노출, AuthModule 미도입 호스트는 전체 버튼(파리티).
 
 ### ⑥ creator/updater 기록 = CurrentPrincipal 포트 소생
 
@@ -65,7 +66,7 @@ shared `CurrentPrincipal` 포트(기본 구현 = 익명 null·AuthModule 이 세
 | 예약 메타 | 소생 증명(it) |
 |---|---|
 | menus.authority | 역할 밖 메뉴 트리 제외 + 화면 메타/데이터 403 |
-| menu_buttons.auth·menu_detail_buttons.auth(**정정: detail 쪽은 예약이 아니라 2026-06-11 신규 추가** — logic 만 있던 테이블에 varchar nullable 컬럼 추가·마스터와 대칭) | 액션 403(서버 — it 증명 완료) + 버튼 숨김(web 단위·s6 후속) |
+| menu_buttons.auth·menu_detail_buttons.auth(**정정: detail 쪽은 예약이 아니라 2026-06-11 신규 추가** — logic 만 있던 테이블에 varchar nullable 컬럼 추가·마스터와 대칭) | **정정(2026-06-11 독립검증): 화면 메타 응답 버튼 필터(서버 인터셉터·마스터+상세)로 소생 — it 증명 완료. requiredPermission 액션 403 은 buttons.auth 소비가 아니라 별개 계층(액션 실행 강제)이며 이 행의 소생 증명이 아니다.** 서버가 권한 밖 버튼을 걸러 보내므로 web 추가 숨김 작업 0(받은 버튼만 그림·s6 검수) |
 | permissions.row_scope | 'own' 내 행만·Contributor In() scope·rowScope 없으면 기존 파리티 |
 | creator_id/updater_id | insert/update 기록·AuthModule 미도입 시 null |
 | users.status·locked_until | disabled/잠금 로그인 거부 |

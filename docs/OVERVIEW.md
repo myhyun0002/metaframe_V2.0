@@ -1,7 +1,7 @@
 # OVERVIEW.md — 전체 설계 누적 지도
 
 > **마지막 갱신: 2026-06-11**
-> (최신: **범용 파일 업로드 설계 완료(2026-06-11·코드 0 — ADR 0055~0057·스펙 file-upload)** — StoragePort(로컬 디스크 baseline·L2 어댑터 교체)+files 메타(temp/committed·고아 GC)+HTTP /files 3종+web file 필드타입(셀=JSON envelope·즉시 업로드·2단계 불변)+ColType/시드 +file. 전부 순수 추가·신규 런타임 의존성 0(multer=platform-express 번들 실측·peer 선언만). 구현 = /next s1 백엔드·s2 web. 직전: **인증/권한 백엔드 구현 완료(2026-06-11·s1~s5 합본)** — opt-in AuthModule(세션 인증 express-session+자체 RedisSessionStore·argon2id·CSRF synchronizer·잠금)+RBAC 4계층 it 실차단(메뉴 필터·화면/데이터 403·행 scope 'own'/In()·액션 requiredPermission)+creator/updater 기록+seedAuthAdmin(시드 6종째)+TenantContext shared 승격. test 222·test:it 156(기존 140 파리티 불변). 남은 것 s6 web·s7 관리 화면(설계 0052~0054). 직전 구현: **객체 한 건 upsert(0051·구현 완료)** — queryFor `upsert(obj)` PK 값 분기형(있으면 부분 update[담긴 칼럼만]·없으면 insert·ON CONFLICT 기각[PK-자동+부분 불가]·scope 격리·`primaryKeyField` 0050 재사용). test 200·test:it 140·파리티 197/134 불변. 직전: 객체 기반 CRUD 오버로드(0050) — `insert(row)` 단건·`update(obj,(c)=>[c.col])`·`delete(obj)` 객체 PK형. **L2 통보 완료(2026-06-10)**(0041~0051 본 통보 + web 소비·시드 +array 추가 통보·전부 순수 추가). 후속: 집계/join HTTP+화면)
+> (최신: **버튼 auth 서버측 필터 소생(2026-06-11·s5 누락분)** — menu_buttons.auth·menu_detail_buttons.auth 를 화면 메타 응답에서 grants 로 거르는 auth 인터셉터 신설(requiredPermission 액션 강제와 별개 계층·ADR 0053 §5 정정)·web 계약 auth? 순수 추가·test:it 159. 직전: **범용 파일 업로드 설계 완료(2026-06-11·코드 0 — ADR 0055~0057·스펙 file-upload)** — StoragePort(로컬 디스크 baseline·L2 어댑터 교체)+files 메타(temp/committed·고아 GC)+HTTP /files 3종+web file 필드타입(셀=JSON envelope·즉시 업로드·2단계 불변)+ColType/시드 +file. 전부 순수 추가·신규 런타임 의존성 0(multer=platform-express 번들 실측·peer 선언만). 구현 = /next s1 백엔드·s2 web. 직전: **인증/권한 백엔드 구현 완료(2026-06-11·s1~s5 합본)** — opt-in AuthModule(세션 인증 express-session+자체 RedisSessionStore·argon2id·CSRF synchronizer·잠금)+RBAC 4계층 it 실차단(메뉴 필터·화면/데이터 403·행 scope 'own'/In()·액션 requiredPermission)+creator/updater 기록+seedAuthAdmin(시드 6종째)+TenantContext shared 승격. test 222·test:it 156(기존 140 파리티 불변). 남은 것 s6 web·s7 관리 화면(설계 0052~0054). 직전 구현: **객체 한 건 upsert(0051·구현 완료)** — queryFor `upsert(obj)` PK 값 분기형(있으면 부분 update[담긴 칼럼만]·없으면 insert·ON CONFLICT 기각[PK-자동+부분 불가]·scope 격리·`primaryKeyField` 0050 재사용). test 200·test:it 140·파리티 197/134 불변. 직전: 객체 기반 CRUD 오버로드(0050) — `insert(row)` 단건·`update(obj,(c)=>[c.col])`·`delete(obj)` 객체 PK형. **L2 통보 완료(2026-06-10)**(0041~0051 본 통보 + web 소비·시드 +array 추가 통보·전부 순수 추가). 후속: 집계/join HTTP+화면)
 > 이 파일은 "무엇이 있고 어떤 상태인지"의 지도다. 갱신은 바뀐 줄만(전체 재작성 금지).
 > 현황·이슈는 [STATUS.md](STATUS.md), 작업 이력은 [PROGRESS.md](PROGRESS.md), 규칙은 [CLAUDE.md](../CLAUDE.md)·[ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -16,7 +16,7 @@
 | **platform** | 메뉴·화면·컬럼·버튼·공통코드·용어 메타 레지스트리. Postgres 단일 원천 + Redis read-through 캐시 | 완료 | 컨트롤러 4종(menus·common-codes·terminologies·platform/cache). master-detail 메타 3테이블 포함 |
 | **platform/dynamic-entity** | 엔티티 self-hosting 엔진 — 메타 정의→DDL 게이트→제네릭 REST `/data/:entity`→화면 sync | 완료 | EntitySchema 핫 등록(전용 DataSource). 타입 변경 = 값 보존 ALTER 재작성(ADR 0037 개정 3) |
 | **credential** | 외부 API 키 보관소 — `CredentialStore` 포트 + TypeORM 어댑터(api_credential) | 완료 | HTTP 없음·읽기 전용. 유스케이스 없이 포트 주입만 |
-| **auth** | 세션 인증(express-session+RedisSessionStore·argon2id·CSRF)+RBAC 4계층(메뉴·화면·행·액션) — **opt-in**(import 한 호스트만 전 라우트 Guard) | 백엔드 완료 | /auth/login·logout·me·전역 가드 3종+@Public·grants Redis 캐시·AuthStrategy/RowScopeContributor 레지스트리(L2 확장점). web 로그인(s6)·관리 화면(s7)은 후속 |
+| **auth** | 세션 인증(express-session+RedisSessionStore·argon2id·CSRF)+RBAC 4계층(메뉴·화면·행·액션) — **opt-in**(import 한 호스트만 전 라우트 Guard) | 백엔드 완료 | /auth/login·logout·me·전역 가드 3종+@Public·grants Redis 캐시·AuthStrategy/RowScopeContributor 레지스트리(L2 확장점)·화면 메타 버튼 가시성 필터(buttons.auth — 2026-06-11 소생). web 로그인(s6)·관리 화면(s7)은 후속 |
 | **shared** | BaseOrmEntity(감사 타임스탬프)·선언적 쿼리(operators 16종 레지스트리·WhereNode AND/OR 트리·QuerySpec·QueryBuilder 통일 실행기·정적 전용 타입드 빌더 queryFor·join 다중/단일·grid-to-spec 매퍼, 0041~0046)·grid-query(계산 읽기모델용 인메모리 applyGridQuery 잔존)·ActionRegistry(서버 액션 핸들러 확장점·0048·requiredPermission)·TenantContext 포트(0052 승격)·CurrentPrincipal(AsyncLocalStorage·기본 익명)·AuthStrategy/RowScopeContributor 레지스트리·DataSource 빌더(`_test` DB 강제)·PG 오류 한국어 안내(5 SQLSTATE)·bigint 변환기 | 완료 | 전부 루트 진입점에서 export |
 | **시드 헬퍼 6종** | seedCommonCodes·seedScreen·seedSettingsScreens·seedDynamicEntities·cleanupRetiredScreens·seedAuthAdmin — 전부 멱등(수렴 upsert·기존 계정 비번 불변) | 완료 | **공개 API 계약**(CLAUDE.md §8.3) |
 
@@ -33,7 +33,7 @@
 | **단일 출처** | 디자인 토큰(`styles/tokens.css`)·메시지(`lib/messages.ts` 500여 줄)·HTTP 계약 타입(`lib/api.ts`) | 완료 | |
 | 폼/입력 엔진 | formEditor·formValidator·refUrl 소비 | 계획 | 메타 필드만 예약(死 메타 — STATUS I-43) |
 | 버튼 커스텀 로직 | menu_detail_buttons.logic 핸들러 확장 지점 | 계획 | 키 정의·빌더 칸만(STATUS I-42) |
-| 인증/계정/권한 (baseline H) | authority·creator/updater 강제 | 백엔드 완료 | 백엔드 s1~s5 구현 완료(2026-06-11) — web 은 s6(로그인 화면·401 리다이렉트·버튼 숨김·계정 메뉴) 남음(ADR 0054) |
+| 인증/계정/권한 (baseline H) | authority·creator/updater 강제 | 백엔드 완료 | 백엔드 s1~s5 구현 완료(2026-06-11)+버튼 auth 서버 필터 소생(s5 누락분·ADR 0053 §5 정정) — web 은 s6(로그인 화면·401 리다이렉트·계정 메뉴 — 버튼 숨김은 서버 필터로 해소) 남음(ADR 0054) |
 
 ### 데모 호스트 앱 (`apps/demo` — 화면 검증 하니스, 계약 표면 아님 = ADR 0038)
 

@@ -57,6 +57,14 @@ export function buildRowScope(
 }
 
 /**
+ * auth(권한 키)가 걸린 항목 목록을 grants 로 거른다 — 키 없는(null) 항목은 무제한(항상 통과).
+ * 구조 타입이라 화면 메타의 마스터·상세 버튼 등 같은 형상이면 어디든 동작한다(모듈 결합 0).
+ */
+export function filterByPermission<T extends { auth: string | null }>(items: T[], grants: Grants): T[] {
+  return items.filter((item) => hasPermission(grants, item.auth));
+}
+
+/**
  * authority 가 걸린 트리를 역할로 거른다 — 허용 안 되는 노드는 자식까지 통째로 제외(숨김).
  * 구조 타입이라 메뉴 트리(MenuNode)든 같은 형상의 다른 트리든 동작한다(모듈 결합 0).
  */

@@ -33,6 +33,7 @@ import { AuthModule } from './auth.module';
  * 검증(死메타 0 매트릭스): ① menus.authority 역할 밖 메뉴 트리 제외 ② 화면 메타/데이터 403
  *       ④ ActionHandler.requiredPermission 액션 403(+권한 부여 즉시 반영=grants 캐시 무효화)
  *       ③ permissions.row_scope='own' 내 행만·Contributor In() scope·row_scope 없으면 파리티
+ *       ④' menu_buttons.auth·menu_detail_buttons.auth 버튼 가시성(화면 메타 응답 필터)
  *       + creator/updater 기록(HTTP 쓰기 경로).
  */
 describe('auth RBAC 4계층 통합 (Guard·메뉴 필터·행 scope·액션 권한)', () => {
@@ -203,6 +204,62 @@ describe('auth RBAC 4계층 통합 (Guard·메뉴 필터·행 scope·액션 권�
     );
     expect(afterUpdate.creator_id).toBe(adminUserId);
     expect(afterUpdate.updater_id).toBe(viewerUserId);
+  });
+
+  describe("④' 버튼 가시성 — buttons.auth 가 화면 메타 응답에서 권한 밖 버튼을 숨긴다", () => {
+    // requiredPermission(액션 실행 강제·403)과 buttons.auth(버튼 노출 권위)는 다른 계층이다 —
+    // 전자는 /actions 실행을 막고(위 ④), 이 블록은 후자(화면 메타 응답의 버튼 필터)만 실측한다.
+    beforeAll(async () => {
+      // 화면 자체는 무제한(authority null) — 버튼 가시성만 분리해 본다. 마스터·상세 각각
+      // 보호 버튼(auth=btn:secured)과 무제한 버튼(auth=null)을 둔다.
+      const menu = await managePlatform.createMenu({
+        name: 'btnscreen',
+        path: '/btnscreen',
+        menuType: 'SCREEN',
+        template: 'grid',
+      });
+      await managePlatform.createButton({
+        menuId: menu.id,
+        name: 'securedBtn',
+        action: 'save',
+        position: 'top-right',
+        auth: 'btn:secured',
+      });
+      await managePlatform.createButton({ menuId: menu.id, name: 'openBtn', action: 'export', position: 'top-right' });
+      const detail = await managePlatform.createDetail({ menuId: menu.id, name: 'sub' });
+      await managePlatform.createDetailButton({
+        menuDetailId: detail.id,
+        name: 'securedSub',
+        action: 'save',
+        position: 'top-right',
+        auth: 'btn:secured',
+      });
+      await managePlatform.createDetailButton({
+        menuDetailId: detail.id,
+        name: 'openSub',
+        action: 'export',
+        position: 'top-right',
+      });
+      await manageAccounts.ensurePermission({ key: 'btn:secured', name: '보호 버튼' });
+    });
+
+    it('권한 없는 사용자에겐 auth 버튼이 응답에서 빠지고 auth=null 버튼은 항상 보인다(마스터·상세 동일)', async () => {
+      const meta = await call(base, 'GET', '/menus/screen?path=/btnscreen', { session: viewer });
+      expect(meta.status).toBe(200);
+      expect(meta.body.buttons.map((b: { name: string }) => b.name)).toEqual(['openBtn']);
+      expect(meta.body.details[0].buttons.map((b: { name: string }) => b.name)).toEqual(['openSub']);
+    });
+
+    it('권한을 역할에 부여하면 즉시(재로그인 없이) 버튼이 보인다 — grants 캐시 무효화 실측', async () => {
+      await manageAccounts.grantPermissionToRole(viewerRoleId, 'btn:secured');
+      const meta = await call(base, 'GET', '/menus/screen?path=/btnscreen', { session: viewer });
+      expect(meta.status).toBe(200);
+      expect(meta.body.buttons.map((b: { name: string }) => b.name).sort()).toEqual(['openBtn', 'securedBtn']);
+      expect(meta.body.details[0].buttons.map((b: { name: string }) => b.name).sort()).toEqual([
+        'openSub',
+        'securedSub',
+      ]);
+    });
   });
 
   describe('③ 행 수준 scope (/data 쿼리 합성)', () => {

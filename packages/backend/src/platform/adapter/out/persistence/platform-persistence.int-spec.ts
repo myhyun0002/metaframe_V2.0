@@ -155,6 +155,22 @@ describe('platform 통합 (TypeORM/Postgres + Redis)', () => {
     );
   });
 
+  it('auth 가 걸린 버튼도 화면 메타에 그대로 실린다 — 거름은 인증 모듈(opt-in)의 응답 필터 책임, 미도입 호스트는 전체 버튼', async () => {
+    const menu = await manage.createMenu({ name: 'brands', path: '/brands', menuType: 'SCREEN', template: 'grid' });
+    await manage.createButton({ menuId: menu.id, name: 'secured', action: 'save', position: 'top-right', auth: 'btn:secured' });
+    await manage.createButton({ menuId: menu.id, name: 'open', action: 'export', position: 'top-right' });
+
+    const screen = await getScreen.execute('/brands');
+    // auth 값이 응답에 실려야 인증 모듈(및 소비측)이 읽을 수 있다 — 조립은 권한을 모르고 거르지 않는다.
+    expect(screen?.buttons.map((b) => [b.name, b.auth])).toEqual(
+      expect.arrayContaining([
+        ['secured', 'btn:secured'],
+        ['open', null],
+      ]),
+    );
+    expect(screen?.buttons).toHaveLength(2);
+  });
+
   it('미등록 용어는 ⚠ 마커로 채운다(빈 라벨·침묵 금지)', async () => {
     const menu = await manage.createMenu({ name: 'orphan', path: '/orphan', menuType: 'SCREEN', template: 'grid' });
     await manage.createColumn({ menuId: menu.id, name: 'mystery', gridRank: 1 });
