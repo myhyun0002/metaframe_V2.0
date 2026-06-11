@@ -16,29 +16,42 @@ import { Breadcrumb } from '@metaframe/web/components/layout/breadcrumb';
 import { CommandMenuButton } from '@metaframe/web/components/layout/command-palette';
 import type { NavEntry, NavItem } from '@metaframe/web/lib/nav';
 import { messages } from '@metaframe/web/lib/messages';
+import { logout as logoutRequest } from '@metaframe/web/lib/auth-client';
+
+/** 셸 계정 표기 — 인증 호스트의 현재 사용자. 인증을 안 켰으면 null(데모 표기로 폴백). */
+export interface AccountInfo {
+  name: string;
+  loginId: string;
+}
 
 /**
  * 상단바 — 셸의 가로 헤더(§7.0 A·C).
  *
  * 역할: ① 모바일 햄버거(메뉴 시트 — 그룹 트리) ② 경로 기반 브레드크럼(현재 위치 — 평면 화면 목록)
- * ③ ⌘K 검색 버튼 ④ 사용자 메뉴(데모 계정·로그아웃)를 한 줄에 둔다. 로그아웃은 인증 로직이 아직
- * 없으므로 로그인 화면(껍데기)으로 보내고 토스트로 피드백만 준다.
+ * ③ ⌘K 검색 버튼 ④ 사용자 메뉴(계정·로그아웃)를 한 줄에 둔다. 인증 호스트면 계정 메뉴에 로그인한
+ * 사용자 이름·아이디를 보이고, 로그아웃은 세션을 파기(POST /auth/logout)한 뒤 로그인 화면으로 보낸다.
+ * 인증을 안 켠 호스트(account=null)는 데모 계정 표기로 폴백하고, 로그아웃은 로그인 화면 이동만 한다.
  */
 export function AppTopbar({
   navItems,
   navTree,
   brandName,
   brandTagline,
+  account,
 }: {
   navItems: NavItem[];
   navTree: NavEntry[];
   // 모바일 시트 접근성 제목/설명에 쓸 브랜딩 — 서비스(L2)가 주입한다.
   brandName: string;
   brandTagline: string;
+  // 인증 호스트의 현재 사용자(셸 RSC 가 getMe 로 받아 주입). 미인증/미도입이면 null.
+  account?: AccountInfo | null;
 }) {
   const router = useRouter();
 
-  function onLogout() {
+  async function onLogout() {
+    // 세션 파기는 멱등 — 인증 미도입이어도 무시되고, 어느 경우든 로그인 화면으로 보낸다.
+    await logoutRequest();
     toast(messages.account.logout);
     router.push('/login');
   }
@@ -58,9 +71,9 @@ export function AppTopbar({
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuLabel>
-              <div>{messages.account.label}</div>
+              <div>{account ? account.name : messages.account.label}</div>
               <div className="text-xs font-normal text-muted-foreground">
-                {messages.account.email}
+                {account ? account.loginId : messages.account.email}
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />

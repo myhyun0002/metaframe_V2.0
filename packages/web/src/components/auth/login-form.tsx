@@ -1,0 +1,120 @@
+'use client';
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+import { Input } from '@metaframe/web/components/ui/input';
+import { Button } from '@metaframe/web/components/ui/button';
+import { messages } from '@metaframe/web/lib/messages';
+import { login } from '@metaframe/web/lib/auth-client';
+import { loginRequiredError, loginFailureKey } from '@metaframe/web/lib/auth/auth-logic';
+
+/**
+ * 로그인 화면 폼 — 아이디/비밀번호 로컬 로그인의 공개 컴포넌트(baseline H·L1 자산, ADR 0054 ①).
+ *
+ * 역할: 빈 입력 검증(순수 로직)·제출 중 버튼 스피너+비활성·실패 3요소 안내(§7.6 — 문구는 messages
+ *       단일 출처)·성공 시 next 경로 복귀. 백엔드 호출(쿠키/CSRF)은 auth-client.login 한 곳이 맡는다.
+ * 운영: 소비 앱의 공개 /login 라우트가 렌더한다. 성공하면 세션 쿠키가 same-origin 프록시로 내려오고,
+ *       next(로그인 전 보던 화면)로 이동한다. next 는 같은 오리진 경로만 허용한다(오픈 리다이렉트 방지).
+ */
+export function LoginForm({ next = '/' }: { next?: string }) {
+  const router = useRouter();
+  const [loginId, setLoginId] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [error, setError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting) return;
+
+    // 빈 입력은 서버를 치기 전에 막는다(순수 검증) — 칸 위 안내로 무엇을 채울지 알린다.
+    const required = loginRequiredError({ loginId, password });
+    if (required) {
+      setError(messages.login.errors[required]);
+      return;
+    }
+
+    setError(null);
+    setSubmitting(true);
+    const result = await login(loginId, password);
+    if (result.status === 200) {
+      // 같은 오리진 절대경로만 복귀 대상으로 허용한다(외부 URL·로그인 루프 차단).
+      const dest = next.startsWith('/') && !next.startsWith('/login') ? next : '/';
+      router.replace(dest);
+      router.refresh(); // 셸·화면이 새 세션으로 다시 그려지게 한다.
+      return; // 이동 중 — submitting 을 유지해 버튼을 비활성으로 둔다(중복 제출 방지).
+    }
+
+    // 잠금(423)은 서버가 남은 시간을 담아 보내면 그 문구를 우선, 그 외는 종류별 단일 문구.
+    const key = loginFailureKey(result.status);
+    setError(key === 'locked' && result.message ? result.message : messages.login.errors[key]);
+    setSubmitting(false);
+  }
+
+  return (
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="w-full max-w-sm rounded-lg border border-border bg-card p-8 shadow-sm"
+    >
+      <h1 className="text-xl font-bold tracking-tight text-foreground">{messages.login.title}</h1>
+      <p className="mt-1 text-sm text-muted-foreground">{messages.login.subtitle}</p>
+
+      <div className="mt-6 space-y-4">
+        <div className="space-y-1.5">
+          <label htmlFor="loginId" className="text-sm font-medium text-foreground">
+            {messages.login.loginId}
+          </label>
+          <Input
+            id="loginId"
+            name="loginId"
+            autoComplete="username"
+            autoFocus
+            value={loginId}
+            onChange={(e) => setLoginId(e.target.value)}
+            placeholder={messages.login.loginIdPlaceholder}
+            disabled={submitting}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="password" className="text-sm font-medium text-foreground">
+            {messages.login.password}
+          </label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={messages.login.passwordPlaceholder}
+            disabled={submitting}
+          />
+        </div>
+      </div>
+
+      {/* 실패 안내(§7.6) — 의미색(위험)으로 또렷이. 빈 결과가 아니라 명시 실패다(aria-live 로 읽힘). */}
+      {error && (
+        <p
+          role="alert"
+          aria-live="assertive"
+          className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {error}
+        </p>
+      )}
+
+      <Button type="submit" disabled={submitting} className="mt-6 w-full">
+        {submitting ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {messages.login.submitting}
+          </>
+        ) : (
+          messages.login.submit
+        )}
+      </Button>
+    </form>
+  );
+}

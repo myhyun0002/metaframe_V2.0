@@ -81,7 +81,7 @@ export async function GridScreen({ meta, searchParams }: TemplateProps) {
   // 메타 기본 정렬(sortRank) — 서버 조회와 클라 표시(nuqs 기본값)에 같은 값을 꽂는다(단일 출처).
   const defaultSort = defaultGridSort(columns);
   const query = toGridQuery(searchParams, menu.pageSize, filters, defaultSort);
-  const page = await getGridPage(menu.resourceUrl, query);
+  const page = await getGridPage(menu.resourceUrl, query, menu.path);
   const gridColumns = toGridColumns(columns);
 
   // 마스터 그리드(서버 소스) props — 상세 섹션 유무와 무관하게 동일 계약(단일 그리드 본체).

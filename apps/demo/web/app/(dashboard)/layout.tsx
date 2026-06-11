@@ -1,7 +1,7 @@
 import { CommandPaletteProvider } from '@metaframe/web/components/layout/command-palette';
 import { AppTopbar } from '@metaframe/web/components/layout/app-topbar';
 import { DesktopSidebar } from '@metaframe/web/components/layout/desktop-sidebar';
-import { getMenuTree } from '@metaframe/web/lib/api';
+import { getMenuTree, getMe } from '@metaframe/web/lib/api';
 import { toNavItems, toNavTree } from '@metaframe/web/lib/nav';
 import { DemoOptionSources } from '@/lib/demo-option-sources';
 import { messages } from '@/lib/messages';
@@ -17,7 +17,8 @@ import { messages } from '@/lib/messages';
  * 연결 실패를 error 경계로 안내한다.
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const tree = await getMenuTree();
+  // 메뉴 트리와 현재 사용자(인증 호스트면 principal, 아니면 null)를 함께 받는다.
+  const [tree, me] = await Promise.all([getMenuTree(), getMe()]);
   const navItems = toNavItems(tree); // 평면(⌘K·브레드크럼)
   const navTree = toNavTree(tree); // 그룹 트리(사이드바·모바일 시트)
 
@@ -35,6 +36,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             navTree={navTree}
             brandName={messages.app.name}
             brandTagline={messages.app.tagline}
+            account={me ? { name: me.name, loginId: me.loginId } : null}
           />
           {/* 본문은 남은 높이를 채우고(flex-1 min-h-0) 넘치면 자식이 안에서 스크롤한다 */}
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-6">{children}</main>

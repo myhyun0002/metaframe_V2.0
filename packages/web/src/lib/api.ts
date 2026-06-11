@@ -1,14 +1,41 @@
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+
 /**
  * 백엔드 HTTP 계약 클라이언트 — 프론트의 유일한 백엔드 접점(§7.2).
  *
- * 역할: 제네릭 화면 엔진과 셸이 쓰는 세 가지 읽기를 제공한다.
+ * 역할: 제네릭 화면 엔진과 셸이 쓰는 읽기를 제공한다.
  *  - getMenuTree(): 셸(사이드바·⌘K·브레드크럼)이 그릴 메뉴 트리(GET /menus).
  *  - getScreenMeta(path): 엔진이 화면 1장을 그릴 메타(GET /menus/screen?path=).
  *  - getGridPage(resourceUrl, query): 화면이 가리키는 리스트 계약 API 를 q/sort/dir/page/size 로 호출.
+ *  - getMe(): 인증 호스트에서 현재 로그인 사용자(없으면 null) — 셸 계정 표기용.
  * RSC 가 Next 서버에서 직접 호출하므로 절대 URL(API_BASE_URL)을 쓴다 — 브라우저가 백엔드를 직접
  * 치지 않아 CORS 가 필요 없다. 읽기모델은 자주 바뀌므로 캐시하지 않는다(no-store).
+ *
+ * 인증: 모든 RSC 읽기는 serverFetch 한 곳을 거친다 — 들어온 요청의 쿠키를 백엔드로 전달하고(세션 동봉),
+ * 401(미인증)이면 /login 으로 리다이렉트한다(미들웨어 없이 데이터 fetch 의 401 로 게이트 — ADR 0054).
+ * 인증을 안 켠 호스트는 401 이 없어 이 경로가 그대로 무인증으로 동작한다(파리티).
  */
 const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:3000';
+
+/**
+ * RSC 서버측 fetch 단일 지점 — 들어온 요청 쿠키를 백엔드로 전달하고 401 을 한 곳에서 처리한다(§3.5).
+ * nextPath 가 있으면 미인증 시 /login?next= 로 돌아올 경로를 실어 보낸다. redirectOn401=false 면
+ * 401 도 응답 그대로 돌려준다 — 셸용 회복형 읽기(메뉴·코드맵)가 리다이렉트 대신 빈 값으로 떨어지게.
+ */
+async function serverFetch(
+  url: string,
+  opts: { nextPath?: string; redirectOn401?: boolean } = {},
+): Promise<Response> {
+  // 브라우저→Next 요청의 쿠키를 그대로 백엔드(:다른 포트)로 전달한다 — 세션 쿠키 동봉.
+  const cookie = (await headers()).get('cookie') ?? '';
+  const res = await fetch(url, { cache: 'no-store', headers: cookie ? { cookie } : undefined });
+  if (res.status === 401 && (opts.redirectOn401 ?? true)) {
+    const next = opts.nextPath ? `?next=${encodeURIComponent(opts.nextPath)}` : '';
+    redirect(`/login${next}`);
+  }
+  return res;
+}
 
 /** 메뉴/화면 메타 1건(백엔드 platform Menu 와 동형, 프론트가 쓰는 필드). */
 export interface Menu {
@@ -198,7 +225,8 @@ export interface GridQuery {
  */
 export async function getMenuTree(): Promise<MenuNode[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/menus`, { cache: 'no-store' });
+    // 셸은 회복형 — 미인증(401)이어도 여기서 리다이렉트하지 않고 빈 트리로 떨어진다(본문 화면 fetch 가 게이트).
+    const res = await serverFetch(`${API_BASE_URL}/menus`, { redirectOn401: false });
     if (!res.ok) return [];
     return (await res.json()) as MenuNode[];
   } catch {
@@ -213,9 +241,10 @@ export async function getMenuTree(): Promise<MenuNode[]> {
  */
 export async function getCodeMap(groups: string[]): Promise<CodeMap> {
   try {
-    const res = await fetch(`${API_BASE_URL}/common-codes/codes?groups=${encodeURIComponent(groups.join(','))}`, {
-      cache: 'no-store',
-    });
+    const res = await serverFetch(
+      `${API_BASE_URL}/common-codes/codes?groups=${encodeURIComponent(groups.join(','))}`,
+      { redirectOn401: false },
+    );
     if (!res.ok) return {};
     return (await res.json()) as CodeMap;
   } catch {
@@ -229,7 +258,7 @@ export async function getCodeMap(groups: string[]): Promise<CodeMap> {
  */
 export async function getCodeGroups(): Promise<CodeGroup[]> {
   try {
-    const res = await fetch(`${API_BASE_URL}/common-codes`, { cache: 'no-store' });
+    const res = await serverFetch(`${API_BASE_URL}/common-codes`, { redirectOn401: false });
     if (!res.ok) return [];
     return (await res.json()) as CodeGroup[];
   } catch {
@@ -242,8 +271,9 @@ export async function getCodeGroups(): Promise<CodeGroup[]> {
  * 그 외 비정상 응답(서버 꺼짐·5xx)은 throw 해서 error 경계가 잡게 한다(빈 화면 ≠ 연결 실패).
  */
 export async function getScreenMeta(path: string): Promise<ScreenMeta | null> {
-  const res = await fetch(`${API_BASE_URL}/menus/screen?path=${encodeURIComponent(path)}`, {
-    cache: 'no-store',
+  // 미인증(401)이면 이 화면으로 돌아오도록 next 를 실어 /login 으로 보낸다(데이터 fetch 가 인증 게이트).
+  const res = await serverFetch(`${API_BASE_URL}/menus/screen?path=${encodeURIComponent(path)}`, {
+    nextPath: path,
   });
   if (res.status === 404) return null;
   if (!res.ok) {
@@ -259,6 +289,7 @@ export async function getScreenMeta(path: string): Promise<ScreenMeta | null> {
 export async function getGridPage(
   resourceUrl: string,
   query: GridQuery,
+  nextPath?: string,
 ): Promise<GridPage<GridRow>> {
   const params = new URLSearchParams();
   // 컬럼별 필터 키를 그대로 와이어에 싣는다(백엔드가 filterable 화이트리스트로 거른다)
@@ -274,9 +305,33 @@ export async function getGridPage(
   const qs = params.toString();
   const url = `${API_BASE_URL}${resourceUrl}${qs ? `?${qs}` : ''}`;
 
-  const res = await fetch(url, { cache: 'no-store' });
+  const res = await serverFetch(url, { nextPath });
   if (!res.ok) {
     throw new Error(`목록 조회 실패: HTTP ${res.status}`);
   }
   return (await res.json()) as GridPage<GridRow>;
+}
+
+/** 현재 로그인 사용자(principal) — 인증 호스트 셸의 계정 표기에 쓴다(roles/permissions 는 web 미사용). */
+export interface AuthPrincipal {
+  userId: string;
+  domainId: number;
+  loginId: string;
+  name: string;
+}
+
+/**
+ * 현재 로그인 사용자를 받는다 — 셸이 계정 메뉴(이름·로그아웃)를 그리려 호출한다(GET /auth/me).
+ * 회복형: 인증을 안 켠 호스트(/auth/me 없음=404)나 미인증(401)이면 null 로 떨어진다 — 셸은 살아남고,
+ * 미인증의 리다이렉트는 본문 화면의 데이터 fetch(serverFetch)가 담당한다(여기서 게이트하지 않는다).
+ */
+export async function getMe(): Promise<AuthPrincipal | null> {
+  try {
+    const res = await serverFetch(`${API_BASE_URL}/auth/me`, { redirectOn401: false });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { principal: AuthPrincipal };
+    return body.principal;
+  } catch {
+    return null;
+  }
 }

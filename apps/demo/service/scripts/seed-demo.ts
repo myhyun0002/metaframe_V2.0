@@ -5,6 +5,7 @@ import {
   CodeGroupSpec,
   MenuSpec,
   cleanupRetiredScreens,
+  seedAuthAdmin,
   seedCommonCodes,
   seedDynamicEntities,
   seedScreen,
@@ -17,7 +18,8 @@ import { demoDatabaseName, withDatabase } from '../src/demo-db';
  * 데모 메타 시드 — 시드 헬퍼 5종을 중립 메타로 조립 호출한다(전부 멱등 — 반복 실행 안전).
  *
  * 채우는 것: 중립 공통코드(sample_status)·데모 홈 커스텀 화면(/dashboard)·설정 화면(빌더·공통코드·
- * 엔티티 관리)·동적 엔티티 관리 화면(용어 편입). 데이터 그리드 화면(샘플 항목 류)은 일부러 시드하지
+ * 엔티티 관리)·동적 엔티티 관리 화면(용어 편입)·인증 초기 관리자(admin 역할+계정). 데이터 그리드
+ * 화면(샘플 항목 류)은 일부러 시드하지
  * 않는다 — 엔티티 정의→DDL→REST→화면의 전체 루프가 스모크의 검증 대상이라, 브라우저의 엔티티 관리
  * 화면에서 직접 만들어야 엔진이 검증된다.
  *
@@ -83,7 +85,9 @@ async function main(): Promise<void> {
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
     await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
-    console.log('완료 — demo:service + demo:web 를 띄우고 http://localhost:4001 로 확인하세요.');
+    // 인증 초기 관리자 — 데모는 고정 자격(admin/admin1234)으로 만들어 스모크를 결정적으로 둔다(멱등·이미 있으면 비번 불변).
+    await seedAuthAdmin(app, { loginId: 'admin', password: 'admin1234', name: '데모 관리자' });
+    console.log('완료 — demo:service + demo:web 를 띄우고 http://localhost:4001 로 확인하세요 (로그인 admin / admin1234).');
   } finally {
     await app.close();
   }

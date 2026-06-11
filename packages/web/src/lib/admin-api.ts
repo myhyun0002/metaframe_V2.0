@@ -11,6 +11,7 @@ import type {
   ScreenMeta,
 } from '@metaframe/web/lib/api';
 import type { CommitPayload } from '@metaframe/web/lib/grid/types';
+import { apiFetch } from '@metaframe/web/lib/auth-client';
 
 /**
  * 관리 빌더(브라우저)의 백엔드 쓰기 클라이언트 — platform 메타 CRUD + 용어 upsert(§7.2).
@@ -18,6 +19,8 @@ import type { CommitPayload } from '@metaframe/web/lib/grid/types';
  * 역할: 손수 코딩 화면(/settings/menus)이 메뉴를 만들고/고치고/지우고, 표시 라벨을 용어로 등록한다.
  *  - lib/api.ts 의 RSC 읽기는 서버에서 절대 URL(API_BASE_URL)로 호출하지만, 빌더 폼은 브라우저에서
  *    돌기 때문에 같은 오리진 `/api/*` 프록시(next.config rewrites)로 보낸다 → CORS 불필요.
+ *  - 모든 요청은 apiFetch(auth-client) 한 곳을 거친다 — 쓰기에 CSRF 헤더 자동 동봉·401 은 로그인 이동.
+ *    인증을 안 켠 호스트에선 CSRF 토큰이 빈 값이라 헤더가 0 으로 떨어져 기존 동작 그대로다(파리티).
  * 운영: 저빈도 쓰기 경로(관리 화면). 쓰기 성공 시 백엔드가 Redis 캐시를 무효화하므로, 호출측이 트리를
  *  다시 받고 router.refresh() 로 셸을 갱신하면 사이드바·엔진 화면에 즉시 반영된다.
  */
@@ -64,7 +67,7 @@ const JSON_HEADERS = { 'Content-Type': 'application/json' };
  * 실패는 throw(호출측 3상태).
  */
 export async function fetchMenuTree(): Promise<MenuNode[]> {
-  const res = await fetch('/api/menus?all=1', { cache: 'no-store' });
+  const res = await apiFetch('/api/menus?all=1', { cache: 'no-store' });
   return unwrap<MenuNode[]>(res);
 }
 
@@ -85,7 +88,7 @@ export async function fetchAllGridRows(
   if (query.dir) params.set('dir', query.dir);
   params.set('page', '1');
   params.set('size', String(Math.max(1, query.total)));
-  const res = await fetch(`/api${resourceUrl}?${params.toString()}`, { cache: 'no-store' });
+  const res = await apiFetch(`/api${resourceUrl}?${params.toString()}`, { cache: 'no-store' });
   const page = await unwrap<GridPage<GridRow>>(res);
   return page.items;
 }
@@ -96,7 +99,7 @@ export async function fetchAllGridRows(
  * items 에서 행 배열을 뽑는다. 배열이 아니면 빈 목록(형상 오설정을 빈 결과로 정직하게). 실패는 throw(3상태).
  */
 export async function fetchDetailRows(boundUrl: string, dataProp: string | null): Promise<GridRow[]> {
-  const res = await fetch(`/api${boundUrl}`, { cache: 'no-store' });
+  const res = await apiFetch(`/api${boundUrl}`, { cache: 'no-store' });
   const data = await unwrap<Record<string, unknown>>(res);
   const list = data?.[dataProp ?? 'items'];
   return Array.isArray(list) ? (list as GridRow[]) : [];
@@ -118,7 +121,7 @@ export async function commitGridRows(
     updated: payload.updated.map((r) => toWire(r.values)),
     deleted: payload.deleted.map((r) => r.serverId).filter((id): id is string => !!id),
   };
-  const res = await fetch(`/api${saveUrl}`, {
+  const res = await apiFetch(`/api${saveUrl}`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(body),
@@ -141,7 +144,7 @@ export interface ApplyDdlResult {
  * 차단 응답(plan·lossEstimate)을 돌려주고, 사용자가 확인하면 confirm=true 로 다시 부른다(2단계).
  */
 export async function applyEntityDdl(id: string, confirm = false): Promise<ApplyDdlResult> {
-  const res = await fetch(`/api/entities/${id}/apply${confirm ? '?confirm=true' : ''}`, { method: 'POST' });
+  const res = await apiFetch(`/api/entities/${id}/apply${confirm ? '?confirm=true' : ''}`, { method: 'POST' });
   return unwrap<ApplyDdlResult>(res);
 }
 
@@ -155,7 +158,7 @@ export interface SyncScreenResult {
 
 /** 화면 동기화(POST /entities/:id/sync) — 엔티티의 관리 화면(menus/menu_columns 행)을 만든다. */
 export async function syncEntityScreen(id: string): Promise<SyncScreenResult> {
-  const res = await fetch(`/api/entities/${id}/sync`, { method: 'POST' });
+  const res = await apiFetch(`/api/entities/${id}/sync`, { method: 'POST' });
   return unwrap<SyncScreenResult>(res);
 }
 
@@ -176,7 +179,7 @@ export async function dispatchServerAction(
   logic: string | null,
   input: Record<string, unknown>,
 ): Promise<ServerActionResult> {
-  const res = await fetch(`/api/actions/${encodeURIComponent(key)}`, {
+  const res = await apiFetch(`/api/actions/${encodeURIComponent(key)}`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify({ logic, input }),
@@ -189,12 +192,12 @@ export async function dispatchServerAction(
  * 백엔드가 현재 테넌트의 메뉴/화면·용어·공통코드 캐시를 전부 비우고, 다음 읽기가 새로 조립한다.
  */
 export async function clearPlatformCache(): Promise<void> {
-  const res = await fetch('/api/platform/cache/clear', { method: 'POST' });
+  const res = await apiFetch('/api/platform/cache/clear', { method: 'POST' });
   await unwrap<{ ok: true }>(res);
 }
 
 export async function createMenu(input: MenuInput): Promise<Menu> {
-  const res = await fetch('/api/menus', {
+  const res = await apiFetch('/api/menus', {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(input),
@@ -203,7 +206,7 @@ export async function createMenu(input: MenuInput): Promise<Menu> {
 }
 
 export async function updateMenu(id: string, patch: Partial<MenuInput>): Promise<Menu> {
-  const res = await fetch(`/api/menus/${id}`, {
+  const res = await apiFetch(`/api/menus/${id}`, {
     method: 'PATCH',
     headers: JSON_HEADERS,
     body: JSON.stringify(patch),
@@ -212,7 +215,7 @@ export async function updateMenu(id: string, patch: Partial<MenuInput>): Promise
 }
 
 export async function deleteMenu(id: string): Promise<void> {
-  const res = await fetch(`/api/menus/${id}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/menus/${id}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
@@ -221,7 +224,7 @@ export async function deleteMenu(id: string): Promise<void> {
  * category: 메뉴 라벨='menu', 컬럼 헤더='label', 버튼 텍스트='button'.
  */
 export async function setTerm(category: 'menu' | 'label' | 'button', name: string, value: string): Promise<void> {
-  const res = await fetch(`/api/terminologies/${category}/${encodeURIComponent(name)}`, {
+  const res = await apiFetch(`/api/terminologies/${category}/${encodeURIComponent(name)}`, {
     method: 'PUT',
     headers: JSON_HEADERS,
     body: JSON.stringify({ value }),
@@ -271,12 +274,12 @@ export interface ButtonInput {
 
 /** 선택한 화면(SCREEN) 메뉴의 현재 컬럼·버튼 메타를 받아 셋업 탭 목록에 그린다. 실패는 throw(호출측 3상태). */
 export async function fetchScreenMeta(path: string): Promise<ScreenMeta> {
-  const res = await fetch(`/api/menus/screen?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
+  const res = await apiFetch(`/api/menus/screen?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
   return unwrap<ScreenMeta>(res);
 }
 
 export async function createColumn(menuId: string, input: ColumnInput): Promise<MenuColumn> {
-  const res = await fetch(`/api/menus/${menuId}/columns`, {
+  const res = await apiFetch(`/api/menus/${menuId}/columns`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(input),
@@ -286,7 +289,7 @@ export async function createColumn(menuId: string, input: ColumnInput): Promise<
 
 /** 컬럼 부분 수정 — name 은 키라 보내지 않는다(만든 뒤 잠금). */
 export async function updateColumn(columnId: string, patch: Partial<Omit<ColumnInput, 'name'>>): Promise<MenuColumn> {
-  const res = await fetch(`/api/menus/columns/${columnId}`, {
+  const res = await apiFetch(`/api/menus/columns/${columnId}`, {
     method: 'PATCH',
     headers: JSON_HEADERS,
     body: JSON.stringify(patch),
@@ -295,12 +298,12 @@ export async function updateColumn(columnId: string, patch: Partial<Omit<ColumnI
 }
 
 export async function deleteColumn(columnId: string): Promise<void> {
-  const res = await fetch(`/api/menus/columns/${columnId}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/menus/columns/${columnId}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 export async function createButton(menuId: string, input: ButtonInput): Promise<MenuButton> {
-  const res = await fetch(`/api/menus/${menuId}/buttons`, {
+  const res = await apiFetch(`/api/menus/${menuId}/buttons`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(input),
@@ -310,7 +313,7 @@ export async function createButton(menuId: string, input: ButtonInput): Promise<
 
 /** 버튼 부분 수정 — name 은 키라 보내지 않는다(만든 뒤 잠금). */
 export async function updateButton(buttonId: string, patch: Partial<Omit<ButtonInput, 'name'>>): Promise<MenuButton> {
-  const res = await fetch(`/api/menus/buttons/${buttonId}`, {
+  const res = await apiFetch(`/api/menus/buttons/${buttonId}`, {
     method: 'PATCH',
     headers: JSON_HEADERS,
     body: JSON.stringify(patch),
@@ -319,7 +322,7 @@ export async function updateButton(buttonId: string, patch: Partial<Omit<ButtonI
 }
 
 export async function deleteButton(buttonId: string): Promise<void> {
-  const res = await fetch(`/api/menus/buttons/${buttonId}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/menus/buttons/${buttonId}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
@@ -333,7 +336,7 @@ export interface DetailInput {
 }
 
 export async function createDetail(menuId: string, input: DetailInput): Promise<MenuDetail> {
-  const res = await fetch(`/api/menus/${menuId}/details`, {
+  const res = await apiFetch(`/api/menus/${menuId}/details`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(input),
@@ -343,7 +346,7 @@ export async function createDetail(menuId: string, input: DetailInput): Promise<
 
 /** 상세 섹션 부분 수정 — name 은 키라 보내지 않는다(만든 뒤 잠금). */
 export async function updateDetail(detailId: string, patch: Partial<Omit<DetailInput, 'name'>>): Promise<MenuDetail> {
-  const res = await fetch(`/api/menus/details/${detailId}`, {
+  const res = await apiFetch(`/api/menus/details/${detailId}`, {
     method: 'PATCH',
     headers: JSON_HEADERS,
     body: JSON.stringify(patch),
@@ -352,12 +355,12 @@ export async function updateDetail(detailId: string, patch: Partial<Omit<DetailI
 }
 
 export async function deleteDetail(detailId: string): Promise<void> {
-  const res = await fetch(`/api/menus/details/${detailId}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/menus/details/${detailId}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
 export async function createDetailColumn(detailId: string, input: ColumnInput): Promise<MenuDetailColumn> {
-  const res = await fetch(`/api/menus/details/${detailId}/columns`, {
+  const res = await apiFetch(`/api/menus/details/${detailId}/columns`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(input),
@@ -370,7 +373,7 @@ export async function updateDetailColumn(
   columnId: string,
   patch: Partial<Omit<ColumnInput, 'name'>>,
 ): Promise<MenuDetailColumn> {
-  const res = await fetch(`/api/menus/detail-columns/${columnId}`, {
+  const res = await apiFetch(`/api/menus/detail-columns/${columnId}`, {
     method: 'PATCH',
     headers: JSON_HEADERS,
     body: JSON.stringify(patch),
@@ -379,7 +382,7 @@ export async function updateDetailColumn(
 }
 
 export async function deleteDetailColumn(columnId: string): Promise<void> {
-  const res = await fetch(`/api/menus/detail-columns/${columnId}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/menus/detail-columns/${columnId}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 
@@ -397,7 +400,7 @@ export interface DetailButtonInput {
 }
 
 export async function createDetailButton(detailId: string, input: DetailButtonInput): Promise<MenuDetailButton> {
-  const res = await fetch(`/api/menus/details/${detailId}/buttons`, {
+  const res = await apiFetch(`/api/menus/details/${detailId}/buttons`, {
     method: 'POST',
     headers: JSON_HEADERS,
     body: JSON.stringify(input),
@@ -410,7 +413,7 @@ export async function updateDetailButton(
   buttonId: string,
   patch: Partial<Omit<DetailButtonInput, 'name'>>,
 ): Promise<MenuDetailButton> {
-  const res = await fetch(`/api/menus/detail-buttons/${buttonId}`, {
+  const res = await apiFetch(`/api/menus/detail-buttons/${buttonId}`, {
     method: 'PATCH',
     headers: JSON_HEADERS,
     body: JSON.stringify(patch),
@@ -419,6 +422,6 @@ export async function updateDetailButton(
 }
 
 export async function deleteDetailButton(buttonId: string): Promise<void> {
-  const res = await fetch(`/api/menus/detail-buttons/${buttonId}`, { method: 'DELETE' });
+  const res = await apiFetch(`/api/menus/detail-buttons/${buttonId}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
