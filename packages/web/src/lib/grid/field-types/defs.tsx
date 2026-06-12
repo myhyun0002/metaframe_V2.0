@@ -28,6 +28,7 @@ import {
 import { deserializeByColType } from '@metaframe/web/lib/grid/types';
 import { arrayItems } from '@metaframe/web/lib/grid/display-ref';
 import { fileDisplayText, fileUrl, isFileEnvelope, isImageMime, parseFileEnvelope } from '@metaframe/web/lib/grid/file-envelope';
+import { fileIconFor } from '@metaframe/web/lib/grid/file-icon';
 import { FileUploadCell } from '@metaframe/web/components/data-grid/file-upload-cell';
 import { GridThumbnail } from '@metaframe/web/components/data-grid/grid-thumbnail';
 
@@ -774,15 +775,19 @@ registerFieldType({
     }
     const href = fileUrl(env.fileId);
     if (isImageMime(env.mime)) return <GridThumbnail src={href} title={env.name || env.fileId} />;
+    // 비이미지 — 종류 아이콘(편집 미리보기와 같은 매핑)+파일명 다운로드 링크.
+    const Icon = fileIconFor(env.mime);
     return (
       <a
         href={href}
         target="_blank"
         rel="noreferrer"
         download
-        className="text-primary underline-offset-2 hover:underline"
+        title={env.name || env.fileId}
+        className="inline-flex max-w-full items-center gap-1.5 text-primary underline-offset-2 hover:underline"
       >
-        {env.name || env.fileId}
+        <Icon className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="truncate">{env.name || env.fileId}</span>
       </a>
     );
   },

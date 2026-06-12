@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  fileCategory,
   fileDisplayText,
   fileUrl,
+  humanFileSize,
   isFileEnvelope,
   isImageMime,
   parseFileEnvelope,
@@ -56,4 +58,41 @@ test('fileUrl: same-origin /api 프록시 경로', () => {
 test('isImageMime: image/* 만 썸네일 분기', () => {
   assert.equal(isImageMime('image/png'), true);
   assert.equal(isImageMime('application/pdf'), false);
+});
+
+test('parseFileEnvelope: sizeBytes 는 유한한 숫자만 옵셔널로 받는다(옛 envelope 호환)', () => {
+  assert.deepEqual(parseFileEnvelope(JSON.stringify({ fileId: 'f1', name: 'a', mime: 'image/png', sizeBytes: 2048 })), {
+    fileId: 'f1',
+    name: 'a',
+    mime: 'image/png',
+    sizeBytes: 2048,
+  });
+  // sizeBytes 없으면 키 자체가 없다(파리티 — 옛 envelope 와 deepEqual 동일).
+  assert.equal('sizeBytes' in parseFileEnvelope(JSON.stringify({ fileId: 'f2', name: 'a', mime: 'x' })), false);
+  // 비숫자·무한대는 무시한다.
+  assert.equal('sizeBytes' in parseFileEnvelope(JSON.stringify({ fileId: 'f3', sizeBytes: 'big' })), false);
+});
+
+test('humanFileSize: 바이트를 인간친화 단위로(B·KB·MB) — 양수만, 그 외 빈 문자열', () => {
+  assert.equal(humanFileSize(512), '512 B');
+  assert.equal(humanFileSize(2048), '2 KB');
+  assert.equal(humanFileSize(1024 * 1024 * 2.3), '2.3 MB');
+  assert.equal(humanFileSize(0), '0 B');
+  assert.equal(humanFileSize(-1), '');
+  assert.equal(humanFileSize(undefined), '');
+  assert.equal(humanFileSize(Infinity), '');
+});
+
+test('fileCategory: MIME 을 종류로 분류(아이콘 매핑의 단일 출처)', () => {
+  assert.equal(fileCategory('image/png'), 'image');
+  assert.equal(fileCategory('application/pdf'), 'document');
+  assert.equal(fileCategory('text/plain'), 'document');
+  assert.equal(fileCategory('application/vnd.ms-excel'), 'spreadsheet');
+  assert.equal(fileCategory('text/csv'), 'spreadsheet');
+  assert.equal(fileCategory('application/json'), 'code');
+  assert.equal(fileCategory('application/zip'), 'archive');
+  assert.equal(fileCategory('audio/mpeg'), 'audio');
+  assert.equal(fileCategory('video/mp4'), 'video');
+  assert.equal(fileCategory('application/octet-stream'), 'file');
+  assert.equal(fileCategory(''), 'file');
 });

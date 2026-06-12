@@ -55,3 +55,29 @@
 - **자동오픈 분기**: `autoFocusOpen`(=picker)을 file 셀 안에서 **빈 값일 때만**으로 가른다 — 빈 셀 편집 진입=파일창 자동 오픈(바로 고르는 게 자연스러움·§7.5), 값 있으면 자동 오픈 금지→미리보기 먼저·[변경]을 눌러야만 파일창(실수 덮어쓰기 방지·사용자 명시). 깨진 값(비-envelope·비빈)도 "값 있음"으로 보아 자동 오픈하지 않는다.
 - **팝업 보장**: [파일 선택]/[변경] onClick=openDialog 직접 제스처(자동 오픈이 브라우저에 막혀도 클릭=반드시 열림).
 - **계약 파리티**: envelope 형상·paste·validate·표시 render·`POST /files` 흐름·상태 3종(업로드/실패 3요소/성공) 전부 불변. `messages.grid.upload` +`change`·`imageError`(단일 출처).
+
+## §6.2 후속 — 삭제·타입 아이콘·썸네일/크기 다듬기(2026-06-12·구현 완료)
+
+L2 요청 갭(삭제·비이미지 타입 아이콘)과 UI/UX 다듬기를 묶어 구현한다. file 업로드 UX 완성.
+
+- **파일 삭제**: 값이 있는 file 셀의 미리보기에 `[변경]`+`[삭제]` 2버튼. **삭제 = 셀 값을 빈 값(`''`)으로**
+  두고 편집 종료(dirty)·행 저장 때 참조를 끊는다. temp 파일은 **즉시 DELETE 하지 않고 서버 고아 GC 가
+  한곳에서 회수**(GC 일원화·undo 안전 — 셀 값 undo 로 되돌릴 수 있음). `messages.grid.upload.remove`.
+- **비이미지 타입 아이콘**: MIME → lucide 아이콘 단일 출처 헬퍼 `file-icon.tsx`(`fileIconFor`)+분류
+  `fileCategory`(file-envelope·순수·.mjs). 표시 셀(file display)·편집 미리보기(FileUploadCell)가 **같은
+  아이콘 공유**(§3.5). 분기 사다리 대신 카테고리→아이콘 룩업 맵(데이터 주도·§3.2). FileText·FileSpreadsheet·
+  FileCode·FileArchive·FileAudio·FileVideo·FileImage·File.
+- **썸네일 크기**: `GridThumbnail` 8(32px)→10(40px)·폴백 아이콘 동반 확대(단일 출처라 image/file 동시 적용).
+- **파일 크기 표시**: `FileEnvelope` +`sizeBytes?`(옵셔널)·`humanFileSize`(순수 — `2.3 MB` 식). 업로드 응답의
+  `sizeBytes`(이미 반환되던 값)를 envelope 에 담아 비이미지 미리보기에 표시. **옛 envelope(size 없음)와 호환**
+  — 옵셔널 파싱이라 없으면 미표시, paste/validate 는 fileId 만 보므로 영향 0.
+- **버튼 또렷**: [변경]=primary 테두리·[삭제]=destructive 테두리(솔리드 채움 금지·§7.3)·파일명 truncate+title.
+
+### 계약 영향(비파괴 additive)
+
+- envelope **`sizeBytes?` 옵셔널 추가** — 형상 확장(옛 envelope 유효·paste/validate 불변). 삭제=빈 값(기존
+  검증이 빈 값 허용). 표시 render·즉시 업로드·`POST /files` 흐름·상태 3종 전부 불변. `file-icon` 은 web 내부
+  순수 추가. **L2 통보: 파일 업로드 묶음(0055~0057)에 §6 후속(삭제·타입 아이콘)이 합류 = 묶음 완성**
+  (전부 비파괴 additive·발송은 사용자 지시 후).
+- **드래그앤드롭·진행률 보류**: 그리드 편집 셀은 공간 제약이 커 셀 안 DnD/진행 바가 어색하다 — 후속(YAGNI,
+  0056/0057 의 멀티파일·라이트박스 기각과 같은 근거). 즉시 업로드는 작은 파일이라 진행률 가치도 낮다.
