@@ -1,3 +1,4 @@
+import { CrudPermissionProvisioner } from '../../../shared/auth/crud-permission-provisioner';
 import { EntityDef } from '../domain/model/entity-def';
 import { EntityDefRepository } from '../domain/port/out/entity-def-repository';
 import { ManageEntityDefsService } from './manage-entity-defs.service';
@@ -19,7 +20,8 @@ function setup(all: EntityDef[]) {
     applyEntityChanges: jest.fn().mockResolvedValue(undefined),
     applyColumnChanges: jest.fn().mockResolvedValue(undefined),
   } as unknown as EntityDefRepository;
-  return { defs, service: new ManageEntityDefsService(defs) };
+  const crudPermissions: CrudPermissionProvisioner = { provisionForEntity: jest.fn().mockResolvedValue(undefined) };
+  return { defs, crudPermissions, service: new ManageEntityDefsService(defs, crudPermissions) };
 }
 
 describe('ManageEntityDefsService (엔티티 메타 관리)', () => {
@@ -51,5 +53,17 @@ describe('ManageEntityDefsService (엔티티 메타 관리)', () => {
     const saved = await service.saveColumns('missing', { created: [], updated: [], deleted: [] });
     expect(saved).toBe(false);
     expect(defs.applyColumnChanges).not.toHaveBeenCalled();
+  });
+
+  it('saveEntities 는 새로 만든 엔티티마다 CRUD 권한 자동 시드를 부른다(생성된 것만)', async () => {
+    const { service, crudPermissions } = setup([]);
+    await service.saveEntities({
+      created: [def('orders'), def('items')],
+      updated: [{ id: 'e-widgets', patch: { description: 'x' } }],
+      deleted: ['e-old'],
+    });
+    expect(crudPermissions.provisionForEntity).toHaveBeenCalledTimes(2);
+    expect(crudPermissions.provisionForEntity).toHaveBeenCalledWith('orders');
+    expect(crudPermissions.provisionForEntity).toHaveBeenCalledWith('items');
   });
 });
