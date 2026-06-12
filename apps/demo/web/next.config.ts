@@ -11,6 +11,10 @@ import type { NextConfig } from 'next';
 const API_BASE_URL = process.env.API_BASE_URL ?? 'http://localhost:4000';
 
 const nextConfig: NextConfig = {
+  // 산출물 디렉터리. dev(next dev)와 production build 가 같은 폴더를 공유하면 매니페스트가 서로
+  // 덮어써져 손상되므로(routes-manifest ENOENT 등), build 는 NEXT_DIST_DIR=.next-build 로 분리해 돌린다.
+  // 미설정(dev)이면 기본 .next 를 그대로 쓴다 — dev 를 켜둔 채로 build 게이트를 돌려도 충돌하지 않는다.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   // 워크스페이스 루트에 lockfile 이 있어 Next 의 루트 추론이 흔들릴 수 있다 — 추적 기준을 이 앱으로 고정.
   outputFileTracingRoot: import.meta.dirname,
   // 프레임워크 프론트 패키지는 TS 소스 배포 — Next 가 앱과 함께 컴파일한다(자체 빌드 0).
