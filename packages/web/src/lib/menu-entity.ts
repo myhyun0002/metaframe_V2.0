@@ -31,6 +31,66 @@ export function menuCrudKey(entity: string, action: CrudMatrixAction): string {
   return `${entity}:${action}`;
 }
 
+/** 권한 모달이 보는 메뉴 노드 최소 형상 — MenuNode 가 이 형상을 만족한다(구조 타입). */
+export interface PermissionMenuNode {
+  id: string;
+  name: string;
+  label: string;
+  menuType: 'MENU' | 'SCREEN';
+  resourceUrl: string | null;
+  authority: string[] | null;
+  children: PermissionMenuNode[];
+}
+
+/**
+ * 메뉴의 권한 베이스 — 데이터 화면이면 엔티티명, 그 외 SCREEN 이면 메뉴 이름, 그룹(MENU)이면 null.
+ * `{base}:{action}` CUD 권한 키와 백엔드 `menuPermissionBase`(auth)의 환원이 갈라지지 않는 단일 출처(웹측).
+ */
+export function menuPermissionBase(menu: {
+  resourceUrl: string | null;
+  menuType: 'MENU' | 'SCREEN';
+  name: string;
+}): string | null {
+  return entityOfMenu(menu) ?? (menu.menuType === 'SCREEN' ? menu.name : null);
+}
+
+/** 권한 격자 한 행 — 모든 SCREEN 메뉴(데이터·시스템·커스텀). read=authority·CUD={base}:{action}. */
+export interface PermissionScreen {
+  id: string;
+  label: string;
+  /** `{base}:{action}` 의 베이스 — 데이터=entity·시스템/커스텀=menu.name. */
+  base: string;
+  /** 데이터 화면(resourceUrl=/data/{entity}) 여부 — read 토글 시 `{base}:read` 동반 부여/회수. */
+  isData: boolean;
+  /** 이 메뉴의 현재 가시성 역할 목록(read 토글 대상). null/빈 배열=무제한. */
+  authority: string[] | null;
+  depth: number;
+}
+
+/**
+ * 메뉴 트리(서브트리 포함)에서 권한 격자에 올릴 **모든 SCREEN 메뉴**를 평탄화한다 — 깊이 순서 보존.
+ * 데이터 화면뿐 아니라 시스템/커스텀 화면(resourceUrl 없는 SCREEN)도 포함한다(menuPermissionBase 가 베이스를 가른다).
+ * 그룹(MENU)은 읽고 쓸 화면이 없어 행에서 빠지되 자식은 계속 탐색한다.
+ */
+export function collectPermissionScreens(nodes: PermissionMenuNode[], depth = 0): PermissionScreen[] {
+  const out: PermissionScreen[] = [];
+  for (const node of nodes) {
+    const base = menuPermissionBase(node);
+    if (base) {
+      out.push({
+        id: node.id,
+        label: node.label,
+        base,
+        isData: entityOfMenu(node) !== null,
+        authority: node.authority,
+        depth,
+      });
+    }
+    out.push(...collectPermissionScreens(node.children, depth + 1));
+  }
+  return out;
+}
+
 /** 트리에서 CRUD 격자에 올릴 화면 메뉴 한 행 — 라벨·엔티티·트리 깊이(들여쓰기). */
 export interface ScreenMenu {
   id: string;

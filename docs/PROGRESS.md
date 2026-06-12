@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-06-13 · 계정·역할·권한 화면 s2 — 권한 모달을 모든 SCREEN 메뉴 × 조회/생성/수정/삭제로 확장 (ADR 0073)
+
+- **무엇을**: 권한 모달을 메뉴 단위 권한 모델로 전환. **① 순수 헬퍼(packages/web `menu-entity.ts`)**:
+  `menuPermissionBase`(데이터→entity·시스템 SCREEN→name·그룹→null·웹측 단일 출처)·`collectPermissionScreens`
+  (트리에서 **모든 SCREEN 메뉴** 평탄화 — 기존 collectScreenMenus 는 데이터 화면만·신규는 시스템/커스텀 포함·
+  base/isData/authority/depth). **② 클라(`tenant-admin-client.ts`)**: `addMenuAuthority`·`removeMenuAuthority`
+  (s1 `/admin/menus/:id/authority` 토글). **③ 모달 재작성(데모)**: 좌 전체 메뉴 트리·우 선택 서브트리의 모든
+  SCREEN × **조회·생성·수정·삭제** 격자. **조회=authority 토글(가시성 단일 출처)** — 데이터 화면은 `{base}:read`
+  동반 부여/회수·**조회 끄면 같은 행 CUD 비활성**(상위 게이트). 생성·수정·삭제=`{base}:{action}` 부여/회수
+  (낙관적·실패 롤백·canGrant 위임 경계). 기존 "강제 예정" 배지·CRUD만 격자·하단 버튼키 섹션 폐기(시스템 CUD
+  실강제로 불필요). 메시지 컬럼 라벨 조회/생성/수정/삭제+read 게이트 힌트.
+- **검증결과**: web .mjs **62**(+2·menuPermissionBase·collectPermissionScreens)·depcruise(위반0)·demo:check
+  (next build green — 클라/서버 경계·noUnusedLocals 통과)·unit 280(백엔드 무변경·test:it/dist/build s1 그대로).
+  s2 변경=web/demo only(백엔드 0). 계약: packages/web 순수 헬퍼·클라 함수 additive(§8.3). 화면 시각검증=데모 몫.
+- **다음 할 일**: s3(계정/역할 화면 분리·GridChrome 다중선택·모달을 /roles 로 이동) → s4(데모 시드/리셋·death-meta 표본).
+
 ## 2026-06-13 · 계정·역할·권한 화면 s1 — 메뉴 가시성 토글 API + 버튼 action 서버 필터(시스템 CUD 실강제) + I-49 (ADR 0073 보강·0074·0075)
 
 - **무엇을**: 메뉴 단위 권한 모델의 백엔드 엔진. **① I-49(ADR 0075)**: `data-source-options.ts`·`test/it-db-name.ts`

@@ -77,6 +77,22 @@ export function getMenuTreeClient(): Promise<MenuNode[]> {
   return request('/api/menus');
 }
 
+/**
+ * 메뉴 가시성(read) 토글 — 역할명을 메뉴 authority 에 더한다(그 역할 보유자에게 메뉴가 보인다).
+ * authority 가 가시성 단일 출처(§3.5)라, 권한 모달의 "조회" 체크가 이 호출이다. @admin·자기 도메인만(서버 강제).
+ */
+export function addMenuAuthority(menuId: string, role: string): Promise<void> {
+  return request(`/api/admin/menus/${menuId}/authority`, {
+    method: 'POST',
+    body: JSON.stringify({ role }),
+  });
+}
+
+/** 메뉴 가시성(read) 토글 해제 — 역할명을 메뉴 authority 에서 뺀다(그 역할 보유자는 메뉴를 못 본다). */
+export function removeMenuAuthority(menuId: string, role: string): Promise<void> {
+  return request(`/api/admin/menus/${menuId}/authority/${encodeURIComponent(role)}`, { method: 'DELETE' });
+}
+
 // ── super 영역(플랫폼 운영자) ───────────────────────────────────────────────
 
 export function listDomains(): Promise<DomainView[]> {

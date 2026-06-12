@@ -794,12 +794,7 @@ export default function AccountAdminPage() {
 
       {/* 역할 권한 모달(메뉴 트리 × CRUD) */}
       {modalRole && (
-        <RolePermissionModal
-          role={modalRole}
-          permissions={permissions}
-          canGrant={canGrant}
-          onClose={() => setModalRole(null)}
-        />
+        <RolePermissionModal role={modalRole} canGrant={canGrant} onClose={() => setModalRole(null)} />
       )}
     </div>
   );

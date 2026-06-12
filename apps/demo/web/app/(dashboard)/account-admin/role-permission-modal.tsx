@@ -12,23 +12,26 @@ import {
 } from '@metaframe/web/components/ui/dialog';
 import type { MenuNode } from '@metaframe/web/lib/api';
 import {
-  PermissionView,
   RoleView,
+  addMenuAuthority,
   getMenuTreeClient,
   grantPermission,
+  removeMenuAuthority,
   revokePermission,
   rolePermissions,
 } from '@metaframe/web/lib/tenant-admin-client';
-import { collectScreenMenus, menuCrudKey } from '@metaframe/web/lib/menu-entity';
-import { CRUD_MATRIX_ACTIONS, nonCrudKeys } from '@metaframe/web/lib/crud-matrix';
+import { collectPermissionScreens, menuCrudKey } from '@metaframe/web/lib/menu-entity';
 import { messages } from '@/lib/messages';
 
 const mx = messages.b2b.admin.matrix;
 const a = messages.b2b.account;
 
+/** 격자 컬럼 — 조회(가시성)·생성·수정·삭제 순서. 조회=authority, 나머지=role_permission. */
+const ACTIONS = ['read', 'create', 'update', 'delete'] as const;
+type Action = (typeof ACTIONS)[number];
+
 interface Props {
   role: RoleView;
-  permissions: PermissionView[];
   canGrant: (key: string) => boolean;
   onClose: () => void;
 }
@@ -79,16 +82,21 @@ function MenuTree({
 }
 
 /**
- * 역할 권한 모달 — 메뉴 트리를 권위로 역할의 화면(CRUD)·버튼 권한을 켜고 끈다.
+ * 역할 권한 모달 — 메뉴 트리를 권위로 역할의 조회(가시성)·생성·수정·삭제 권한을 켜고 끈다.
  *
- * 역할: 좌측 메뉴 트리에서 메뉴를 고르면, 우측에 그 서브트리의 화면(`resourceUrl=/data/{entity}`)마다
- *       읽기/생성/수정/삭제 체크 격자가 뜬다. 체크 = `{entity}:{action}` 권한을 역할에 부여/회수(위임 경계
- *       0060 — 못 줄 권한은 비활성·서버 최종 강제). 하단에 버튼/기타 권한 격자를 둔다.
- * 운영: 열릴 때 메뉴 트리와 역할의 보유 권한을 받아 3상태로 그린다. 토글은 낙관적이고 실패 시 롤백+토스트.
+ * 역할: 좌측 메뉴 트리에서 메뉴를 고르면, 우측에 그 서브트리의 **모든 SCREEN 메뉴**(데이터·시스템·커스텀)
+ *       마다 조회/생성/수정/삭제 격자가 뜬다. **조회(read)=메뉴 가시성 단일 출처(menus.authority)** — 켜면
+ *       그 역할에 메뉴가 보이고 끄면 사이드바에서 사라진다(데이터 화면은 `{entity}:read` 동반). **생성·수정·
+ *       삭제=`{base}:{action}` role_permission** — 켜면 그 동작 버튼이 화면에 보이고 끄면 서버가 메타에서
+ *       제거한다(死메타 0·우회 불가). 조회를 꺼두면 같은 행의 CUD 는 비활성(조회=상위 게이트).
+ * 운영: 열릴 때 메뉴 트리와 역할의 보유 권한을 받아 3상태로 그린다. 토글은 낙관적이고 실패 시 롤백+토스트
+ *       (서버가 @admin·위임 경계·테넌트를 최종 강제).
  */
-export function RolePermissionModal({ role, permissions, canGrant, onClose }: Props) {
+export function RolePermissionModal({ role, canGrant, onClose }: Props) {
   const [tree, setTree] = useState<MenuNode[] | null>(null);
   const [rolePerms, setRolePerms] = useState<Set<string>>(new Set());
+  // 이 역할에게 가시(authority 에 역할명 포함)한 메뉴 id 집합 — 조회 컬럼의 체크 상태.
+  const [readMenus, setReadMenus] = useState<Set<string>>(new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -104,6 +112,11 @@ export function RolePermissionModal({ role, permissions, canGrant, onClose }: Pr
         if (!alive) return;
         setTree(menus);
         setRolePerms(new Set(keys));
+        // authority 에 이 역할명이 든 SCREEN 메뉴 = 조회 켜진 메뉴.
+        const reads = collectPermissionScreens(menus)
+          .filter((s) => (s.authority ?? []).includes(role.name))
+          .map((s) => s.id);
+        setReadMenus(new Set(reads));
         setSelectedId(menus[0]?.id ?? null);
       } catch {
         if (alive) setError(true);
@@ -114,10 +127,45 @@ export function RolePermissionModal({ role, permissions, canGrant, onClose }: Pr
     return () => {
       alive = false;
     };
-  }, [role.id]);
+  }, [role.id, role.name]);
 
-  /** 권한 키 토글 — 낙관적 변경 후 grant/revoke, 실패면 롤백+토스트(서버가 최종 강제). */
-  async function toggle(key: string, currentlyHas: boolean) {
+  /** 조회(가시성) 토글 — authority 부여/회수(+데이터 화면은 `{base}:read` 동반). 낙관적·실패 롤백. */
+  async function toggleRead(menuId: string, base: string, isData: boolean, currentlyOn: boolean) {
+    if (busy) return;
+    const prevReads = readMenus;
+    const prevPerms = rolePerms;
+    const nextReads = new Set(prevReads);
+    const nextPerms = new Set(prevPerms);
+    const readKey = menuCrudKey(base, 'read');
+    if (currentlyOn) {
+      nextReads.delete(menuId);
+      if (isData) nextPerms.delete(readKey);
+    } else {
+      nextReads.add(menuId);
+      if (isData) nextPerms.add(readKey);
+    }
+    setReadMenus(nextReads);
+    setRolePerms(nextPerms);
+    setBusy(true);
+    try {
+      if (currentlyOn) {
+        await removeMenuAuthority(menuId, role.name);
+        if (isData) await revokePermission(role.id, readKey);
+      } else {
+        await addMenuAuthority(menuId, role.name);
+        if (isData) await grantPermission(role.id, readKey);
+      }
+    } catch (err) {
+      setReadMenus(prevReads);
+      setRolePerms(prevPerms);
+      toast(err instanceof Error ? err.message : messages.b2b.error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** 생성·수정·삭제 토글 — `{base}:{action}` 권한 부여/회수. 낙관적·실패 롤백(서버 최종 강제). */
+  async function toggleCud(key: string, currentlyHas: boolean) {
     if (busy) return;
     const prev = rolePerms;
     const next = new Set(prev);
@@ -136,14 +184,13 @@ export function RolePermissionModal({ role, permissions, canGrant, onClose }: Pr
     }
   }
 
-  // 선택 노드 서브트리의 화면 메뉴(자신+하위) — resourceUrl 있는 것만.
+  // 선택 노드 서브트리의 모든 SCREEN 메뉴(자신+하위) — 데이터·시스템·커스텀 전부.
   const selectedNode = tree && selectedId ? findNode(tree, selectedId) : null;
-  const screenMenus = selectedNode ? collectScreenMenus([selectedNode]) : [];
-  const buttonKeys = nonCrudKeys(permissions.map((p) => p.key));
+  const screens = selectedNode ? collectPermissionScreens([selectedNode]) : [];
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-5xl">
         <DialogTitle>
           {mx.title} — {role.name}
         </DialogTitle>
@@ -157,9 +204,9 @@ export function RolePermissionModal({ role, permissions, canGrant, onClose }: Pr
         ) : error ? (
           <p className="py-6 text-sm text-destructive">{messages.b2b.error}</p>
         ) : (
-          <div className="flex max-h-[70vh] gap-4 overflow-auto">
-            {/* 좌: 메뉴 트리 */}
-            <div className="w-52 shrink-0 self-start rounded-md border border-border bg-muted/30 p-2">
+          <div className="flex max-h-[72vh] gap-4 overflow-hidden">
+            {/* 좌: 전체 메뉴 트리 */}
+            <div className="w-52 shrink-0 self-start overflow-auto rounded-md border border-border bg-muted/30 p-2">
               <h3 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{mx.screensTitle}</h3>
               {tree && tree.length > 0 ? (
                 <MenuTree nodes={tree} selectedId={selectedId} onSelect={setSelectedId} />
@@ -168,74 +215,65 @@ export function RolePermissionModal({ role, permissions, canGrant, onClose }: Pr
               )}
             </div>
 
-            {/* 우: 선택 메뉴 서브트리의 화면 × CRUD + 버튼 */}
-            <div className="min-w-0 flex-1 space-y-5">
-              <div className="space-y-2">
-                <h3 className="text-xs font-medium text-muted-foreground">{mx.screenCol} (CRUD)</h3>
-                {screenMenus.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">{mx.noScreens}</p>
-                ) : (
-                  <table className="w-full border-collapse text-sm">
-                    <thead className="sticky top-0 z-10 bg-background">
-                      <tr className="border-b text-muted-foreground">
-                        <th className="py-1.5 pr-4 text-left font-medium">{mx.screenCol}</th>
-                        {CRUD_MATRIX_ACTIONS.map((ac) => (
-                          <th key={ac} className="w-12 py-1.5 text-center font-medium">
-                            {mx.cols[ac]}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {screenMenus.map((screen) => (
+            {/* 우: 선택 메뉴 서브트리의 SCREEN × (조회/생성/수정/삭제) */}
+            <div className="min-w-0 flex-1 space-y-2 overflow-auto">
+              <p className="text-xs text-muted-foreground">{mx.readGateHint}</p>
+              {screens.length === 0 ? (
+                <p className="text-xs text-muted-foreground">{mx.noScreens}</p>
+              ) : (
+                <table className="w-full border-collapse text-sm">
+                  <thead className="sticky top-0 z-10 bg-background">
+                    <tr className="border-b text-muted-foreground">
+                      <th className="py-1.5 pr-4 text-left font-medium">{mx.screenCol}</th>
+                      {ACTIONS.map((ac) => (
+                        <th key={ac} className="w-16 py-1.5 text-center font-medium">
+                          {mx.cols[ac]}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {screens.map((screen) => {
+                      const readOn = readMenus.has(screen.id);
+                      return (
                         <tr key={screen.id} className="border-b last:border-0">
                           <td className="py-1 pr-4" style={{ paddingLeft: screen.depth * 10 }}>
                             <span className="text-sm">{screen.label}</span>
-                            <span className="ml-1 font-mono text-[10px] text-muted-foreground">
-                              {screen.entity}
-                            </span>
+                            <span className="ml-1 font-mono text-[10px] text-muted-foreground">{screen.base}</span>
                           </td>
-                          {CRUD_MATRIX_ACTIONS.map((ac) => {
-                            const key = menuCrudKey(screen.entity, ac);
+                          {ACTIONS.map((ac) => {
+                            if (ac === 'read') {
+                              return (
+                                <td key={ac} className="py-1 text-center">
+                                  <input
+                                    type="checkbox"
+                                    checked={readOn}
+                                    disabled={busy}
+                                    onChange={() => void toggleRead(screen.id, screen.base, screen.isData, readOn)}
+                                    aria-label={`${screen.base}:read`}
+                                  />
+                                </td>
+                              );
+                            }
+                            const key = menuCrudKey(screen.base, ac as Action);
                             return (
                               <td key={ac} className="py-1 text-center">
                                 <input
                                   type="checkbox"
                                   checked={rolePerms.has(key)}
-                                  disabled={busy || !canGrant(key)}
-                                  onChange={() => void toggle(key, rolePerms.has(key))}
+                                  disabled={busy || !readOn || !canGrant(key)}
+                                  onChange={() => void toggleCud(key, rolePerms.has(key))}
                                   aria-label={key}
                                 />
                               </td>
                             );
                           })}
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-medium text-muted-foreground">{mx.buttonsTitle}</h3>
-                {buttonKeys.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">{mx.noButtons}</p>
-                ) : (
-                  <div className="flex flex-wrap gap-x-4 gap-y-1">
-                    {buttonKeys.map((key) => (
-                      <label key={key} className="inline-flex items-center gap-1.5 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={rolePerms.has(key)}
-                          disabled={busy || !canGrant(key)}
-                          onChange={() => void toggle(key, rolePerms.has(key))}
-                        />
-                        <span className="font-mono text-xs">{key}</span>
-                      </label>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
         )}

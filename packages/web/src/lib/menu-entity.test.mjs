@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectScreenMenus, entityOfMenu, menuCrudKey } from './menu-entity.ts';
+import {
+  collectPermissionScreens,
+  collectScreenMenus,
+  entityOfMenu,
+  menuCrudKey,
+  menuPermissionBase,
+} from './menu-entity.ts';
 
 // 메뉴↔엔티티 환원 순수 모델 — resourceUrl→엔티티, 트리 평탄화, 권한 키 생성만 본다(React 없음).
 // 실행: web/ 에서  node --experimental-strip-types --test lib/menu-entity.test.mjs
@@ -39,4 +45,56 @@ test('collectScreenMenus 는 resourceUrl 있는 메뉴만 깊이 순서로 평�
       { entity: 'order', depth: 1 },
     ],
   );
+});
+
+test('menuPermissionBase 는 데이터→entity·시스템 SCREEN→name·그룹→null', () => {
+  assert.equal(
+    menuPermissionBase({ resourceUrl: '/data/order', menuType: 'SCREEN', name: 'orders' }),
+    'order',
+  );
+  assert.equal(menuPermissionBase({ resourceUrl: null, menuType: 'SCREEN', name: 'accounts' }), 'accounts');
+  assert.equal(menuPermissionBase({ resourceUrl: null, menuType: 'MENU', name: 'settings' }), null);
+});
+
+test('collectPermissionScreens 는 모든 SCREEN(데이터·시스템) 을 평탄화하고 그룹은 행에서 뺀다', () => {
+  const tree = [
+    {
+      id: 'g1',
+      name: 'settings',
+      label: '설정',
+      menuType: 'MENU',
+      resourceUrl: null,
+      authority: null,
+      children: [
+        {
+          id: 's1',
+          name: 'orders',
+          label: '주문',
+          menuType: 'SCREEN',
+          resourceUrl: '/data/order',
+          authority: ['viewer'],
+          children: [],
+        },
+        {
+          id: 's2',
+          name: 'accounts',
+          label: '계정',
+          menuType: 'SCREEN',
+          resourceUrl: null,
+          authority: ['@admin'],
+          children: [],
+        },
+      ],
+    },
+  ];
+  const screens = collectPermissionScreens(tree);
+  assert.deepEqual(
+    screens.map((s) => ({ base: s.base, isData: s.isData, depth: s.depth })),
+    [
+      { base: 'order', isData: true, depth: 1 },
+      { base: 'accounts', isData: false, depth: 1 },
+    ],
+  );
+  // authority 가 행에 실려 조회 토글 초기 상태를 만든다.
+  assert.deepEqual(screens[0].authority, ['viewer']);
 });
