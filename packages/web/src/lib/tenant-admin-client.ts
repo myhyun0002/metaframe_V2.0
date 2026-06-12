@@ -26,6 +26,16 @@ export interface AccountView {
   isAdmin: boolean;
 }
 
+/** super 전역 목록의 계정 한 건 — 소속 도메인(domainId)과 권한레벨을 함께 본다(자격 해시 비노출). */
+export interface SuperAccountView {
+  id: string;
+  loginId: string;
+  name: string;
+  status: string;
+  domainId: number;
+  level: 'normal' | 'admin' | 'super';
+}
+
 /** 역할 한 건. */
 export interface RoleView {
   id: string;
@@ -86,6 +96,23 @@ export function designateDomainAdmin(
   });
 }
 
+/** 전 도메인 계정 목록(domainFilter 주면 그 도메인만) — super 전용. */
+export function listAllAccounts(domainFilter?: number): Promise<SuperAccountView[]> {
+  const q = domainFilter != null ? `?domainId=${domainFilter}` : '';
+  return request(`/api/super/accounts${q}`);
+}
+
+/** 계정 권한레벨 변경 — super 전용(활성 도메인 안·자기강등 금지·서버 최종 강제). */
+export function setAccountLevel(
+  accountId: string,
+  level: 'normal' | 'admin' | 'super',
+): Promise<void> {
+  return request(`/api/super/accounts/${accountId}/level`, {
+    method: 'POST',
+    body: JSON.stringify({ level }),
+  });
+}
+
 // ── admin 영역(도메인 운영자) ───────────────────────────────────────────────
 
 /**
@@ -101,11 +128,12 @@ export async function myPermissionKeys(): Promise<string[]> {
  * 현재 사용자의 위임 능력 — 보유 권한 키 + 전 권한 여부(super/admin). 매트릭스 격자가 "켤 수 있는" 칸을 가린다.
  * 전 권한(super/admin)이면 모든 권한을 줄 수 있어(0060 면제) 격자가 다 활성. 서버가 최종 강제이므로 편의일 뿐.
  */
-export async function myAuthority(): Promise<{ keys: string[]; full: boolean }> {
+export async function myAuthority(): Promise<{ keys: string[]; full: boolean; isSuper: boolean }> {
   const me = await request<{ permissions?: unknown; isSuper?: unknown; isAdmin?: unknown }>('/api/auth/me');
   return {
     keys: Array.isArray(me?.permissions) ? (me.permissions as string[]) : [],
     full: me?.isSuper === true || me?.isAdmin === true,
+    isSuper: me?.isSuper === true,
   };
 }
 
@@ -127,6 +155,19 @@ export function createAccount(loginId: string, name: string, password: string): 
 
 export function updateAccount(id: string, patch: { name?: string; status?: string }): Promise<void> {
   return request(`/api/admin/accounts/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+/** 계정 비밀번호 리셋 — admin/super(자기 도메인·정책 검사·서버 최종). */
+export function resetAccountPassword(id: string, password: string): Promise<void> {
+  return request(`/api/admin/accounts/${id}/password`, {
+    method: 'POST',
+    body: JSON.stringify({ password }),
+  });
+}
+
+/** 로그인 잠금 해제 — admin/super(자기 도메인). */
+export function unlockAccount(id: string): Promise<void> {
+  return request(`/api/admin/accounts/${id}/unlock`, { method: 'POST' });
 }
 
 export function accountRoles(id: string): Promise<RoleView[]> {

@@ -58,37 +58,24 @@ const HOME_MENU: MenuSpec = {
   visible: true,
 };
 
-// super 콘솔 — 사이드바 링크용 메뉴. path 가 직접 Next 라우트(/super-console)를 가리키고 그 라우트가
-// catch-all 엔진보다 우선해 렌더하므로 template 은 쓰이지 않는다(페이지가 super 아니면 자체 403 안내).
-const SUPER_CONSOLE_MENU: MenuSpec = {
-  name: 'super-console',
-  label: 'super 콘솔',
-  path: '/super-console',
-  menuType: 'SCREEN',
-  icon: 'shield',
-  template: 'grid',
-  rank: 90,
-  // 특수 토큰 @super — 플랫폼 운영자(is_super) 계정에게만 사이드바에 보인다(메뉴 트리 서버 필터).
-  authority: ['@super'],
-  visible: true,
-};
-
-// 도메인 관리 — admin 영역 사이드바 링크용 메뉴(super 콘솔과 동형·직접 라우트 /domain-admin 가 우선).
-const DOMAIN_ADMIN_MENU: MenuSpec = {
-  name: 'domain-admin',
-  label: '도메인 관리',
-  path: '/domain-admin',
+// 통합 계정 관리 — 계정·역할·권한·도메인을 한 화면(직접 라우트 /account-admin)에서 운영한다. path 가
+// 직접 Next 라우트를 가리키고 catch-all 엔진보다 우선해 렌더하므로 template 은 쓰이지 않는다(페이지가
+// admin·super 가 아니면 자체 403 안내). 도메인 관리(super)·super 콘솔을 흡수한 단일 진입점이다.
+const ACCOUNT_ADMIN_MENU: MenuSpec = {
+  name: 'account-admin',
+  label: '계정 관리',
+  path: '/account-admin',
   menuType: 'SCREEN',
   icon: 'users',
   template: 'grid',
-  rank: 91,
-  // 특수 토큰 @admin — 도메인 운영자(is_admin)·플랫폼 운영자(is_super) 계정에게 보인다.
+  rank: 90,
+  // 특수 토큰 @admin — 도메인 운영자(is_admin)·플랫폼 운영자(is_super) 계정에게 사이드바에 보인다(서버 필터).
   authority: ['@admin'],
   visible: true,
 };
 
-// 폐기 화면 경로 — 데모에서 화면을 내리게 되면 여기 등록한다(지금은 없음 — 빈 호출도 계약 표면 실행).
-const RETIRED_MENU_PATHS: string[] = [];
+// 폐기 화면 경로 — 통합으로 내린 옛 라우트(super 콘솔·도메인 관리)를 메뉴에서 제거한다(cleanupRetiredScreens).
+const RETIRED_MENU_PATHS: string[] = ['/super-console', '/domain-admin'];
 
 /** 데모 DB 가 없으면 만든다(있으면 무시) — postgres 기본 DB 에 붙어 CREATE DATABASE 만 한다. */
 async function ensureDemoDatabase(): Promise<void> {
@@ -116,8 +103,7 @@ async function main(): Promise<void> {
     // 코드그룹 먼저 — 화면 컬럼이 공통코드 그룹을 바인딩하므로 옵션이 비는 틈을 안 만든다.
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
-    await seedScreen(app, SUPER_CONSOLE_MENU, [], []);
-    await seedScreen(app, DOMAIN_ADMIN_MENU, [], []);
+    await seedScreen(app, ACCOUNT_ADMIN_MENU, [], []);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
     await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
@@ -125,7 +111,14 @@ async function main(): Promise<void> {
     await seedAuthAdmin(app, { loginId: 'admin', password: 'admin1234', name: '데모 관리자' });
     // B2B 멀티테넌트 시연 — 플랫폼 운영자(super) 1명 + 샘플 도메인 2개(전부 멱등).
     const accounts = app.get<ManageAuthAccountsUseCase>(MANAGE_AUTH_ACCOUNTS_USE_CASE, { strict: false });
-    await accounts.ensureUser({ loginId: 'super', name: '플랫폼 운영자', password: 'super1234', isSuper: true });
+    // super 는 도메인 운영도 포함하므로(super ⊃ admin) is_admin 도 함께 true — admin 영역 진입을 위해(0068 모델).
+    await accounts.ensureUser({
+      loginId: 'super',
+      name: '플랫폼 운영자',
+      password: 'super1234',
+      isSuper: true,
+      isAdmin: true,
+    });
     const domains = app.get<ManageDomainsUseCase>(MANAGE_DOMAINS_USE_CASE, { strict: false });
     for (const name of ['acme', 'globex']) {
       // 이미 있으면 이름 유일 제약으로 거절되므로 무시한다(시드 재실행 안전).
