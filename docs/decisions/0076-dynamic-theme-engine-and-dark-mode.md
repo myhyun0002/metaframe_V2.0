@@ -1,6 +1,6 @@
 # 0076 — 동적 테마 엔진 + HSL 토큰 전환 + 다크모드 (디자인 시스템 v2)
 
-> 상태: 채택(설계·코드 0) · 날짜: 2026-06-13 · 스펙: [2026-06-13 vben UI/UX 이식](../specs/2026-06-13-vben-uiux-port.md) §1.1·§3(s1~s3)
+> 상태: 채택 · **s1(토큰 HSL+다크) 구현 완료(2026-06-13·demo:check green·백엔드 파리티 280/223)** · 엔진·드로어(s2·s3) 후속 · 날짜: 2026-06-13 · 스펙: [2026-06-13 vben UI/UX 이식](../specs/2026-06-13-vben-uiux-port.md) §1.1·§3(s1~s3)
 > 관련: [0017 프론트엔드 도입·토큰](0017-frontend-introduction-tokens-wiring.md)·[0018 어드민 파운데이션](0018-admin-foundation-adoption.md) · CLAUDE.md §7.1(다크모드 YAGNI 보류 — 이 ADR이 해제)
 
 ## 맥락

@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-06-13 · vben UI/UX 이식 s1 — tokens.css HSL 전환 + 다크 토큰 + @theme hsl() 매핑 (ADR 0076)
+
+- **무엇을**: 디자인 토큰 단일 출처(`packages/web/src/styles/tokens.css`)를 동적 테마·다크의 토대로 전환.
+  **① 색 포맷 HEX→HSL 채널**(28 토큰 전부·`H S% L%`·hsl() 래퍼 없이 — 알파 합성·1색 파생·런타임 주입 대비).
+  **② @theme inline `hsl(var(--x))` 래핑**(유틸리티 이름 bg-primary·text-muted-foreground 등 전부 보존·알파 변형 /90 동작). **③ 기본 primary `212 100% 45%`**(vben default·기존 #2563eb 대체)·ring=primary·primary-hover 파생. **④ `.dark` 블록 신설**(28 토큰 다크값 — 변수 오버라이드 방식이라 화면은 의미 토큰만 쓰고 `<html>.dark` 가 변수만 덮으면 전 화면 전환)+**`@custom-variant dark (&:is(.dark *))`**(`dark:` 유틸 활성). 중립 그레이는 shadcn zinc(hue 240) HSL 변환 유지.
+- **검증결과**: build ✓ · test **280** ✓ · test:it **223** ✓ · depcruise ✓(위반0·87+백엔드) · dist ✓ · **demo:check(next build) ✓**(클린 `.next` 8/8 페이지·CSS "Compiled successfully"). 백엔드 파리티 불변(CSS 변경=백엔드 무영향). **격리 증명**: 첫 빌드의 `/accounts` "Cannot find module" 은 직전 세션 stale `.next` 캐시였음(baseline·내 변경 둘 다 클린 빌드 시 통과). **死메타 점검**: `.dark` 토큰 정의 완료·런타임 토글은 s2 엔진 — 수동 `.dark` 클래스로 즉시 전환 검증 가능(토대 슬라이스·s2 가 바로 이음). **화면 미확인**(§5.2 — 코드 게이트 통과·브라우저 시각 검증은 사용자).
+- **계약(§8.3)**: tokens.css(web 단일 출처) 값/포맷(HEX→HSL)·기본 primary 변경+다크 토큰 추가. **유틸 이름 보존이라 소비 화면 0 변경**(bg-primary 등 동일). L2 통보 묶음(0076~0079+tokens) 합류 — 실제 발송 사용자 지시 후.
+- **다음**: `/next` s2 — 동적 테마 엔진(프리퍼런스 스토어·1색→11단계 파생[theme-colors+@ctrl/tinycolor]·setProperty 런타임 주입·light/dark/auto·14 프리셋). 의존성 2 추가(ADR 0076·정당화 완료).
+- **데모 시각 스모크(사용자)**: `<html>` 에 `class="dark"` 수동 부여 시 전 화면(셸·그리드·팝오버) 다크 전환·라이트 primary 가 vben 블루(212 100% 45%)로 또렷한지 확인.
+
 ## 2026-06-13 · vben UI/UX 전면 이식 — s0 전수 매핑(설계·코드 0) (ADR 0076·0077·0078·0079·스펙 2026-06-13-vben-uiux-port)
 
 - **무엇을**: vben(vue-vben-admin·Vue3·로컬)의 전 UI/UX 를 metaframe(React/Next+shadcn)으로 충실 이식하기 위한
