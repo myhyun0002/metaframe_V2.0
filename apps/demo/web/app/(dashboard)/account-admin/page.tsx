@@ -17,7 +17,6 @@ import {
   createRole,
   designateDomainAdmin,
   getActiveDomain,
-  grantPermission,
   listAccounts,
   listAllAccounts,
   listDomains,
@@ -25,24 +24,17 @@ import {
   listRoles,
   myAuthority,
   resetAccountPassword,
-  revokePermission,
   revokeRole,
-  rolePermissions,
   setAccountLevel,
   setActiveDomain,
   unlockAccount,
   updateAccount,
 } from '@metaframe/web/lib/tenant-admin-client';
-import {
-  CRUD_MATRIX_ACTIONS,
-  buildScreenMatrix,
-  nonCrudKeys,
-} from '@metaframe/web/lib/crud-matrix';
 import { messages } from '@/lib/messages';
+import { RolePermissionModal } from './role-permission-modal';
 
 const a = messages.b2b.account;
 const sup = messages.b2b.super;
-const mx = messages.b2b.admin.matrix;
 
 /** 계정 그리드 한 행 — admin(자기 도메인)·super(전 도메인) 목록을 한 형태로 다룬다. */
 interface AccountRow {
@@ -86,10 +78,8 @@ export default function AccountAdminPage() {
   const [levelFilter, setLevelFilter] = useState<'all' | AccountLevel>('all');
   const [domainFilter, setDomainFilter] = useState<'all' | number>('all');
 
-  // 권한 매트릭스(선택 역할의 격자).
-  const [matrixRoleId, setMatrixRoleId] = useState<string | null>(null);
-  const [rolePerms, setRolePerms] = useState<Set<string>>(new Set());
-  const [matrixBusy, setMatrixBusy] = useState(false);
+  // 역할 권한 모달(메뉴 트리 × CRUD) — 열린 역할(없으면 닫힘).
+  const [modalRole, setModalRole] = useState<RoleView | null>(null);
 
   // 폼·바쁨.
   const [acc, setAcc] = useState({ loginId: '', name: '', password: '' });
@@ -175,36 +165,6 @@ export default function AccountAdminPage() {
     }
   }
 
-  /** 역할 매트릭스 — 역할 선택 시 보유 권한 격자를 로드. */
-  async function selectMatrixRole(roleId: string) {
-    setMatrixRoleId(roleId);
-    try {
-      setRolePerms(new Set(await rolePermissions(roleId)));
-    } catch (err) {
-      toast(err instanceof Error ? err.message : messages.b2b.error);
-    }
-  }
-
-  /** 격자 체크 토글 — 낙관적 변경 후 grant/revoke, 실패면 롤백+토스트. */
-  async function toggle(key: string, currentlyHas: boolean) {
-    if (matrixBusy || !matrixRoleId) return;
-    const prev = rolePerms;
-    const next = new Set(prev);
-    if (currentlyHas) next.delete(key);
-    else next.add(key);
-    setRolePerms(next);
-    setMatrixBusy(true);
-    try {
-      if (currentlyHas) await revokePermission(matrixRoleId, key);
-      else await grantPermission(matrixRoleId, key);
-    } catch (err) {
-      setRolePerms(prev);
-      toast(err instanceof Error ? err.message : messages.b2b.error);
-    } finally {
-      setMatrixBusy(false);
-    }
-  }
-
   const canGrant = (key: string) => fullAuthority || myPerms.includes(key);
 
   // 선택 계정·운영 가능 여부(super 는 활성 도메인 계정만 운영).
@@ -234,10 +194,6 @@ export default function AccountAdminPage() {
       </div>
     );
 
-  const grantablePermissions = permissions.filter((p) => canGrant(p.key));
-  const permKeys = permissions.map((p) => p.key);
-  const screenRows = buildScreenMatrix(permKeys);
-  const buttonKeys = nonCrudKeys(permKeys);
   const domainName = (id?: number) => domains.find((d) => d.id === id)?.name ?? String(id ?? '');
 
   return (
@@ -609,9 +565,23 @@ export default function AccountAdminPage() {
         </section>
       )}
 
-      {/* 역할 + 생성 */}
+      {/* 역할 — 목록(각 역할의 권한 설정 모달) + 생성 */}
       <section className="space-y-3">
         <h2 className="text-sm font-medium">{messages.b2b.admin.rolesTitle}</h2>
+        {roles.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{messages.b2b.admin.empty}</p>
+        ) : (
+          <ul className="max-w-2xl divide-y rounded-md border border-input">
+            {roles.map((r) => (
+              <li key={r.id} className="flex items-center justify-between px-3 py-2 text-sm">
+                <span>{r.name}</span>
+                <Button variant="outline" size="sm" onClick={() => setModalRole(r)}>
+                  {a.permissionsBtn}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => {
@@ -663,108 +633,15 @@ export default function AccountAdminPage() {
         </form>
       </section>
 
-      {/* 권한 매트릭스 — 역할 × 화면(CRUD)·버튼 */}
-      <section className="space-y-3">
-        <header>
-          <h2 className="text-sm font-medium">{mx.title}</h2>
-          <p className="text-xs text-muted-foreground">{mx.subtitle}</p>
-        </header>
-        <div className="flex gap-6">
-          <div className="w-48 shrink-0 space-y-1">
-            <h3 className="text-xs font-medium text-muted-foreground">{mx.rolesTitle}</h3>
-            {roles.length === 0 ? (
-              <p className="text-xs text-muted-foreground">{messages.b2b.admin.empty}</p>
-            ) : (
-              roles.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => void selectMatrixRole(r.id)}
-                  className={`block w-full rounded-md border px-2 py-1 text-left text-sm ${
-                    matrixRoleId === r.id
-                      ? 'border-primary bg-primary/10 font-medium'
-                      : 'border-input hover:bg-muted'
-                  }`}
-                >
-                  {r.name}
-                </button>
-              ))
-            )}
-          </div>
-          <div className="min-w-0 flex-1 space-y-5">
-            {!matrixRoleId ? (
-              <p className="text-sm text-muted-foreground">{mx.pickRoleHint}</p>
-            ) : (
-              <>
-                <div className="space-y-2">
-                  <h3 className="text-xs font-medium text-muted-foreground">{mx.screensTitle}</h3>
-                  {screenRows.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">{mx.noScreens}</p>
-                  ) : (
-                    <table className="border-collapse text-sm">
-                      <thead>
-                        <tr className="border-b text-muted-foreground">
-                          <th className="py-1 pr-4 text-left font-medium">{mx.screenCol}</th>
-                          {CRUD_MATRIX_ACTIONS.map((ac) => (
-                            <th key={ac} className="w-10 py-1 text-center font-medium">
-                              {mx.cols[ac]}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {screenRows.map((row) => (
-                          <tr key={row.entity} className="border-b last:border-0">
-                            <td className="py-1 pr-4 font-mono text-xs">{row.entity}</td>
-                            {CRUD_MATRIX_ACTIONS.map((ac) => {
-                              const key = row.keys[ac];
-                              return (
-                                <td key={ac} className="py-1 text-center">
-                                  {key ? (
-                                    <input
-                                      type="checkbox"
-                                      checked={rolePerms.has(key)}
-                                      disabled={matrixBusy || !canGrant(key)}
-                                      onChange={() => void toggle(key, rolePerms.has(key))}
-                                      aria-label={key}
-                                    />
-                                  ) : (
-                                    <span className="text-muted-foreground">—</span>
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xs font-medium text-muted-foreground">{mx.buttonsTitle}</h3>
-                  {buttonKeys.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">{mx.noButtons}</p>
-                  ) : (
-                    <div className="flex flex-wrap gap-x-4 gap-y-1">
-                      {buttonKeys.map((key) => (
-                        <label key={key} className="inline-flex items-center gap-1.5 text-sm">
-                          <input
-                            type="checkbox"
-                            checked={rolePerms.has(key)}
-                            disabled={matrixBusy || !canGrant(key)}
-                            onChange={() => void toggle(key, rolePerms.has(key))}
-                          />
-                          <span className="font-mono text-xs">{key}</span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </section>
+      {/* 역할 권한 모달(메뉴 트리 × CRUD) */}
+      {modalRole && (
+        <RolePermissionModal
+          role={modalRole}
+          permissions={permissions}
+          canGrant={canGrant}
+          onClose={() => setModalRole(null)}
+        />
+      )}
     </div>
   );
 }

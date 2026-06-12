@@ -65,6 +65,8 @@ export const messages = {
       switchTo: '전환',
       active: (name: string) => `현재 활성 도메인: ${name}`,
       done: '처리했어요.',
+      permissionsBtn: '권한 설정',
+      close: '닫기',
     },
     super: {
       title: 'super 콘솔',
