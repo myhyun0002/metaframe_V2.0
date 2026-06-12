@@ -97,6 +97,23 @@ export async function myPermissionKeys(): Promise<string[]> {
   return Array.isArray(me?.permissions) ? (me.permissions as string[]) : [];
 }
 
+/**
+ * 현재 사용자의 위임 능력 — 보유 권한 키 + 전 권한 여부(super/admin). 매트릭스 격자가 "켤 수 있는" 칸을 가린다.
+ * 전 권한(super/admin)이면 모든 권한을 줄 수 있어(0060 면제) 격자가 다 활성. 서버가 최종 강제이므로 편의일 뿐.
+ */
+export async function myAuthority(): Promise<{ keys: string[]; full: boolean }> {
+  const me = await request<{ permissions?: unknown; isSuper?: unknown; isAdmin?: unknown }>('/api/auth/me');
+  return {
+    keys: Array.isArray(me?.permissions) ? (me.permissions as string[]) : [],
+    full: me?.isSuper === true || me?.isAdmin === true,
+  };
+}
+
+/** 역할의 현재 보유 권한 키 목록 — 매트릭스 격자의 초기 체크 상태. */
+export function rolePermissions(roleId: string): Promise<string[]> {
+  return request(`/api/admin/roles/${roleId}/permissions`);
+}
+
 export function listAccounts(): Promise<AccountView[]> {
   return request('/api/admin/accounts');
 }

@@ -111,6 +111,6 @@ bulk 는 한 트랜잭션에 created/updated/deleted 가 섞일 수 있으므로
 ## 8. 슬라이스(구현 — 게이트로 판정되는 최대 단위)
 
 - **s1 백엔드(권한 키 + CRUD 가드 + 자동 시드)** — **구현 완료(2026-06-12)**: 순수 헬퍼·`CrudPermissionProvisioner` 포트(shared·PlatformModule 제공)+auth 구현(AuthModule 등록)+`saveEntities` created 훅(★등록 아닌 생성 경로 — 파리티)·`definedPermissionKeys()` 캐시(permkeys 키)·`CrudPermissionGuard`(APP_GUARD)·`GET /admin/roles/:id/permissions`. it 6: 자동시드 멱등·opt-in 파리티·403·부분권한·단락·역할 권한 조회. test 260·test:it 209(파리티 203 불변). (ADR 0065)
-- **s2 web(권한 매트릭스 UI)**: admin 화면에 좌(역할)/우(화면×CRUD + 버튼) 그리드·토글=부여/회수(위임 경계 내)·3상태. 데모 시각 검증. (ADR 0066)
+- **s2 web(권한 매트릭스 UI)** — **구현 완료(2026-06-12·화면 시각 검증 대기)**: 순수 모델 `crud-matrix.ts`(권한 키→화면×CRUD 격자/버튼 격자·데이터 소스=listPermissions 파생·신설 API 0)·도메인 관리 화면에 좌(역할)/우(화면×CRUD + 버튼) 그리드·낙관적 토글=grant/revoke(위임 경계 내·실패 롤백)·3상태·`canGrant=전권한||보유`. 데모 시드(`provisionForEntity('sample_report')`). web .mjs 52(+6)·demo:check green. (ADR 0066)
 
 각 슬라이스는 완료 게이트(build·test·test:it 파리티·depcruise·dist[·demo:check·web .mjs])로 끊는다.

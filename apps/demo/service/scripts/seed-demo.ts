@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import {
   CodeGroupSpec,
+  CrudPermissionProvisionerRegistry,
   MANAGE_AUTH_ACCOUNTS_USE_CASE,
   MANAGE_DOMAINS_USE_CASE,
   ManageAuthAccountsUseCase,
@@ -143,6 +144,10 @@ async function main(): Promise<void> {
     });
     const adminRole = await accounts.ensureRole('admin'); // seedAuthAdmin 이 만든 전 권한 역할.
     await accounts.assignRole(dadmin.id, adminRole.id);
+    // CRUD 권한 자동 시드 시연 — 샘플 화면 1개의 동작 권한 4종(sample_report:read/create/update/delete)을
+    // 권한 매트릭스에 미리 보인다. 빌더에서 엔티티를 만들면 같은 자동 시드가 라이브로 돈다(멱등).
+    const crudProvisioner = app.get(CrudPermissionProvisionerRegistry, { strict: false });
+    await crudProvisioner.provisionForEntity('sample_report');
     console.log(
       '완료 — http://localhost:4001 (admin/admin1234 · super/super1234 · dadmin/dadmin1234).',
     );

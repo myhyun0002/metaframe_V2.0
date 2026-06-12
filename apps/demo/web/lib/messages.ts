@@ -71,6 +71,18 @@ export const messages = {
       pickRole: '역할 선택',
       pickPermission: '권한 선택',
       empty: '아직 없어요.',
+      matrix: {
+        title: '권한 매트릭스',
+        subtitle: '역할을 고르고 화면(CRUD)·버튼 권한을 켜고 끄세요. 못 줄 권한은 비활성이에요(서버가 최종 강제).',
+        pickRoleHint: '왼쪽에서 역할을 선택하면 그 역할의 권한 격자가 보여요.',
+        rolesTitle: '역할',
+        screensTitle: '화면 (CRUD)',
+        buttonsTitle: '버튼·기타 권한',
+        screenCol: '화면',
+        noScreens: '아직 CRUD 권한이 정의된 화면이 없어요. 빌더에서 엔티티를 만들면 자동으로 생겨요.',
+        noButtons: '버튼·기타 권한이 아직 없어요.',
+        cols: { create: 'C', read: 'R', update: 'U', delete: 'D' },
+      },
     },
   },
 } as const;

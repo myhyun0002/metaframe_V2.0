@@ -1,6 +1,6 @@
 # 0066 — 권한 매트릭스 UI(역할 × 화면 CRUD·버튼) [L1]
 
-> 상태: 채택(설계·코드 0) · 날짜: 2026-06-12 · 스펙: [2026-06-12-screen-crud-permissions](../specs/2026-06-12-screen-crud-permissions.md)
+> 상태: 채택 · **구현 완료(2026-06-12 — s2 web·화면 시각 검증 대기)** · 날짜: 2026-06-12 · 스펙: [2026-06-12-screen-crud-permissions](../specs/2026-06-12-screen-crud-permissions.md)
 > 관련: [0065 권한 키·CRUD 가드](0065-crud-permission-keys-and-guard.md)·[0060 위임 경계](0060-delegation-boundary.md)·[0063 web 도메인 관리 화면](0063-web-domain-admin-screen.md)
 
 ## 1. 맥락
@@ -47,3 +47,10 @@
 ## 5. 실측
 
 - s2 web 구현 시 데모 시각 검증(§5.2): 역할 선택→격자 체크 상태 로드→토글로 부여/회수→못 줄 권한 비활성(위임)→admin 아니면 403. CRUD 가드(0065)와 묶여 "체크=실제 동작 권한 변화"를 데모로 확인(死메타 0). 코드 게이트는 0065 s1 선행.
+
+## 6. 구현(2026-06-12 — s2 web)
+
+- **데이터 소스 확정(§2③ "권위는 s2 에서 확정")**: 매트릭스 행은 **listPermissions 의 정의된 권한 키에서 파생**한다 — 별도 entities/buttons API 신설 0(0061·0065 재사용). 순수 모델 `crud-matrix.ts`(`parseCrudKey`·`buildScreenMatrix`·`nonCrudKeys`·`CRUD_MATRIX_ACTIONS`=C·R·U·D): CRUD 접미사 키→화면(엔티티)×CRUD 격자, 그 밖의 키→버튼/기타 평면 격자. 이유: 매트릭스가 보이는 화면 = CRUD 권한이 *정의된*(=가드가 실제 게이트하는) 엔티티라, 체크=살아있는 동작 권한(死메타 0). 키 형식 `{entity}:{action}` 은 백엔드 계약(file-envelope 동형).
+- **소비**: `rolePermissions(roleId)`(역할 보유 키)·`myAuthority()`(보유 키+전 권한 여부) tenant-admin-client 추가. 도메인 관리 화면(데모 직접 라우트)에 좌(역할 선택)/우(화면×CRUD 격자 + 버튼 격자) 구역. 낙관적 토글→grant/revoke·실패 롤백+토스트·3상태(역할 미선택/빈 화면/에러). `canGrant=full||보유`(전 권한 admin/super 면 전부 활성·0060 면제 반영·서버 최종).
+- **데모 시드**: `CrudPermissionProvisionerRegistry.provisionForEntity('sample_report')` 로 샘플 화면 1개의 CRUD 권한 4종을 시드(자동 시드 시연·빌더로 엔티티 만들면 라이브로 같은 시드).
+- **게이트 green**: web .mjs **52**(+6 crud-matrix)·demo:check(service+web tsc)·depcruise 0(246+72). **화면(브라우저) 미확인** — 매트릭스 격자·토글·위임 비활성은 데모 시각 검증(§5.2·사용자 아침)이 완료 조건.
