@@ -4,6 +4,28 @@
 
 ---
 
+## 2026-06-13 · 계정·역할·권한 화면 s3+s4 — account-admin 분리(계정/역할) + 데이터 화면 버튼 강제 + 데모 시드/DB통일 (ADR 0074·0075·0073)
+
+- **무엇을**: 화면 분리 + 데모 정합(s3·s4 통합 — 라우트·시드 동시 갱신으로 깨진 중간상태 회피).
+  **① 데이터 화면 버튼 실강제(L1·0073)**: screen-sync `DEFAULT_BUTTONS` 에 `permissionAction`(행추가→create·
+  저장→update·삭제→delete) 부여 — 빌더 생성 포함 모든 데이터 화면이 `{entity}:{action}` 없으면 버튼이 화면
+  메타에서 제거된다(CrudPermissionGuard 와 이중·death메타0). **② account-admin 폐기 → 계정 관리(`/accounts`)·
+  역할 관리(`/roles`) 두 화면**: 맨 table 폐기·**GridChrome 재사용**(검색·정렬·페이징·3상태). 계정 화면=
+  **다중선택+하단 액션바**(활성/비활성/잠금해제 일괄·비번/수정·역할 단건 모달)+super 도메인 구역(전환·생성·
+  운영자 지정), 역할 화면=역할 그리드+행 선택→[권한 설정] 모달+역할 생성 모달. 데모 클라 쿼리 훅
+  `useClientGrid`+`textColumn`/`textFilter`. 모달은 /roles 로 이동. **③ 데모 시드**: 메뉴 accounts·roles 분리·
+  `/account-admin` RETIRED. **④ I-49 데모 DB 통일(0075)**: `demo-env.ts`(DB_NAME ??= metaframe_demo·main·seed
+  최초 import)로 메타 DataSource·L1 동적 store 가 한 DB 로 수렴(L1 비침투).
+- **검증결과**: build·test 280·test:it **223**(screen-sync permissionAction 파리티 — 기존 it 불변)·depcruise
+  (255+87 위반0)·dist·web .mjs 62·demo:check(next build green — /accounts·/roles 빌드·/account-admin 제거).
+  **死메타0**: 데이터 화면에서 역할이 entity:update 없으면 저장 버튼이 서버 응답에서 사라짐(s1 it 가 증명한
+  메커니즘을 L1 기본 버튼에 적용). 도메인 중립(L1 코드/이름 0·계정 컬럼=users 스키마). 화면 시각검증=데모 몫.
+- **데모 스모크(fresh seed·사용자)**: dropdb/createdb metaframe_demo + GRANT → `npm run demo:seed` →
+  demo:service+demo:web → http://localhost:4001. ① admin/super 로그인 → 사이드바에 계정 관리·역할 관리 분리 확인
+  ② 계정 그리드 다중선택→하단 액션바 일괄 활성/비활성 ③ 역할 관리→viewer 역할 [권한 설정]→sample_doc 조회 켜고
+  생성/수정/삭제 토글 ④ viewer/viewer1234 로그인 → 권한 준 화면만 보이고, update 끈 화면은 저장 버튼이 사라짐
+  (death메타0)·조회 끈 메뉴는 사이드바에서 사라짐 ⑤ 메뉴·/data 데이터가 한 DB(metaframe_demo)에서 일관.
+
 ## 2026-06-13 · 계정·역할·권한 화면 s2 — 권한 모달을 모든 SCREEN 메뉴 × 조회/생성/수정/삭제로 확장 (ADR 0073)
 
 - **무엇을**: 권한 모달을 메뉴 단위 권한 모델로 전환. **① 순수 헬퍼(packages/web `menu-entity.ts`)**:

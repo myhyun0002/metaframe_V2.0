@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import '../src/demo-env';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import {
@@ -60,13 +60,13 @@ const HOME_MENU: MenuSpec = {
   visible: true,
 };
 
-// 통합 계정 관리 — 계정·역할·권한·도메인을 한 화면(직접 라우트 /account-admin)에서 운영한다. path 가
-// 직접 Next 라우트를 가리키고 catch-all 엔진보다 우선해 렌더하므로 template 은 쓰이지 않는다(페이지가
-// admin·super 가 아니면 자체 403 안내). 도메인 관리(super)·super 콘솔을 흡수한 단일 진입점이다.
-const ACCOUNT_ADMIN_MENU: MenuSpec = {
-  name: 'account-admin',
+// 계정 관리 / 역할 관리 — 두 직접 Next 라우트로 분리한다(account-admin 1화면 폐기). path 가 catch-all
+// 엔진보다 우선해 렌더하므로 template 은 쓰이지 않는다(페이지가 admin·super 가 아니면 자체 403 안내).
+// 계정 관리는 계정 그리드(다중선택 액션바)+도메인 구역(super), 역할 관리는 역할 그리드+권한 설정 모달.
+const ACCOUNTS_MENU: MenuSpec = {
+  name: 'accounts',
   label: '계정 관리',
-  path: '/account-admin',
+  path: '/accounts',
   menuType: 'SCREEN',
   icon: 'users',
   template: 'grid',
@@ -76,8 +76,21 @@ const ACCOUNT_ADMIN_MENU: MenuSpec = {
   visible: true,
 };
 
-// 폐기 화면 경로 — 통합으로 내린 옛 라우트(super 콘솔·도메인 관리)를 메뉴에서 제거한다(cleanupRetiredScreens).
-const RETIRED_MENU_PATHS: string[] = ['/super-console', '/domain-admin'];
+const ROLES_MENU: MenuSpec = {
+  name: 'roles',
+  label: '역할 관리',
+  path: '/roles',
+  menuType: 'SCREEN',
+  icon: 'shield',
+  template: 'grid',
+  rank: 91,
+  authority: ['@admin'],
+  visible: true,
+};
+
+// 폐기 화면 경로 — 통합으로 내린 옛 라우트(super 콘솔·도메인 관리)와 account-admin(→accounts·roles 분리)을
+// 메뉴에서 제거한다(cleanupRetiredScreens). 메뉴 행은 create-only(I-46)라 기존 DB 는 fresh seed 필요.
+const RETIRED_MENU_PATHS: string[] = ['/super-console', '/domain-admin', '/account-admin'];
 
 // 파일 업로드 UX 표본 엔티티(도메인 중립) — col_type='file' 컬럼이 있는 실 테이블·화면을 만들어, fresh seed
 // 후 빌더를 거치지 않고도 파일 업로드(빈 셀 자동 오픈→업로드→썸네일·값셀 미리보기+[변경]/[삭제]·비이미지
@@ -123,7 +136,8 @@ async function main(): Promise<void> {
     // 코드그룹 먼저 — 화면 컬럼이 공통코드 그룹을 바인딩하므로 옵션이 비는 틈을 안 만든다.
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
-    await seedScreen(app, ACCOUNT_ADMIN_MENU, [], []);
+    await seedScreen(app, ACCOUNTS_MENU, [], []);
+    await seedScreen(app, ROLES_MENU, [], []);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
     // 파일 업로드 표본 — 실 테이블+화면(file 컬럼 포함)을 멱등 생성(DDL 게이트+화면 동기화).

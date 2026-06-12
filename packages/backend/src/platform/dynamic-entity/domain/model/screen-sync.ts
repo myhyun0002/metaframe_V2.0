@@ -101,6 +101,9 @@ export interface SyncButtonSpec {
   icon: string;
   rank: number;
   label: string;
+  // 이 버튼이 수행하는 데이터 동작 분류 — 화면 엔티티와 합쳐 {entity}:{action} 권한 키로 환원돼, 권한 없으면
+  // 서버가 화면 메타에서 버튼을 제거한다(CrudPermissionGuard 와 이중). 데이터 그리드의 행추가=생성·저장=수정·삭제.
+  permissionAction?: 'create' | 'update' | 'delete';
 }
 
 export interface SyncScreenPlan {
@@ -111,9 +114,9 @@ export interface SyncScreenPlan {
 
 // 행 CRUD 가 동작하는 화면의 최소 버튼 묶음 — 행추가/삭제(좌상)·저장(우상). 시드 기본 버튼과 동형.
 const DEFAULT_BUTTONS: SyncButtonSpec[] = [
-  { name: 'add', action: 'add', position: 'top-left', style: 'primary', icon: 'plus', rank: 1, label: '행 추가' },
-  { name: 'delete', action: 'delete', position: 'top-left', style: 'danger', icon: 'trash-2', rank: 2, label: '삭제' },
-  { name: 'save', action: 'save', position: 'top-right', style: 'primary', icon: 'save', rank: 1, label: '저장' },
+  { name: 'add', action: 'add', position: 'top-left', style: 'primary', icon: 'plus', rank: 1, label: '행 추가', permissionAction: 'create' },
+  { name: 'delete', action: 'delete', position: 'top-left', style: 'danger', icon: 'trash-2', rank: 2, label: '삭제', permissionAction: 'delete' },
+  { name: 'save', action: 'save', position: 'top-right', style: 'primary', icon: 'save', rank: 1, label: '저장', permissionAction: 'update' },
 ];
 
 /**

@@ -78,6 +78,10 @@ export const messages = {
       done: '처리했어요.',
       permissionsBtn: '권한 설정',
       close: '닫기',
+      editRolesBtn: '수정·역할',
+      selectedCount: (n: number) => `${n}건 선택`,
+      rolesPageTitle: '역할 관리',
+      rolesPageSubtitle: '역할을 만들고 역할마다 메뉴·화면 권한(조회·생성·수정·삭제)을 설정해요.',
     },
     super: {
       title: 'super 콘솔',
