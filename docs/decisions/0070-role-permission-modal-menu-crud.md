@@ -35,3 +35,7 @@
 ## 검증
 
 순수: `entityOfMenu`(resourceUrl→entity·없으면 null) 단위. web .mjs(crud-matrix 발전). 데모 시각 검증(§5.2) — 메뉴 트리 선택·CRUD 토글·버튼 격자·위임 경계 비활성·미정의 키 첫 부여로 가드 활성.
+
+## 후속 — 클라/서버 경계 수정 (2026-06-12·I-48)
+
+모달은 `'use client'` 컴포넌트라 메뉴 트리를 `lib/api` 의 `getMenuTree`(RSC 전용·`next/headers` 기반)로 받으면 안 된다. 클라 안전 `getMenuTreeClient()`(`tenant-admin-client.ts`·apiFetch 기반 GET /api/menus)를 신설해 트리를 받고, `MenuNode` 타입은 `import type` 으로만 재사용한다(런타임 0). 게이트는 `demo:check` 의 web 검증을 `next build` 로 올려 이 부류(클라가 서버 전용 모듈을 값으로 import)를 빌드 레벨에서 막는다.

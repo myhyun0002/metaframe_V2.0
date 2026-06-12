@@ -1,4 +1,5 @@
 import { apiFetch } from '@metaframe/web/lib/auth-client';
+import type { MenuNode } from '@metaframe/web/lib/api';
 
 /**
  * B2B 멀티테넌트 운영 영역의 브라우저 클라이언트 — super 콘솔·admin 관리 화면이 쓰는 쓰기/읽기 함수 모음.
@@ -65,6 +66,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new Error(message);
   }
   return body as T;
+}
+
+/**
+ * 셸이 그릴 메뉴 트리(GET /menus)를 브라우저에서 직접 받는다 — 권한 모달 같은 클라이언트 컴포넌트용.
+ * lib/api 의 getMenuTree 는 next/headers 기반 RSC 전용이라 클라이언트가 못 쓰므로, apiFetch 로 같은 트리를 받는다.
+ * 실패는 request 가 서버 안내 문구로 throw 한다 — 호출 화면이 3상태(에러)로 안내한다(RSC 판은 셸 회복용으로 []).
+ */
+export function getMenuTreeClient(): Promise<MenuNode[]> {
+  return request('/api/menus');
 }
 
 // ── super 영역(플랫폼 운영자) ───────────────────────────────────────────────

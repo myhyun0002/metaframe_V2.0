@@ -9,10 +9,11 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@metaframe/web/components/ui/dialog';
-import { MenuNode, getMenuTree } from '@metaframe/web/lib/api';
+import type { MenuNode } from '@metaframe/web/lib/api';
 import {
   PermissionView,
   RoleView,
+  getMenuTreeClient,
   grantPermission,
   revokePermission,
   rolePermissions,
@@ -98,7 +99,7 @@ export function RolePermissionModal({ role, permissions, canGrant, onClose }: Pr
       setLoading(true);
       setError(false);
       try {
-        const [menus, keys] = await Promise.all([getMenuTree(), rolePermissions(role.id)]);
+        const [menus, keys] = await Promise.all([getMenuTreeClient(), rolePermissions(role.id)]);
         if (!alive) return;
         setTree(menus);
         setRolePerms(new Set(keys));
