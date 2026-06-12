@@ -1,6 +1,14 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../shared/auth/current-principal';
 import { AuthPrincipal } from '../../shared/auth/auth-principal';
+import { AUTH_CONFIG, AuthConfig } from '../auth-config';
+import { passwordPolicyError } from '../domain/model/password-policy';
 import { Grants, hasPermission, permissionsBeyondGrants } from '../domain/model/grants';
 import { Permission, Role, UserAccount } from '../domain/model/user-account';
 import {
@@ -8,6 +16,7 @@ import {
   AuthAccountStore,
   NewPermission,
 } from '../domain/port/out/auth-account-store';
+import { PASSWORD_HASHER, PasswordHasher } from '../domain/port/out/password-hasher';
 import { AUTHORIZATION, Authorization } from './port/in/authorization.use-case';
 import {
   MANAGE_AUTH_ACCOUNTS_USE_CASE,
@@ -47,10 +56,15 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
     @Inject(CURRENT_PRINCIPAL) private readonly principals: CurrentPrincipal,
     @Inject(AUTH_ACCOUNT_STORE) private readonly store: AuthAccountStore,
     @Inject(MANAGE_AUTH_ACCOUNTS_USE_CASE) private readonly accounts: ManageAuthAccountsUseCase,
+    @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
+    @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
 
   async listAccounts(): Promise<AccountView[]> {
-    return (await this.store.findAllUsers()).map(toAccountView);
+    // super 계정은 도메인 운영자에게 숨긴다 — admin 이 플랫폼 운영자를 보거나 건드리지 못하게(escalation 차단).
+    return (await this.store.findAllUsers())
+      .filter((account) => !account.isSuper)
+      .map(toAccountView);
   }
 
   accountRoles(userId: string): Promise<Role[]> {
@@ -86,6 +100,24 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
     });
     if (!updated) {
       throw new NotFoundException(`'${id}' 계정을 찾을 수 없어요. 본인 도메인의 계정만 관리할 수 있어요.`);
+    }
+  }
+
+  async resetPassword(userId: string, newPassword: string): Promise<void> {
+    // 새 비밀번호는 정책 검사 후 해시한다 — 기존 자격을 덮으므로 ensureUser(덮지 않음)가 아닌 별도 경로다.
+    const policyError = passwordPolicyError(newPassword, this.config.passwordMinLength);
+    if (policyError) throw new BadRequestException(policyError);
+    const passwordHash = await this.hasher.hash(newPassword);
+    const updated = await this.store.updatePasswordHash(userId, passwordHash);
+    if (!updated) {
+      throw new NotFoundException(`'${userId}' 계정을 찾을 수 없어요. 본인 도메인의 계정만 관리할 수 있어요.`);
+    }
+  }
+
+  async unlockAccount(userId: string): Promise<void> {
+    const updated = await this.store.clearLoginLock(userId);
+    if (!updated) {
+      throw new NotFoundException(`'${userId}' 계정을 찾을 수 없어요. 본인 도메인의 계정만 관리할 수 있어요.`);
     }
   }
 

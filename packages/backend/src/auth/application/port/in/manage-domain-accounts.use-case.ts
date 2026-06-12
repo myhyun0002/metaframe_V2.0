@@ -46,6 +46,10 @@ export interface ManageDomainAccountsUseCase {
   // 생성/갱신 — 테넌트 스코프 안에서 자유(위임 무관).
   createAccount(input: NewAccountInput): Promise<AccountView>;
   updateAccount(id: string, patch: AccountPatch): Promise<void>;
+  /** 계정 비밀번호 리셋 — 정책 검사 후 해시(자기 도메인 계정만·없으면 404). */
+  resetPassword(userId: string, newPassword: string): Promise<void>;
+  /** 로그인 잠금 해제 — 실패 카운트·잠금 시각 제거(자기 도메인 계정만·없으면 404). */
+  unlockAccount(userId: string): Promise<void>;
   createRole(name: string, description?: string | null): Promise<Role>;
   createPermission(input: NewPermission): Promise<Permission>;
 

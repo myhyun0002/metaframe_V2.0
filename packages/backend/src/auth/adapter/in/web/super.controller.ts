@@ -5,7 +5,9 @@ import {
   Get,
   HttpCode,
   Inject,
+  Param,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import {
@@ -14,10 +16,16 @@ import {
   ManageDomainsUseCase,
 } from '../../../../platform/application/port/in/manage-domains.use-case';
 import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
+import { isAccountLevel } from '../../../domain/model/account-level';
 import {
   MANAGE_AUTH_ACCOUNTS_USE_CASE,
   ManageAuthAccountsUseCase,
 } from '../../../application/port/in/manage-auth-accounts.use-case';
+import {
+  MANAGE_SUPER_ACCOUNTS_USE_CASE,
+  ManageSuperAccountsUseCase,
+  SuperAccountView,
+} from '../../../application/port/in/manage-super-accounts.use-case';
 import { RequireSuper } from './account-flags.decorator';
 import { AuthRequest } from './auth-session';
 
@@ -39,6 +47,11 @@ interface DesignateAdminBody {
   password?: unknown;
 }
 
+/** POST /super/accounts/:id/level 본문 — 설정할 권한레벨(normal|admin|super). */
+interface SetAccountLevelBody {
+  level?: unknown;
+}
+
 /** 도메인 운영자(admin) 역할 이름 — 도메인마다 모든 권한을 가진 운영 역할의 고정 이름. */
 const DOMAIN_ADMIN_ROLE = 'admin';
 
@@ -58,6 +71,8 @@ export class SuperController {
     @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
     @Inject(MANAGE_DOMAINS_USE_CASE) private readonly domains: ManageDomainsUseCase,
     @Inject(MANAGE_AUTH_ACCOUNTS_USE_CASE) private readonly accounts: ManageAuthAccountsUseCase,
+    @Inject(MANAGE_SUPER_ACCOUNTS_USE_CASE)
+    private readonly superAccounts: ManageSuperAccountsUseCase,
   ) {}
 
   @Get('domains')
@@ -118,5 +133,26 @@ export class SuperController {
     const user = await this.accounts.ensureUser({ loginId, name, password, isAdmin: true });
     await this.accounts.assignRole(user.id, role.id);
     return { userId: user.id, loginId: user.loginId };
+  }
+
+  @Get('accounts')
+  listAccounts(@Query('domainId') domainId?: string): Promise<SuperAccountView[]> {
+    // 선택 도메인 필터 — 숫자가 아니면 필터 없이 전 도메인을 본다.
+    const filter = domainId != null && domainId !== '' ? Number(domainId) : undefined;
+    const valid = filter != null && Number.isInteger(filter) ? filter : undefined;
+    return this.superAccounts.listAllAccounts(valid);
+  }
+
+  @Post('accounts/:id/level')
+  @HttpCode(200)
+  async setAccountLevel(
+    @Param('id') id: string,
+    @Body() body: SetAccountLevelBody,
+  ): Promise<{ ok: true }> {
+    if (!isAccountLevel(body?.level)) {
+      throw new BadRequestException('권한레벨은 normal·admin·super 중 하나여야 해요.');
+    }
+    await this.superAccounts.setAccountLevel(id, body.level);
+    return { ok: true };
   }
 }

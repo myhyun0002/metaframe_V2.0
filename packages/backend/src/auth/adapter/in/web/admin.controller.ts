@@ -54,6 +54,11 @@ interface AssignRoleBody {
   roleId?: unknown;
 }
 
+/** POST /admin/accounts/:id/password 본문 — 새 비밀번호(평문, 정책 검사·해시는 내부). */
+interface ResetPasswordBody {
+  password?: unknown;
+}
+
 function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -100,6 +105,25 @@ export class AdminController {
       throw new BadRequestException("상태는 'active' 또는 'disabled' 여야 해요.");
     }
     await this.accounts.updateAccount(id, { name, status });
+    return { ok: true };
+  }
+
+  @Post('accounts/:id/password')
+  @HttpCode(200)
+  async resetPassword(
+    @Param('id') id: string,
+    @Body() body: ResetPasswordBody,
+  ): Promise<{ ok: true }> {
+    const password = typeof body?.password === 'string' ? body.password : '';
+    if (!password) throw new BadRequestException('새 비밀번호를 입력해 주세요.');
+    await this.accounts.resetPassword(id, password);
+    return { ok: true };
+  }
+
+  @Post('accounts/:id/unlock')
+  @HttpCode(200)
+  async unlockAccount(@Param('id') id: string): Promise<{ ok: true }> {
+    await this.accounts.unlockAccount(id);
     return { ok: true };
   }
 

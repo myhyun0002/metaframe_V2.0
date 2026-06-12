@@ -26,6 +26,11 @@ export interface AccountProfilePatch {
   status?: string;
 }
 
+/** cross-domain 계정 한 건 — super 전역 목록 전용(어느 도메인 소속인지 함께 본다). 도메인 격리를 벗는 유일 읽기. */
+export interface UserAccountWithDomain extends UserAccount {
+  domainId: number;
+}
+
 /** 신규 권한 입력 — rowScope 는 행 수준 제한 키(없으면 null). */
 export interface NewPermission {
   key: string;
@@ -47,11 +52,19 @@ export interface AuthAccountStore {
   findUserById(id: string): Promise<UserAccount | null>;
   /** 현재 테넌트의 모든 계정 — admin 영역 계정 목록이 쓴다. */
   findAllUsers(): Promise<UserAccount[]>;
+  /** 모든 도메인의 모든 계정(소속 domainId 동반) — super 전역 목록 전용. 테넌트 스코프를 벗는 유일 읽기. */
+  findAllUsersAcrossDomains(): Promise<UserAccountWithDomain[]>;
   insertUser(input: NewUserAccount): Promise<UserAccount>;
   /** 로그인 시도에 따른 상태(실패 카운트·잠금·최근 로그인)만 갱신한다. */
   updateLoginState(id: string, patch: LoginStatePatch): Promise<void>;
   /** 운영자가 계정 프로필(이름·상태)을 갱신한다 — 현재 테넌트로 스코프. 없는 계정이면 false. */
   updateAccountProfile(id: string, patch: AccountProfilePatch): Promise<boolean>;
+  /** 계정 운영 플래그(is_super/is_admin)를 설정한다 — 현재 테넌트로 스코프. 없는 계정이면 false. */
+  updateAccountFlags(id: string, flags: { isSuper: boolean; isAdmin: boolean }): Promise<boolean>;
+  /** 계정 비밀번호 해시를 교체한다 — 현재 테넌트로 스코프. 없는 계정이면 false. */
+  updatePasswordHash(id: string, passwordHash: string): Promise<boolean>;
+  /** 로그인 잠금을 푼다(실패 카운트 0·잠금 해제) — 현재 테넌트로 스코프. 없는 계정이면 false. */
+  clearLoginLock(id: string): Promise<boolean>;
 
   findRoleByName(name: string): Promise<Role | null>;
   findRoleById(id: string): Promise<Role | null>;

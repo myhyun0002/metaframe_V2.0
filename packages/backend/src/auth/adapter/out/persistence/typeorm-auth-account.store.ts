@@ -12,6 +12,7 @@ import {
   LoginStatePatch,
   NewPermission,
   NewUserAccount,
+  UserAccountWithDomain,
 } from '../../../domain/port/out/auth-account-store';
 import { PermissionOrmEntity } from './permission.orm-entity';
 import { RoleOrmEntity } from './role.orm-entity';
@@ -91,6 +92,12 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
     return rows.map(toUserAccount);
   }
 
+  async findAllUsersAcrossDomains(): Promise<UserAccountWithDomain[]> {
+    // 테넌트 스코프를 의도적으로 벗는 유일 읽기 — super 전역 목록 전용(별도 메서드라 우발 누수 차단).
+    const rows = await this.users.find({ order: { domainId: 'ASC', loginId: 'ASC' } });
+    return rows.map((row) => ({ ...toUserAccount(row), domainId: row.domainId }));
+  }
+
   async insertUser(input: NewUserAccount): Promise<UserAccount> {
     const saved = await this.users.save({
       ...this.newRowBase(),
@@ -116,6 +123,33 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
   async updateAccountProfile(id: string, patch: AccountProfilePatch): Promise<boolean> {
     // 현재 테넌트의 계정만 갱신한다 — 보낸 필드(이름·상태)만, 자격·잠금은 건드리지 않는다.
     const result = await this.users.update({ id, domainId: this.tenant.domainId() }, { ...patch });
+    return (result.affected ?? 0) > 0;
+  }
+
+  async updateAccountFlags(
+    id: string,
+    flags: { isSuper: boolean; isAdmin: boolean },
+  ): Promise<boolean> {
+    // 현재(활성) 테넌트의 계정만 — super 가 전환한 도메인 안에서만 레벨을 바꾼다(타 도메인=affected 0).
+    const result = await this.users.update(
+      { id, domainId: this.tenant.domainId() },
+      { isSuper: flags.isSuper, isAdmin: flags.isAdmin },
+    );
+    return (result.affected ?? 0) > 0;
+  }
+
+  async updatePasswordHash(id: string, passwordHash: string): Promise<boolean> {
+    // 비밀번호 리셋 — 현재 테넌트로 스코프. 잠금/상태는 건드리지 않는다.
+    const result = await this.users.update({ id, domainId: this.tenant.domainId() }, { passwordHash });
+    return (result.affected ?? 0) > 0;
+  }
+
+  async clearLoginLock(id: string): Promise<boolean> {
+    // 잠금 해제 — 실패 카운트 0·잠금 시각 제거. 현재 테넌트로 스코프.
+    const result = await this.users.update(
+      { id, domainId: this.tenant.domainId() },
+      { failedLoginCount: 0, lockedUntil: null },
+    );
     return (result.affected ?? 0) > 0;
   }
 

@@ -16,9 +16,11 @@ import { AuthorizationService } from '../application/authorization.service';
 import { LocalPasswordStrategy } from '../application/local-password.strategy';
 import { ManageAuthAccountsService } from '../application/manage-auth-accounts.service';
 import { ManageDomainAccountsService } from '../application/manage-domain-accounts.service';
+import { ManageSuperAccountsService } from '../application/manage-super-accounts.service';
 import { AUTHORIZATION } from '../application/port/in/authorization.use-case';
 import { MANAGE_AUTH_ACCOUNTS_USE_CASE } from '../application/port/in/manage-auth-accounts.use-case';
 import { MANAGE_DOMAIN_ACCOUNTS_USE_CASE } from '../application/port/in/manage-domain-accounts.use-case';
+import { MANAGE_SUPER_ACCOUNTS_USE_CASE } from '../application/port/in/manage-super-accounts.use-case';
 import { AdminController } from './in/web/admin.controller';
 import { AuthController } from './in/web/auth.controller';
 import { AuthGuard } from './in/web/auth.guard';
@@ -86,6 +88,7 @@ const providers: Provider[] = [
   { provide: AUTHORIZATION, useClass: AuthorizationService },
   { provide: MANAGE_AUTH_ACCOUNTS_USE_CASE, useClass: ManageAuthAccountsService },
   { provide: MANAGE_DOMAIN_ACCOUNTS_USE_CASE, useClass: ManageDomainAccountsService },
+  { provide: MANAGE_SUPER_ACCOUNTS_USE_CASE, useClass: ManageSuperAccountsService },
   // CRUD 권한 자동 시드 구현 — onModuleInit 에서 공유 레지스트리에 등록(dynamic-entity 가 소비).
   AuthCrudPermissionProvisioner,
   PrincipalBindingMiddleware,
