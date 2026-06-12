@@ -95,8 +95,8 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
   async grantPermissionToRole(roleId: string, permissionKey: string): Promise<void> {
     const { principal, grants } = await this.actingContext();
     await this.assertRoleInDomain(roleId);
-    // 위임 경계 — super 가 아니면 자기가 가진 권한만 줄 수 있다(못 가진 건 못 줌).
-    if (!principal.isSuper && !hasPermission(grants, permissionKey)) {
+    // 위임 경계 — super/admin 은 그 도메인 전 권한이라 면제, 일반 위임자는 자기가 가진 권한만 줄 수 있다.
+    if (!hasPermission(grants, permissionKey, principal)) {
       throw new ForbiddenException(
         `'${permissionKey}' 권한은 본인이 갖고 있지 않아 부여할 수 없어요. 본인이 가진 권한만 위임할 수 있어요.`,
       );
@@ -107,15 +107,14 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
   async assignRole(userId: string, roleId: string): Promise<void> {
     const { principal, grants } = await this.actingContext();
     await this.assertRoleInDomain(roleId);
-    if (!principal.isSuper) {
-      // 부여하려는 역할의 권한 전부가 자기 권한 안이어야 한다 — 초과 권한이 하나라도 있으면 거부.
-      const keys = await this.store.permissionKeysOfRole(roleId);
-      const beyond = permissionsBeyondGrants(grants, keys);
-      if (beyond.length > 0) {
-        throw new ForbiddenException(
-          `이 역할에는 본인이 갖지 않은 권한(${beyond.join(', ')})이 있어 부여할 수 없어요. 본인 권한 범위의 역할만 부여할 수 있어요.`,
-        );
-      }
+    // 부여하려는 역할의 권한 전부가 자기 권한 안이어야 한다 — super/admin 은 전 권한이라 면제(초과분 없음),
+    // 일반 위임자는 초과 권한이 하나라도 있으면 거부.
+    const keys = await this.store.permissionKeysOfRole(roleId);
+    const beyond = permissionsBeyondGrants(grants, keys, principal);
+    if (beyond.length > 0) {
+      throw new ForbiddenException(
+        `이 역할에는 본인이 갖지 않은 권한(${beyond.join(', ')})이 있어 부여할 수 없어요. 본인 권한 범위의 역할만 부여할 수 있어요.`,
+      );
     }
     await this.accounts.assignRole(userId, roleId);
   }

@@ -96,6 +96,14 @@ describe('permissionsBeyondGrants — 위임 경계(가진 것만 위임)', () =
   it('빈 키 목록은 항상 위임 가능(초과분 없음)', () => {
     expect(permissionsBeyondGrants(grants({ permissions: {} }), [])).toEqual([]);
   });
+
+  it('super·admin 플래그는 못 가진 권한도 초과분이 없다(전 권한 위임 면제), 일반·미전달은 불변', () => {
+    const g = grants({ permissions: { p1: null } });
+    expect(permissionsBeyondGrants(g, ['p1', 'p2'], SUPER)).toEqual([]);
+    expect(permissionsBeyondGrants(g, ['p1', 'p2'], ADMIN)).toEqual([]);
+    expect(permissionsBeyondGrants(g, ['p1', 'p2'], PLAIN)).toEqual(['p2']);
+    expect(permissionsBeyondGrants(g, ['p1', 'p2'])).toEqual(['p2']);
+  });
 });
 
 describe('buildRowScope — 행 수준 scope 합성', () => {

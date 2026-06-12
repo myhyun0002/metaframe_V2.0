@@ -76,10 +76,16 @@ export function hasPermission(grants: Grants, key: string | null, flags?: Princi
 
 /**
  * 위임 경계 — 부여하려는 권한 키들 중 부여자(grants)가 직접 갖지 못한 것들을 돌려준다(빈 배열=전부 위임 가능).
- * admin 은 자기가 가진 권한만 남에게 줄 수 있다(못 가진 건 못 줌) — 이 함수가 그 "초과분"을 가려낸다.
+ * 일반 위임자는 자기가 가진 권한만 남에게 줄 수 있다(못 가진 건 못 줌) — 이 함수가 그 "초과분"을 가려낸다.
+ * flags 를 주면 super/admin 은 그 도메인 전 권한이라 못 가진 권한도 전부 위임 가능(초과분 없음·hasPermission 단락 재사용).
+ * flags 미전달이면 단락 없이 보유 권한만으로 판정(파리티).
  */
-export function permissionsBeyondGrants(grants: Grants, keys: string[]): string[] {
-  return keys.filter((key) => !hasPermission(grants, key));
+export function permissionsBeyondGrants(
+  grants: Grants,
+  keys: string[],
+  flags?: PrincipalFlags,
+): string[] {
+  return keys.filter((key) => !hasPermission(grants, key, flags));
 }
 
 /**
