@@ -4,6 +4,30 @@
 
 ---
 
+## 2026-06-13 · vben UI/UX 전면 이식 — s0 전수 매핑(설계·코드 0) (ADR 0076·0077·0078·0079·스펙 2026-06-13-vben-uiux-port)
+
+- **무엇을**: vben(vue-vben-admin·Vue3·로컬)의 전 UI/UX 를 metaframe(React/Next+shadcn)으로 충실 이식하기 위한
+  s0 전수 매핑 + 갭 + 슬라이스 계획을 스펙·ADR 로 고정(코드 0). **모양·치수·트랜지션은 vben 그대로·데이터는
+  도메인 중립(§8.1)**. **① 7영역 병렬 실측 전수 매핑**(vben 소스 직접): 동적테마(HSL 채널·14 프리셋 primary
+  값·theme-colors+@ctrl/tinycolor 11단계 파생·setProperty 주입·light/dark/auto·프리퍼런스 스토어)·레이아웃
+  (사이드바 224/60·hover/드래그 150ms·헤더 50px 4모드·반응형 md768·7 레이아웃모드)·탭바(chrome 38px gap7·
+  SortableJS 드래그·9 컨텍스트 메뉴·휠 스크롤·고정탭·Vue KeepAlive 캐시)·애니메이션(tw-animate-css·모달
+  fade+zoom95+slide 500/300·팝오버 cubic-bezier(0.16,1,0.3,1)·duration/easing 전부)·컴포넌트(vben 138개·
+  base 갭 19종+커스텀 14+컴포저블)·대시보드/차트(ECharts v6·5 series·통계카드·workbench)·셸 위젯(⌘K·알림·
+  전체화면·테마/언어 토글·프리퍼런스 드로어 전 컨트롤·잠금화면·back-top). **② 갭 분석**(metaframe ui/16·
+  토큰 HEX·다크/탭바/차트/동적테마 없음). **③ 슬라이스 s1~s9**(토큰HSL→테마엔진→드로어→레이아웃→탭바→
+  인터랙션→컴포넌트→차트→셸위젯)·각 게이트(死메타0·도메인 중립). **④ ADR 4건**: 0076 동적테마+HSL 토큰+
+  다크(디자인 시스템 v2)·0077 다중탭바+keep-alive React 전략(★스파이크 후 고정)·0078 ECharts 차트(중립
+  데모)·0079 마이크로 인터랙션(tw-animate-css). **⑤ CLAUDE.md §7.1 다크·애니 YAGNI 보류 해제**.
+- **검증결과**: 코드 0(설계 전용). 문서만 — 스펙 1·ADR 4·OVERVIEW(ADR 인덱스 4행+스펙 인덱스+최신 줄)·
+  STATUS(다음 후보+마지막 갱신)·PROGRESS·CLAUDE.md §7.1. 완료 게이트(build/test 등)는 구현 슬라이스(/next)에서.
+- **계약(§8.3)**: tokens.css(web 디자인 토큰 단일출처) 값/포맷(HEX→HSL)·기본 테마값 변경+다크 토큰 추가
+  →L2 통보(ADR 0076 호환절차·유틸 이름 보존이라 소비 화면 0 변경·엔진 opt-in 파리티). 나머지(테마 엔진·
+  탭바·차트·base 컴포넌트 19·셸 위젯)=순수 additive. L2 통보 묶음(0076~0079+tokens)=실제 발송 사용자 지시 후.
+- **다음**: `/next` 로 s1(토큰 HSL+다크 토큰+@theme 매핑) 구현 착수. 슬라이스별 구현→게이트→커밋·push 자율 연속.
+- **스파이크 보류(구현 시 실측)**: 탭바 keep-alive React/Next 전략(s5·최대 리스크)·theme-colors 파생 정확도
+  (s2)·RSC 경계(s2 엔진·s8 차트 클라 전용)·Tailwind v4 @theme hsl() 래핑 호환(s1).
+
 ## 2026-06-13 · 계정·역할·권한 화면 s3+s4 — account-admin 분리(계정/역할) + 데이터 화면 버튼 강제 + 데모 시드/DB통일 (ADR 0074·0075·0073)
 
 - **무엇을**: 화면 분리 + 데모 정합(s3·s4 통합 — 라우트·시드 동시 갱신으로 깨진 중간상태 회피).
