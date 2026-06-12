@@ -244,6 +244,8 @@ export interface DraftGridProps {
   // 활성(앵커) 셀이 놓인 행의 값 통지(행 이동 시·해제 시 null) — master-detail 이 마스터 행 선택→자식 조회에 쓴다
   onActiveRowChange?: (values: RowValues | null) => void;
   fixedColumns?: number; // 좌측 틀고정 데이터 컬럼 수(메뉴 메타 fixed_columns) — 가로 스크롤에 고정. 0/미지정=없음
+  scrollKey?: string; // 그리드 식별 키 — 정렬·검색·페이지 리마운트를 넘어 가로 스크롤을 잇는다(서버 소스만)
+  scrollPageKey?: string | number; // 현재 페이지 — 세로 스크롤 보존 단위(페이지가 바뀌면 맨 위)
 }
 
 /**
@@ -265,6 +267,8 @@ export function DraftGrid({
   onDirtyChange,
   onActiveRowChange,
   fixedColumns = 0,
+  scrollKey,
+  scrollPageKey,
 }: DraftGridProps) {
   const newRow = writeContract?.newRow;
   const reorder = writeContract?.reorder;
@@ -921,6 +925,8 @@ export function DraftGrid({
         rows={visibleRows}
         rowKey={(row) => row.clientId}
         fixedColumns={shellFixed}
+        scrollKey={scrollKey}
+        scrollPageKey={scrollPageKey}
         tableRef={tableRef}
         containerRef={selection.containerRef}
         containerProps={{

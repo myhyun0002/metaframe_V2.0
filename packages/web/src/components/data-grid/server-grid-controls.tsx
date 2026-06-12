@@ -125,6 +125,8 @@ export function ServerGridControls({
       pageSizeOptions={pageSizeOptions}
       buttons={gridButtons}
       fixedColumns={fixedColumns}
+      // 데이터 출처(resourceUrl)로 그리드를 식별해 정렬·검색·페이지 리마운트를 넘어 스크롤 위치를 잇는다.
+      scrollKey={resourceUrl}
       onActiveRowChange={onActiveRowChange}
       writeContract={writeContract}
       query={{ sort: query.sort, dir: query.dir, page: query.page, size: query.size, filters }}

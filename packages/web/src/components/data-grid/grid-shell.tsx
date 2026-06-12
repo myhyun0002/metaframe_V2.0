@@ -23,6 +23,13 @@ export interface ShellColumn {
 /** 범위 선택 시 셀 표시 상태 — selected=범위 안, active=앵커 셀(범위 시작점). */
 export type ShellCellState = 'selected' | 'active' | null;
 
+// 그리드 스크롤 위치 보존 — 서버 소스 그리드는 정렬·검색·페이지 변경 시 새 행으로 셸을 리마운트하므로
+// (데이터 교체) 스크롤 컨테이너가 0 으로 튄다. 리마운트를 넘겨 위치를 잇기 위해 모듈 스코프(브라우저 세션
+// 한정)에 보관한다. 가로(scrollLeft)는 그리드 식별 키로 — 정렬·검색·페이지와 무관하게 유지한다. 세로
+// (scrollTop)는 그 키+페이지로 — 같은 페이지(정렬·검색)면 유지되고 페이지가 바뀌면 새 키라 맨 위에서 시작한다.
+const horizontalByGrid = new Map<string, number>();
+const verticalByPage = new Map<string, number>();
+
 export function GridShell<Col extends ShellColumn, Row>({
   columns,
   rows,
@@ -40,6 +47,8 @@ export function GridShell<Col extends ShellColumn, Row>({
   cellStateClass,
   rowClassName,
   fixedColumns = 0,
+  scrollKey,
+  scrollPageKey,
 }: {
   columns: Col[];
   rows: Row[];
@@ -57,6 +66,8 @@ export function GridShell<Col extends ShellColumn, Row>({
   cellStateClass?: (rowIndex: number, colIndex: number) => string | undefined; // 셀 상태색(선택·dirty·에러 등) 클래스 — 호스트가 단일 출처(cell-state)로 계산
   rowClassName?: (row: Row, rowIndex: number) => string | undefined; // 행(tr) 추가 클래스(예: 신규 행 강조)
   fixedColumns?: number; // 좌측 틀고정 컬럼 수(셸 좌표 — 선두 열 포함). 가로 스크롤에 sticky 고정. 0=고정 없음
+  scrollKey?: string; // 그리드 식별 키(화면별 데이터 출처) — 가로 스크롤 보존 단위. 미지정=보존 안 함(드래프트 빌더)
+  scrollPageKey?: string | number; // 현재 페이지 식별 — 세로 스크롤 보존 단위(페이지가 바뀌면 맨 위에서 시작)
 }) {
   // 고정폭(메타/리사이즈)이 하나라도 있으면 table-layout:fixed 로 폭을 권위화(넘침 truncate)·없으면 auto.
   const hasFixedWidth = columns.some((col) => col.width != null);
@@ -103,10 +114,46 @@ export function GridShell<Col extends ShellColumn, Row>({
   const fixedStyle = (index: number): React.CSSProperties | undefined =>
     index < fixedCount ? { position: 'sticky', left: fixedLefts[index] ?? 0 } : undefined;
 
+  // 스크롤 컨테이너 DOM 을 직접 잡는 내부 ref — 외부 containerRef(범위선택 훅)와 한 콜백으로 합쳐 단다.
+  const innerContainerRef = React.useRef<HTMLDivElement | null>(null);
+  const setContainerRef = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      innerContainerRef.current = el;
+      if (typeof containerRef === 'function') containerRef(el);
+      else if (containerRef) (containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el;
+    },
+    [containerRef],
+  );
+
+  // 세로 보존 키 = 그리드 키 + 페이지. 둘 다 있을 때만 세로를 보존한다(가로는 그리드 키만으로).
+  const verticalKey = scrollKey != null && scrollPageKey != null ? `${scrollKey}::${scrollPageKey}` : undefined;
+
+  // 스크롤할 때마다 현재 위치를 모듈 스코프에 저장한다 — 다음 리마운트가 이 값을 잇는다.
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (scrollKey != null) horizontalByGrid.set(scrollKey, el.scrollLeft);
+    if (verticalKey != null) verticalByPage.set(verticalKey, el.scrollTop);
+    containerProps?.onScroll?.(e);
+  };
+
+  // 마운트 1회 — 직전 인스턴스가 저장한 위치로 스크롤을 복원한다(리마운트로 데이터만 바뀌고 위치는 잇게).
+  // 첫 진입(저장값 없음)은 0 그대로. 페이지가 바뀌면 세로 키가 새로워 저장값이 없어 맨 위에서 시작한다.
+  React.useLayoutEffect(() => {
+    if (scrollKey == null) return;
+    const el = innerContainerRef.current;
+    if (!el) return;
+    const left = horizontalByGrid.get(scrollKey);
+    if (left != null) el.scrollLeft = left;
+    const top = verticalKey != null ? verticalByPage.get(verticalKey) : undefined;
+    if (top != null) el.scrollTop = top;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div
-      ref={containerRef}
+      ref={setContainerRef}
       {...containerProps}
+      onScroll={handleScroll}
       // outline-none: 컨테이너가 키 네비용 포커스(tabIndex)를 받을 때 표 전체에 뜨는 브라우저 기본
       // 파란 아웃라인을 끈다 — 포커스 표시는 활성 셀 링(cell-state)이 담당한다.
       className={cn(

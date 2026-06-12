@@ -65,6 +65,7 @@ export interface GridChromeProps {
   onReorderSettled?(): void;
   onReorderResult?(ok: boolean): void; // 재정렬 결과 통지(토스트는 호출측 — 크롬은 표면만)
   emptyOverride?: { title: string; body: string }; // 외부 상태 안내(마스터 미선택 등) — 골격은 불변
+  scrollKey?: string; // 그리드 식별 키 — 정렬·검색·페이지 리마운트를 넘어 가로 스크롤을 잇는다(데이터 출처별 고유)
 }
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [20, 50, 100];
@@ -97,6 +98,7 @@ export function GridChrome({
   onReorderSettled,
   onReorderResult,
   emptyOverride,
+  scrollKey,
 }: GridChromeProps) {
   // 헤더 드래그 재정렬의 낙관 순서 — 드롭 즉시 화면에 반영하고, 서버 진실(props 갱신)이 오면 해제한다.
   const [orderOverride, setOrderOverride] = React.useState<string[] | null>(null);
@@ -412,6 +414,8 @@ export function GridChrome({
           initialRows={seedRows}
           displayMode="read"
           fixedColumns={fixedColumns ?? 0}
+          scrollKey={scrollKey}
+          scrollPageKey={page}
           tableRef={tableRef}
           renderHeaderCell={renderHeaderCell}
           writeContract={writeContract}

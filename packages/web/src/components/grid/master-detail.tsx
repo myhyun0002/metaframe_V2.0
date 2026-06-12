@@ -260,6 +260,8 @@ function DetailGridSection({
           fetchAllRows={(q) =>
             Promise.resolve(filterSortRows(allRows ?? [], { filters: q.filters, sort: q.sort, dir: q.dir }, searchFilters))
           }
+          // 자식 데이터 출처로 그리드를 식별해 정렬·검색·페이지 리마운트를 넘어 스크롤 위치를 잇는다.
+          scrollKey={`detail:${detail.searchUrl ?? detail.name}`}
           refresh={() => setReloadSeq((n) => n + 1)}
           // 자식 컬럼 순위 영속(menu_detail_columns PATCH) — RSC 재조회는 하지 않는다(마스터 그리드가
           // 리마운트되며 활성 행이 풀려 상세가 사라지므로). 순서는 PATCH 로 영속·화면은 낙관 순서 유지.
