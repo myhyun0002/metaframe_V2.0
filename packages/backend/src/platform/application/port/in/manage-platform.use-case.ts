@@ -32,6 +32,19 @@ export interface ManagePlatformUseCase {
   updateMenu(id: string, patch: MenuPatch): Promise<Menu | null>;
   deleteMenu(id: string): Promise<void>;
 
+  /**
+   * 메뉴 가시성(authority) 목록에 역할명을 더한다 — 역할 권한 모달의 "조회(read)" 토글이 호출한다.
+   * authority 가 곧 메뉴/화면 노출 단일 출처라, 역할이 더해지면 그 역할 보유자에게 메뉴가 보인다.
+   * 멱등(이미 있으면 변화 없음). 메뉴가 현재 테넌트에 없으면 false(타도메인 메뉴는 보이지 않음).
+   */
+  addMenuAuthorityRole(menuId: string, role: string): Promise<boolean>;
+
+  /**
+   * 메뉴 가시성(authority) 목록에서 역할명을 뺀다 — read 토글 해제. 빠지면 그 역할 보유자는 메뉴를 못 본다.
+   * 멱등(없으면 변화 없음). 메뉴가 현재 테넌트에 없으면 false.
+   */
+  removeMenuAuthorityRole(menuId: string, role: string): Promise<boolean>;
+
   createColumn(input: NewMenuColumn): Promise<MenuColumn>;
   updateColumn(id: string, patch: MenuColumnPatch): Promise<MenuColumn | null>;
   deleteColumn(id: string): Promise<void>;

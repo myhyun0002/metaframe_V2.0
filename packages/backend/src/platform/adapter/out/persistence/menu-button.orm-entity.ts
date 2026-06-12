@@ -46,7 +46,12 @@ export class MenuButtonOrmEntity extends StandardOrmEntity {
   @Column({ name: 'style', type: 'varchar', default: 'default' })
   style!: string;
 
-  // 버튼 단위 권한 코드(정의만). null=무제한.
+  // 버튼 단위 권한 코드(명시 override). null=permissionAction 환원 또는 무제한.
   @Column({ name: 'auth', type: 'varchar', nullable: true })
   auth!: string | null;
+
+  // 이 버튼이 수행하는 데이터 동작 분류('create'|'update'|'delete'). 화면 권한 베이스와 합쳐 권한 키로 환원돼
+  // 서버가 권한 없는 버튼을 화면 메타에서 제거한다(우회 불가). null=권한 무관(항상 노출).
+  @Column({ name: 'permission_action', type: 'varchar', nullable: true })
+  permissionAction!: string | null;
 }

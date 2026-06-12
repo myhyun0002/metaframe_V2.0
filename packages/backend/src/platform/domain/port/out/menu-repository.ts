@@ -1,6 +1,12 @@
 import { Menu, MenuType } from '../../model/menu';
 import { ColType, GridAlign, GridEditor, MenuColumn, RefType, SearchEditor } from '../../model/menu-column';
-import { ButtonAction, ButtonPosition, ButtonStyle, MenuButton } from '../../model/menu-button';
+import {
+  ButtonAction,
+  ButtonPermissionAction,
+  ButtonPosition,
+  ButtonStyle,
+  MenuButton,
+} from '../../model/menu-button';
 import { MenuDetail, MenuDetailButton, MenuDetailColumn } from '../../model/menu-detail';
 
 export const MENU_REPOSITORY = Symbol('MENU_REPOSITORY');
@@ -72,6 +78,7 @@ export interface NewMenuButton {
   rank?: number;
   icon?: string | null;
   auth?: string | null;
+  permissionAction?: ButtonPermissionAction | null;
 }
 
 export type MenuButtonPatch = Partial<Omit<NewMenuButton, 'menuId'>>;

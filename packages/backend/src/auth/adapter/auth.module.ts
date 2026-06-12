@@ -28,6 +28,7 @@ import { AuthorizationGuard } from './in/web/authorization.guard';
 import { CrudPermissionGuard } from './in/web/crud-permission.guard';
 import { SESSION_COOKIE_NAME } from './in/web/auth-session';
 import { CsrfGuard } from './in/web/csrf.guard';
+import { MenuAuthorityController } from './in/web/menu-authority.controller';
 import { MenuAuthorityInterceptor } from './in/web/menu-authority.interceptor';
 import { PrincipalBindingMiddleware } from './in/web/principal-binding.middleware';
 import { ScreenMetaAuthorityInterceptor } from './in/web/screen-meta-authority.interceptor';
@@ -105,7 +106,7 @@ const providers: Provider[] = [
 
 @Module({
   imports: [TypeOrmModule.forFeature(AUTH_ENTITIES), PlatformModule],
-  controllers: [AuthController, SuperController, AdminController],
+  controllers: [AuthController, SuperController, AdminController, MenuAuthorityController],
   providers,
   exports: [
     AuthStrategyRegistry,

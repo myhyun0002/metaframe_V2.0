@@ -10,6 +10,7 @@ import {
 } from '../../../domain/model/menu-column';
 import {
   ButtonAction,
+  ButtonPermissionAction,
   ButtonPosition,
   ButtonStyle,
   MenuButton,
@@ -186,6 +187,7 @@ export const MenuMapper = {
       position: orm.position as ButtonPosition,
       style: orm.style as ButtonStyle,
       auth: orm.auth,
+      permissionAction: (orm.permissionAction as ButtonPermissionAction | null) ?? null,
     };
   },
 
@@ -205,6 +207,7 @@ export const MenuMapper = {
     orm.rank = input.rank ?? 0;
     orm.icon = input.icon ?? null;
     orm.auth = input.auth ?? null;
+    orm.permissionAction = input.permissionAction ?? null;
     return orm;
   },
 };

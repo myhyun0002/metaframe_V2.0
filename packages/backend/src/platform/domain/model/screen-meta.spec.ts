@@ -72,6 +72,7 @@ function button(over: Partial<MenuButton> & Pick<MenuButton, 'id' | 'name'>): Me
     position: 'top-left',
     style: 'default',
     auth: null,
+    permissionAction: null,
     ...over,
   };
 }

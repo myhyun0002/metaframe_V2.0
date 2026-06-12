@@ -72,3 +72,16 @@ read=authority 토글에 메뉴 authority 변경 경로가 필요하다(현재 `
 ## 검증
 
 순수: `menuPermissionBase`(데이터→entity·시스템→name·그룹→null) 단위. it: read 토글=authority 변화로 메뉴 노출/숨김·데이터 read 동반(GET /data 200)·시스템 CUD 부여 행 생성(가드 무영향)·authority 토글 타도메인 404·@admin 게이트·기존 crud 파리티. 데모 시각(§5.2): 모달에 모든 메뉴 격자·가시성/CUD 구역 구분·"강제 예정" 배지.
+
+## 보강 (2026-06-13 — 시스템 화면 CUD 실강제·I-50 해소·버튼 action 서버 필터)
+
+§4 표는 "시스템/커스텀 화면 CUD = 부여 가능·실강제 후속(I-50·강제 예정 배지)"로 두었으나, **이번 라운드에서 버튼 단위 메타로 실강제한다**(I-50 해소). "부여만 되고 안 먹힘"(死메타)을 만들지 않는다는 §2 死메타0 원칙에 맞춘 발전이다.
+
+- **버튼 메타에 `permissionAction`(create|update|delete|null) 명시 선언**: 버튼이 수행하는 데이터 동작을 메타에 명시한다. **이름·동작 키(action)로 추론하지 않는다** — "저장" 버튼이 자동으로 수정 권한이 되지 않는다(오판 방지). null=권한 무관(항상 노출).
+- **단일 환원점 `requiredButtonKey(button, menu)`**(auth 도메인 `menu-permission.ts`): 명시 `auth` 키 > `permissionAction` 환원(`{menuPermissionBase}:{action}`). 데이터 화면은 `{entity}:{action}`(0065 키와 동일), 시스템/커스텀은 `{menu.name}:{action}`. 그룹 메뉴는 환원 베이스 없어 항상 노출.
+- **서버 필터로 강제(우회 불가)**: 기존 `ScreenMetaAuthorityInterceptor`(buttons.auth 필터)를 **action 기반으로 발전** — 마스터 버튼은 환원 키를, 상세 버튼은 명시 auth 키를 요구한다. 권한 없으면 화면 메타(GET /menus/screen) 응답에서 **버튼을 제거**(클라 숨김 아님). super/admin 단락 불변.
+- **이중 강제**: 데이터 화면은 버튼 제거 + 기존 `CrudPermissionGuard`(/data) 둘 다. 시스템 화면은 버튼 제거 + 시스템 라우트의 @RequireAdmin/@RequireSuper·authority 게이트.
+- **死메타0 증명**: 역할에서 `{base}:update` 회수 → 그 화면의 update 버튼이 서버 응답에서 사라짐(부여 즉시 grants 캐시 무효화로 재로그인 없이 반영). it 로 시스템·데이터 화면 모두 증명(`menu-permission.int-spec.ts`).
+- **계약 영향(비파괴 additive)**: `MenuButton.permissionAction`(+`menu_buttons.permission_action` 컬럼)·`NewMenuButton.permissionAction?`(→ `ButtonSpec` 자동 확장)는 모두 옵셔널·기본 null. 기존 시드·버튼 응답 형상 불변(permissionAction 미설정 버튼은 종전대로 항상 노출).
+
+→ **STATUS I-50 해결(2026-06-13)**. 모달의 "강제 예정" 배지는 시스템 화면에선 불필요해진다(s2 에서 실강제 반영).

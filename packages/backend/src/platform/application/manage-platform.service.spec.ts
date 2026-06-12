@@ -16,6 +16,7 @@ describe('ManagePlatformService', () => {
     const upsert = jest.fn().mockResolvedValue(undefined);
     const terms = { upsert } as unknown as TerminologyRepository;
     const repo = {
+      findMenuById: jest.fn().mockResolvedValue(null),
       insertMenu: jest.fn().mockResolvedValue({ id: 'm1', path: '/x' }),
       updateMenu: jest.fn().mockResolvedValue({ id: 'm1' }),
       deleteMenu: jest.fn().mockResolvedValue(undefined),
@@ -102,5 +103,53 @@ describe('ManagePlatformService', () => {
     expect(invalidate).toHaveBeenCalledTimes(1);
     expect(termInvalidate).toHaveBeenCalledTimes(1);
     expect(codeInvalidate).toHaveBeenCalledTimes(1);
+  });
+
+  describe('메뉴 가시성(authority) 토글', () => {
+    function withMenu(authority: string[] | null) {
+      const ctx = setup();
+      (ctx.repo.findMenuById as jest.Mock).mockResolvedValue({ id: 'm1', authority });
+      return ctx;
+    }
+
+    it('역할을 더하면 authority 에 추가하고 캐시를 무효화한다', async () => {
+      const { repo, invalidate, service } = withMenu(['editor']);
+      const ok = await service.addMenuAuthorityRole('m1', 'viewer');
+      expect(ok).toBe(true);
+      expect(repo.updateMenu).toHaveBeenCalledWith('m1', { authority: ['editor', 'viewer'] });
+      expect(invalidate).toHaveBeenCalledTimes(1);
+    });
+
+    it('이미 있는 역할 추가는 멱등 — 쓰기·무효화를 건너뛴다', async () => {
+      const { repo, invalidate, service } = withMenu(['viewer']);
+      const ok = await service.addMenuAuthorityRole('m1', 'viewer');
+      expect(ok).toBe(true);
+      expect(repo.updateMenu).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalled();
+    });
+
+    it('역할을 빼면 authority 에서 제거하고 캐시를 무효화한다', async () => {
+      const { repo, invalidate, service } = withMenu(['editor', 'viewer']);
+      const ok = await service.removeMenuAuthorityRole('m1', 'viewer');
+      expect(ok).toBe(true);
+      expect(repo.updateMenu).toHaveBeenCalledWith('m1', { authority: ['editor'] });
+      expect(invalidate).toHaveBeenCalledTimes(1);
+    });
+
+    it('없는 역할 제거는 멱등 — 쓰기·무효화를 건너뛴다', async () => {
+      const { repo, invalidate, service } = withMenu(['editor']);
+      const ok = await service.removeMenuAuthorityRole('m1', 'viewer');
+      expect(ok).toBe(true);
+      expect(repo.updateMenu).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalled();
+    });
+
+    it('테넌트에 없는 메뉴(타도메인)는 false — 토글하지 않는다', async () => {
+      const { repo, invalidate, service } = setup(); // 기본 findMenuById → null
+      expect(await service.addMenuAuthorityRole('ghost', 'viewer')).toBe(false);
+      expect(await service.removeMenuAuthorityRole('ghost', 'viewer')).toBe(false);
+      expect(repo.updateMenu).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalled();
+    });
   });
 });

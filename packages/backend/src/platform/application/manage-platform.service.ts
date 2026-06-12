@@ -66,6 +66,27 @@ export class ManagePlatformService implements ManagePlatformUseCase {
     await this.invalidate(`메뉴 삭제 id=${id}`);
   }
 
+  async addMenuAuthorityRole(menuId: string, role: string): Promise<boolean> {
+    // 저장소는 테넌트로 스코프된다 — 다른 도메인 메뉴는 여기서 null 이라 false 로 돌려준다(타도메인 404).
+    const menu = await this.repository.findMenuById(menuId);
+    if (!menu) return false;
+    const current = menu.authority ?? [];
+    if (current.includes(role)) return true; // 멱등 — 이미 있으면 쓰기·무효화 생략.
+    await this.repository.updateMenu(menuId, { authority: [...current, role] });
+    await this.invalidate(`메뉴 가시성 부여 id=${menuId} role=${role}`);
+    return true;
+  }
+
+  async removeMenuAuthorityRole(menuId: string, role: string): Promise<boolean> {
+    const menu = await this.repository.findMenuById(menuId);
+    if (!menu) return false;
+    const current = menu.authority ?? [];
+    if (!current.includes(role)) return true; // 멱등 — 없으면 쓰기·무효화 생략.
+    await this.repository.updateMenu(menuId, { authority: current.filter((r) => r !== role) });
+    await this.invalidate(`메뉴 가시성 회수 id=${menuId} role=${role}`);
+    return true;
+  }
+
   async createColumn(input: NewMenuColumn): Promise<MenuColumn> {
     const column = await this.repository.insertColumn(input);
     await this.invalidate(`컬럼 생성 menuId=${input.menuId} name=${input.name}`);

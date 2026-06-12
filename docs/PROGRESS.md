@@ -4,6 +4,25 @@
 
 ---
 
+## 2026-06-13 · 계정·역할·권한 화면 s1 — 메뉴 가시성 토글 API + 버튼 action 서버 필터(시스템 CUD 실강제) + I-49 (ADR 0073 보강·0074·0075)
+
+- **무엇을**: 메뉴 단위 권한 모델의 백엔드 엔진. **① I-49(ADR 0075)**: `data-source-options.ts`·`test/it-db-name.ts`
+  기본 DB명 `ecommerce_copilot`→`metaframe`(L1 중립·§8.1). **② 메뉴 가시성(read) 토글 API**: platform
+  `ManagePlatformUseCase.add/removeMenuAuthorityRole`(authority 배열 read-modify-write·멱등·캐시 무효화·테넌트
+  스코프) + auth `MenuAuthorityController`(`POST·DELETE /admin/menus/:id/authority`·@RequireAdmin·타도메인 404).
+  auth→platform 은 `application/port/in` 공개 포트로만(depcruise 통과). **③ 버튼 action 권한 실강제(I-50 해소·
+  ADR 0073 보강)**: 버튼 메타 `permissionAction`(create|update|delete|null) 명시 필드(+`menu_buttons.permission_action`
+  컬럼) 신설 → auth 순수 `menu-permission.ts`(`menuPermissionBase`·`requiredButtonKey`)가 `{베이스}:{동작}` 로
+  환원 → `ScreenMetaAuthorityInterceptor`(기존 buttons.auth 필터)를 마스터 버튼 action 기반으로 발전해 권한 없는
+  버튼을 화면 메타 응답에서 제거(우회 불가·이름/동작키 추론 금지). 데이터=버튼 제거+CrudPermissionGuard 이중.
+- **검증결과**: build·**test 280**·**test:it 223**(메뉴 가시성 토글·@admin 게이트·타도메인 404·시스템/데이터
+  화면 버튼 action 강제·super/admin 단락=escalation 0·기존 crud 파리티 — 신규 `menu-permission.int-spec.ts`)·
+  depcruise(255모듈 위반0)·dist 실재·demo:check(next build green·s1 web 무변경) 전부 green. **死메타0 증명**:
+  역할에서 `{base}:update` 회수 시 그 화면 update 버튼이 서버 응답에서 실제로 사라짐(it). 도메인 중립(L1 코드/이름 0).
+  계약: 전부 비파괴 additive(permissionAction 옵셔널·기본 null·기존 시드/응답 형상 불변). 화면 시각검증은 s2~s3 데모 몫.
+- **다음 할 일**: s2(web 권한 모달 — 모든 SCREEN 메뉴×조회/생성/수정/삭제·read=authority 토글·CUD role_permission·
+  permissionAction 반영) → s3(계정/역할 화면 분리·GridChrome 다중선택) → s4(데모 시드/리셋·death-meta 표본).
+
 ## 2026-06-12 · 통합 계정 관리 + 파일 업로드 UI/UX 전면 수정 (4슬라이스 자율·ADR 0071·0069후속·0057§6.2·0072)
 
 - **무엇을**: 두 화면의 UI/UX 전면 손질 + 파일 업로드 미구현분 완성. **[s1 공통 컴포넌트(ADR 0071)]** `ui/`에

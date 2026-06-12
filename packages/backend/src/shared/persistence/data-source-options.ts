@@ -11,7 +11,7 @@ export function buildDataSourceOptions(
   entities: DataSourceOptions['entities'],
 ): DataSourceOptions {
   // 대상 DB 이름을 먼저 확정한다 — 아래 테스트 안전장치의 판단 기준이 된다.
-  const database = process.env.DB_NAME ?? 'ecommerce_copilot';
+  const database = process.env.DB_NAME ?? 'metaframe';
   // jest 안에서 통합 테스트는 파괴적 synchronize(true) 를 돌린다 — 전용 '_test' DB 가 아니면
   // dev DB 가 지워질 수 있으므로 즉시 중단한다(dev 데이터 실수 삭제 원천 차단).
   if (process.env.JEST_WORKER_ID !== undefined && !database.endsWith('_test')) {

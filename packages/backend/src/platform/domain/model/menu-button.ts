@@ -12,6 +12,9 @@
 export type ButtonAction = string;
 /** 버튼이 놓이는 4분면 위치 — 그리드 묶음(검색폼·표·페이저) 기준 상/하 × 좌/우. 코드그룹 BUTTON_POSITION 과 동일 값. */
 export type ButtonPosition = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+/** 버튼이 수행하는 데이터 동작 분류(권한 게이트용) — 이 버튼을 누르려면 그 화면의 {권한베이스}:{동작} 권한이
+ *  필요하다. 읽기(read)는 메뉴 가시성이 담당하므로 버튼 분류엔 없다. null=권한과 무관(항상 보임). */
+export type ButtonPermissionAction = 'create' | 'update' | 'delete';
 /** 버튼 시각 스타일 키 — 목록은 공통코드 그룹 BUTTON_STYLE(DB)이 권위고, 시각 매핑은 프론트 코드가 한다. */
 export type ButtonStyle = string;
 
@@ -31,12 +34,16 @@ export interface MenuButton {
   icon: string | null;
   // 버튼 표시 문구. DB 에 저장하지 않고 용어 레지스트리에서 유효 키(term ?? button.{name})로 해석해 채운다(미등록=⚠ 마커).
   text: string;
-  // 동작 키(프론트 핸들러 매핑).
+  // 동작 키(프론트 핸들러 매핑) — 버튼이 화면에서 무슨 일을 하는지. 권한 분류와는 별개다.
   action: ButtonAction;
   // 놓이는 4분면 위치.
   position: ButtonPosition;
   // 시각 스타일.
   style: ButtonStyle;
-  // 버튼 단위 권한 코드. 강제는 인증(H) 때 — 지금은 정의만(null=무제한).
+  // 버튼 단위 권한 코드(명시 override). 지정 시 이 키를 그대로 요구한다. null=permissionAction 으로 환원하거나 무제한.
   auth: string | null;
+  // 이 버튼이 수행하는 데이터 동작 분류(create|update|delete). 화면의 권한 베이스와 합쳐 {베이스}:{동작} 키로
+  // 환원돼 서버가 권한 없는 버튼을 화면 메타 응답에서 제거한다. null=권한 무관(항상 노출). action(동작 키)·
+  // name(이름)으로 추론하지 않고 메타에 명시 선언한다 — "저장" 버튼이라고 자동으로 수정 권한이 되지 않는다.
+  permissionAction: ButtonPermissionAction | null;
 }
