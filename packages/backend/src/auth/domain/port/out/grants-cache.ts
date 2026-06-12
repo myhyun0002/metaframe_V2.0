@@ -12,6 +12,10 @@ export const GRANTS_CACHE = Symbol('GRANTS_CACHE');
 export interface GrantsCache {
   get(userId: string): Promise<AuthSnapshot | null>;
   set(userId: string, snapshot: AuthSnapshot): Promise<void>;
-  /** 현재 테넌트의 모든 사용자 스냅샷을 비운다 — 역할/권한 변경은 영향 범위 계산 없이 전체 무효화. */
+  /** 현재 테넌트의 모든 사용자 스냅샷 + 정의 권한 키 집합을 비운다 — 역할/권한 변경은 전체 무효화. */
   invalidateAll(): Promise<void>;
+  /** 현재 테넌트에 정의된 권한 키 집합(캐시) — 미스면 null(CRUD 가드의 opt-in 판정용 read-through). */
+  getDefinedKeys(): Promise<string[] | null>;
+  /** 현재 테넌트의 정의 권한 키 집합을 캐시에 채운다. */
+  setDefinedKeys(keys: string[]): Promise<void>;
 }

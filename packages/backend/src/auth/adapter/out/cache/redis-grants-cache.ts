@@ -6,6 +6,8 @@ import { GrantsCache } from '../../../domain/port/out/grants-cache';
 
 // 이 어댑터가 소유하는 키 가족 전체 — 부팅 때 지운다(재시작 전 권한 변경 잔재 방지·read-through 라 즉시 재충전).
 const ALL_GRANTS_PATTERN = 'auth:*:grants:*';
+// 정의 권한 키 집합 캐시(테넌트별 1키) — 부팅 정리 패턴. CRUD 가드의 opt-in 판정에 쓰인다.
+const ALL_DEFINED_KEYS_PATTERN = 'auth:*:permkeys';
 // 안전망 TTL(초) — 무효화가 누락돼도 하루면 자연 만료된다(권한 변경은 저빈도).
 const TTL_SECONDS = 60 * 60 * 24;
 
@@ -36,9 +38,12 @@ export class RedisGrantsCache implements GrantsCache, OnModuleInit, OnModuleDest
       await this.redis.connect();
       await this.redis.ping();
       this.logger.log(`Redis 연결 확인 (${this.url})`);
-      // 재시작 전에 쌓인 스냅샷을 지운다 — 프로세스가 내려간 사이의 권한 변경이 남지 않게.
-      const staleKeys = await this.redis.keys(ALL_GRANTS_PATTERN);
-      if (staleKeys.length > 0) await this.redis.del(...staleKeys);
+      // 재시작 전에 쌓인 스냅샷·정의 키 집합을 지운다 — 프로세스가 내려간 사이의 권한 변경이 남지 않게.
+      const stalePatterns = [ALL_GRANTS_PATTERN, ALL_DEFINED_KEYS_PATTERN];
+      for (const pattern of stalePatterns) {
+        const staleKeys = await this.redis.keys(pattern);
+        if (staleKeys.length > 0) await this.redis.del(...staleKeys);
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       throw new Error(
@@ -57,6 +62,11 @@ export class RedisGrantsCache implements GrantsCache, OnModuleInit, OnModuleDest
     return `auth:${this.tenant.domainId()}:grants:${userId}`;
   }
 
+  // 테넌트 스코프 정의 권한 키 집합 키 — auth:{domainId}:permkeys(테넌트당 1키).
+  private definedKeysKey(): string {
+    return `auth:${this.tenant.domainId()}:permkeys`;
+  }
+
   async get(userId: string): Promise<AuthSnapshot | null> {
     const raw = await this.redis.get(this.key(userId));
     return raw ? (JSON.parse(raw) as AuthSnapshot) : null;
@@ -67,8 +77,18 @@ export class RedisGrantsCache implements GrantsCache, OnModuleInit, OnModuleDest
   }
 
   async invalidateAll(): Promise<void> {
-    // 현재 테넌트의 모든 사용자 스냅샷을 지운다 — 사용자 수가 어드민 규모라 keys 스캔으로 충분하다.
+    // 현재 테넌트의 모든 사용자 스냅샷 + 정의 키 집합을 지운다 — 권한 정의/부여가 바뀌면 둘 다 무효.
     const keys = await this.redis.keys(`auth:${this.tenant.domainId()}:grants:*`);
-    if (keys.length > 0) await this.redis.del(...keys);
+    keys.push(this.definedKeysKey());
+    await this.redis.del(...keys);
+  }
+
+  async getDefinedKeys(): Promise<string[] | null> {
+    const raw = await this.redis.get(this.definedKeysKey());
+    return raw ? (JSON.parse(raw) as string[]) : null;
+  }
+
+  async setDefinedKeys(keys: string[]): Promise<void> {
+    await this.redis.set(this.definedKeysKey(), JSON.stringify(keys), 'EX', TTL_SECONDS);
   }
 }

@@ -40,6 +40,8 @@ export interface ManageDomainAccountsUseCase {
   accountRoles(userId: string): Promise<Role[]>;
   listRoles(): Promise<Role[]>;
   listPermissions(): Promise<Permission[]>;
+  /** 역할의 현재 보유 권한 키 목록 — 매트릭스 UI 의 격자 초기 체크 상태(자기 도메인 역할만·없으면 404). */
+  rolePermissionKeys(roleId: string): Promise<string[]>;
 
   // 생성/갱신 — 테넌트 스코프 안에서 자유(위임 무관).
   createAccount(input: NewAccountInput): Promise<AccountView>;

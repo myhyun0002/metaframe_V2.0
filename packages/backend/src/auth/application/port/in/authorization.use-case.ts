@@ -23,4 +23,6 @@ export interface Authorization {
   rowScope(grants: Grants, principal: AuthPrincipal): Scope;
   /** 현재 테넌트의 grants 캐시 전체 무효화 — 역할/권한을 바꾼 쓰기가 호출한다. */
   invalidateGrants(): Promise<void>;
+  /** 현재 테넌트에 정의된 권한 키 집합(캐시 read-through) — CRUD 가드의 opt-in 판정용(정의된 키만 강제). */
+  definedPermissionKeys(): Promise<Set<string>>;
 }

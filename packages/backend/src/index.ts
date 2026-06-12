@@ -31,6 +31,20 @@ export type {
 } from './auth/application/port/in/manage-auth-accounts.use-case';
 export type { AuthSnapshot, Grants } from './auth/domain/model/grants';
 export { AccountLockedError } from './auth/domain/model/account-locked-error';
+// CRUD 권한 키 명명(단일 출처) + 자동 시드 확장 포트(엔티티 생성 시 동작 권한 4종을 채우는 지점).
+export {
+  CRUD_ACTIONS,
+  crudPermissionKey,
+  crudPermissionKeys,
+  crudPermissionName,
+  crudRequirementsFor,
+} from './auth/domain/model/crud-permission';
+export type { CrudAction } from './auth/domain/model/crud-permission';
+export {
+  CRUD_PERMISSION_PROVISIONER,
+  CrudPermissionProvisionerRegistry,
+} from './shared/auth/crud-permission-provisioner';
+export type { CrudPermissionProvisioner } from './shared/auth/crud-permission-provisioner';
 
 // 도메인(테넌트) 관리 — 플랫폼 운영자(super)가 테넌트를 만들고 목록을 보는 포트(시드·super 콘솔이 소비).
 export { MANAGE_DOMAINS_USE_CASE } from './platform/application/port/in/manage-domains.use-case';

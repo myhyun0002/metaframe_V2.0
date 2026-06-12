@@ -74,4 +74,13 @@ export class AuthorizationService implements Authorization {
   invalidateGrants(): Promise<void> {
     return this.cache.invalidateAll();
   }
+
+  async definedPermissionKeys(): Promise<Set<string>> {
+    const cached = await this.cache.getDefinedKeys();
+    if (cached) return new Set(cached);
+    // 미스 — 현재 테넌트의 권한 키를 모아 캐시에 채운다(권한 쓰기가 invalidateAll 로 비운다).
+    const keys = (await this.store.findAllPermissions()).map((permission) => permission.key);
+    await this.cache.setDefinedKeys(keys);
+    return new Set(keys);
+  }
 }

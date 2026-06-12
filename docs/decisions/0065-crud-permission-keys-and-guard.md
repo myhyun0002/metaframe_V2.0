@@ -1,6 +1,6 @@
 # 0065 — 권한 키 체계(`자원:동작`) + CRUD 가드 [L1]
 
-> 상태: 채택(설계·코드 0) · 날짜: 2026-06-12 · 스펙: [2026-06-12-screen-crud-permissions](../specs/2026-06-12-screen-crud-permissions.md)
+> 상태: 채택 · **구현 완료(2026-06-12 — s1 백엔드)** · 날짜: 2026-06-12 · 스펙: [2026-06-12-screen-crud-permissions](../specs/2026-06-12-screen-crud-permissions.md)
 > 관련: [0053 RBAC 4계층](0053-rbac-four-layers.md)·[0060 위임 경계](0060-delegation-boundary.md)·[0064 플래그 단락·@토큰](0064-account-flag-full-authority-and-menu-tokens.md)·[0066 매트릭스 UI](0066-permission-matrix-ui.md)
 
 ## 1. 맥락
@@ -15,7 +15,9 @@ RBAC 4계층(0053·0064)은 메뉴 가시성·화면 접근(역할)·버튼/액�
 
 ### ② 자동 시드(멱등) = 확장 포트
 
-엔티티 생성 시 4종을 `ensurePermission` x4(멱등)로 시드한다. dynamic-entity 가 auth 를 import 하지 않도록(L1 경계) **`CrudPermissionProvisioner` out-port**(dynamic-entity 가 옵셔널 주입)로 푼다 — AuthModule 이 구현 등록, 미도입이면 no-op(파리티). StoragePortRegistry·RowScopeContributor 동형의 옵셔널 확장 패턴.
+엔티티 생성 시 4종을 `ensurePermission` x4(멱등)로 시드한다. dynamic-entity 가 auth 를 import 하지 않도록(L1 경계) **`CrudPermissionProvisioner` out-port**(`shared/auth`·dynamic-entity 가 토큰으로 주입)로 푼다 — `CrudPermissionProvisionerRegistry`(1-슬롯·미등록=no-op)를 **PlatformModule 이 싱글턴 제공**(auth·dynamic-entity 가 같은 인스턴스 공유), AuthModule 이 부팅 시 자기 구현(`AuthCrudPermissionProvisioner`)을 register. 미도입이면 no-op(파리티). StoragePortRegistry·RowScopeContributor 동형의 옵셔널 확장 패턴.
+
+**구현 시 확정 — 시드 훅 위치(★파리티 결정타)**: 자동 시드는 **엔티티 *생성* 경로(`ManageEntityDefs.saveEntities` 의 created)** 에 건다 — *등록*(`registerDef`)이 아니다. 등록은 부팅·DDL 적용마다 모든 엔티티에 반복되는 choke point 라 거기 걸면 기존 스펙이 직접 repo+applyDdl 로 만든 엔티티까지 전부 시드돼 CRUD 가드가 켜진다(auth-rbac 행-scope it 3건이 403 으로 깨짐 — 실측). 빌더 use case(`saveEntities`)는 기존 it 가 우회하는 경로라, 거기 걸면 "빌더로 만든 엔티티"만 시드되고 기존 파리티가 보존된다. seedDynamicEntities 직접 시드는 시드 시 명시 프로비저닝(데모 몫·s2).
 
 ### ③ CRUD 가드 = 동작 게이트(가시성과 별개 계층)
 
@@ -48,3 +50,11 @@ RBAC 4계층(0053·0064)은 메뉴 가시성·화면 접근(역할)·버튼/액�
 - **단락**: super 플래그는 CRUD 권한 없이 GET·POST **200**(0064 단락이 /data 에도 적용).
 
 → 설계 GO. 구현은 s1(/next): 헬퍼·provisioner·`definedPermissionKeys` 캐시·`CrudPermissionGuard`·역할 권한 조회 + it 매트릭스(파리티·403·부분·단락·자동시드 멱등).
+
+## 6. 구현 실측(2026-06-12 — s1 백엔드)
+
+- 순수 헬퍼 `crud-permission.ts`(`crudPermissionKey/Keys/Name`·`CRUD_ACTIONS`·`crudRequirementsFor` 라우트→동작) 단위 9.
+- `CrudPermissionProvisionerRegistry`(shared·PlatformModule 제공)+`AuthCrudPermissionProvisioner`(AuthModule OnModuleInit 등록)+`ManageEntityDefs.saveEntities` created 훅.
+- `definedPermissionKeys()` = Authorization 포트 신설·GrantsCache 테넌트 키 `auth:{domainId}:permkeys` read-through(invalidateAll 이 grants+permkeys 동시 무효화·부팅 정리 패턴 추가).
+- `CrudPermissionGuard` APP_GUARD(AuthorizationGuard 뒤)·`GET /admin/roles/:id/permissions`(@RequireAdmin·자기 도메인 역할만 404).
+- **게이트 green**: build·test **260**(+9 헬퍼)·test:it **209**(★기존 203 파리티 불변 + crud 6: 자동시드 멱등·opt-in 파리티[미정의 무가드 GET 200]·정의 엔티티 일반역할 403·동작별[read 부여 GET 200·create 미부여 POST 403]·super 단락 GET/POST 200·역할 권한 조회)·depcruise 0(246+71)·dist 실재. 死메타 0: 가드·자동 시드를 실 HTTP 로 실측(설정칸만 0 아님).

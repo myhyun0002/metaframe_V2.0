@@ -1,4 +1,8 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  CRUD_PERMISSION_PROVISIONER,
+  CrudPermissionProvisioner,
+} from '../../../shared/auth/crud-permission-provisioner';
 import { pgUserMessage } from '../../../shared/persistence/pg-user-message';
 import { GridPage } from '../../../shared/query/grid-query';
 import { gridRawToSpec } from '../../../shared/query/grid-to-spec';
@@ -28,6 +32,7 @@ export class ManageEntityDefsService implements ManageEntityDefsUseCase {
 
   constructor(
     @Inject(ENTITY_DEF_REPOSITORY) private readonly defs: EntityDefRepository,
+    @Inject(CRUD_PERMISSION_PROVISIONER) private readonly crudPermissions: CrudPermissionProvisioner,
   ) {}
 
   listPage(raw: Record<string, string>): Promise<GridPage<EntityDef>> {
@@ -43,6 +48,11 @@ export class ManageEntityDefsService implements ManageEntityDefsUseCase {
 
   async saveEntities(changes: EntityDefChanges): Promise<void> {
     await this.guarded(() => this.defs.applyEntityChanges(changes));
+    // 새로 만든 엔티티마다 CRUD 권한 4종을 멱등 시드한다 — 인증 미도입이면 no-op(레지스트리 미등록).
+    // 시드되면 그 엔티티의 /data 동작이 CRUD 가드의 opt-in 게이트에 들어온다.
+    for (const created of changes.created) {
+      await this.crudPermissions.provisionForEntity(created.name);
+    }
   }
 
   async saveColumns(entityId: string, changes: EntityColumnChanges): Promise<boolean> {

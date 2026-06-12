@@ -65,6 +65,11 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
     return this.store.findAllPermissions();
   }
 
+  async rolePermissionKeys(roleId: string): Promise<string[]> {
+    await this.assertRoleInDomain(roleId);
+    return this.store.permissionKeysOfRole(roleId);
+  }
+
   async createAccount(input: NewAccountInput): Promise<AccountView> {
     const account = await this.accounts.ensureUser({
       loginId: input.loginId,

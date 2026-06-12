@@ -138,6 +138,11 @@ export class AdminController {
     return this.accounts.createRole(name, description);
   }
 
+  @Get('roles/:id/permissions')
+  rolePermissions(@Param('id') id: string): Promise<string[]> {
+    return this.accounts.rolePermissionKeys(id);
+  }
+
   @Post('roles/:id/permissions')
   @HttpCode(200)
   async grantPermission(

@@ -3,6 +3,7 @@ import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import session from 'express-session';
 import { AuthStrategyRegistry } from '../../shared/auth/auth-strategy';
+import { CrudPermissionProvisionerRegistry } from '../../shared/auth/crud-permission-provisioner';
 import { RowScopeContributorRegistry } from '../../shared/auth/row-scope-registry';
 import { TENANT_CONTEXT, TenantContext } from '../../shared/tenant/tenant-context';
 import { PlatformModule } from '../../platform/adapter/platform.module';
@@ -10,6 +11,7 @@ import { AUTH_CONFIG, AuthConfig, buildAuthConfigFromEnv } from '../auth-config'
 import { AUTH_ACCOUNT_STORE } from '../domain/port/out/auth-account-store';
 import { GRANTS_CACHE } from '../domain/port/out/grants-cache';
 import { PASSWORD_HASHER } from '../domain/port/out/password-hasher';
+import { AuthCrudPermissionProvisioner } from '../application/auth-crud-permission-provisioner';
 import { AuthorizationService } from '../application/authorization.service';
 import { LocalPasswordStrategy } from '../application/local-password.strategy';
 import { ManageAuthAccountsService } from '../application/manage-auth-accounts.service';
@@ -21,6 +23,7 @@ import { AdminController } from './in/web/admin.controller';
 import { AuthController } from './in/web/auth.controller';
 import { AuthGuard } from './in/web/auth.guard';
 import { AuthorizationGuard } from './in/web/authorization.guard';
+import { CrudPermissionGuard } from './in/web/crud-permission.guard';
 import { SESSION_COOKIE_NAME } from './in/web/auth-session';
 import { CsrfGuard } from './in/web/csrf.guard';
 import { MenuAuthorityInterceptor } from './in/web/menu-authority.interceptor';
@@ -83,11 +86,14 @@ const providers: Provider[] = [
   { provide: AUTHORIZATION, useClass: AuthorizationService },
   { provide: MANAGE_AUTH_ACCOUNTS_USE_CASE, useClass: ManageAuthAccountsService },
   { provide: MANAGE_DOMAIN_ACCOUNTS_USE_CASE, useClass: ManageDomainAccountsService },
+  // CRUD 권한 자동 시드 구현 — onModuleInit 에서 공유 레지스트리에 등록(dynamic-entity 가 소비).
+  AuthCrudPermissionProvisioner,
   PrincipalBindingMiddleware,
-  // 전역 가드 — 등록 순서대로 실행된다: 인증(401) → CSRF(403) → 화면/액션 권한(403).
+  // 전역 가드 — 등록 순서대로 실행된다: 인증(401) → CSRF(403) → 화면/액션 권한(403) → CRUD 동작 권한(403).
   { provide: APP_GUARD, useClass: AuthGuard },
   { provide: APP_GUARD, useClass: CsrfGuard },
   { provide: APP_GUARD, useClass: AuthorizationGuard },
+  { provide: APP_GUARD, useClass: CrudPermissionGuard },
   // 메뉴 트리 응답을 역할로 거른다(계층 ① — 캐시는 무필터 전체본 유지).
   { provide: APP_INTERCEPTOR, useClass: MenuAuthorityInterceptor },
   // 화면 메타 응답의 버튼을 권한 키(buttons.auth)로 거른다(버튼 가시성 — 캐시는 무필터 전체본 유지).
@@ -109,6 +115,8 @@ export class AuthModule implements NestModule, OnModuleInit {
   constructor(
     private readonly strategies: AuthStrategyRegistry,
     private readonly localStrategy: LocalPasswordStrategy,
+    private readonly crudProvisionerRegistry: CrudPermissionProvisionerRegistry,
+    private readonly crudProvisioner: AuthCrudPermissionProvisioner,
     @Inject(SESSION_STORE) private readonly sessionStore: RedisSessionStore,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
@@ -116,6 +124,8 @@ export class AuthModule implements NestModule, OnModuleInit {
   onModuleInit(): void {
     // baseline 'local' 전략 등록 — 추가 전략은 소비 서비스가 같은 레지스트리에 register 한다.
     this.strategies.register(this.localStrategy);
+    // CRUD 권한 자동 시드 구현을 공유 레지스트리에 등록 — dynamic-entity 가 엔티티 등록 시 이 구현을 부른다.
+    this.crudProvisionerRegistry.register(this.crudProvisioner);
   }
 
   configure(consumer: MiddlewareConsumer): void {
