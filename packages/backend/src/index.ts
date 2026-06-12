@@ -4,6 +4,9 @@
  * ORM 엔티티는 각 모듈의 forFeature + 소비 앱의 autoLoadEntities 로 DB 연결에 합류하므로 노출이 필요 없다.
  */
 
+// HTTP 서버 공통 기본값 — 소비 앱 부트스트랩(main.ts)이 NestFactory.create 직후 호출한다(ETag off 등).
+export { applyMetaframeHttpDefaults } from './shared/http/configure-http-server';
+
 // NestJS 모듈 — 소비 앱의 컴포지션 루트가 imports 에 올린다. AuthModule 은 opt-in(올린 호스트만 인증 활성).
 export { PlatformModule } from './platform/adapter/platform.module';
 export { DynamicEntityModule } from './platform/dynamic-entity/adapter/dynamic-entity.module';

@@ -1,5 +1,5 @@
-import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { call, listen, login } from '../../../../../test/auth-http';
@@ -12,6 +12,7 @@ import {
   ManageAuthAccountsUseCase,
 } from '../../../application/port/in/manage-auth-accounts.use-case';
 import { seedAuthAdmin } from '../../../auth-seed';
+import { applyMetaframeHttpDefaults } from '../../../../shared/http/configure-http-server';
 import { AuthModule } from '../../auth.module';
 
 /**
@@ -20,7 +21,7 @@ import { AuthModule } from '../../auth.module';
  *       문구·연속 실패 잠금(423)·disabled 거부·CSRF(토큰 없는 쓰기 403·정상 통과)·@Public 동작.
  */
 describe('auth 세션 통합 (express-session + RedisSessionStore + argon2)', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let base: string;
   let dataSource: DataSource;
   let tenant: TenantContext;
@@ -41,7 +42,9 @@ describe('auth 세션 통합 (express-session + RedisSessionStore + argon2)', ()
         AuthModule,
       ],
     }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    // 데모·L2 부트스트랩과 동형으로 HTTP 기본값(ETag off 등)을 적용한다.
+    applyMetaframeHttpDefaults(app);
     await app.init();
     dataSource = app.get(DataSource);
     await dataSource.synchronize(true);
@@ -74,6 +77,15 @@ describe('auth 세션 통합 (express-session + RedisSessionStore + argon2)', ()
     expect(after.password_hash).toBe(before.password_hash);
     // 해시는 argon2id 형식으로 저장된다(평문 금지).
     expect(after.password_hash).toMatch(/^\$argon2id\$/);
+  });
+
+  it('ETag 비활성 — GET 응답에 etag 헤더가 없어 조건부 304 함정이 차단된다', async () => {
+    // applyMetaframeHttpDefaults 미적용이면 express 가 weak ETag 를 붙여, 재방문 시 304(본문 없음)가
+    // 프론트의 비-2xx 실패 처리로 "연결 실패" 가 된다. 적용했으므로 응답에 etag 헤더가 없어야 한다.
+    const session = await login(base, 'admin', ADMIN_PASSWORD);
+    const res = await fetch(`${base}/auth/me`, { headers: { cookie: session.cookie } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('etag')).toBeNull();
   });
 
   it('미인증 요청은 보호 라우트에서 401 이다 (AuthModule opt-in 강제)', async () => {
