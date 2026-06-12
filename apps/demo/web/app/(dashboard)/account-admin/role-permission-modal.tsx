@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@metaframe/web/components/ui/button';
 import {
@@ -142,20 +143,23 @@ export function RolePermissionModal({ role, permissions, canGrant, onClose }: Pr
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-4xl">
         <DialogTitle>
           {mx.title} — {role.name}
         </DialogTitle>
         <DialogDescription>{mx.subtitle}</DialogDescription>
 
         {loading ? (
-          <p className="py-6 text-sm text-muted-foreground">{messages.b2b.loading}</p>
+          <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {messages.b2b.loading}
+          </p>
         ) : error ? (
           <p className="py-6 text-sm text-destructive">{messages.b2b.error}</p>
         ) : (
-          <div className="flex max-h-[60vh] gap-4 overflow-auto">
+          <div className="flex max-h-[70vh] gap-4 overflow-auto">
             {/* 좌: 메뉴 트리 */}
-            <div className="w-44 shrink-0 border-r pr-2">
+            <div className="w-52 shrink-0 self-start rounded-md border border-border bg-muted/30 p-2">
               <h3 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{mx.screensTitle}</h3>
               {tree && tree.length > 0 ? (
                 <MenuTree nodes={tree} selectedId={selectedId} onSelect={setSelectedId} />
@@ -171,12 +175,12 @@ export function RolePermissionModal({ role, permissions, canGrant, onClose }: Pr
                 {screenMenus.length === 0 ? (
                   <p className="text-xs text-muted-foreground">{mx.noScreens}</p>
                 ) : (
-                  <table className="border-collapse text-sm">
-                    <thead>
+                  <table className="w-full border-collapse text-sm">
+                    <thead className="sticky top-0 z-10 bg-background">
                       <tr className="border-b text-muted-foreground">
-                        <th className="py-1 pr-4 text-left font-medium">{mx.screenCol}</th>
+                        <th className="py-1.5 pr-4 text-left font-medium">{mx.screenCol}</th>
                         {CRUD_MATRIX_ACTIONS.map((ac) => (
-                          <th key={ac} className="w-10 py-1 text-center font-medium">
+                          <th key={ac} className="w-12 py-1.5 text-center font-medium">
                             {mx.cols[ac]}
                           </th>
                         ))}
