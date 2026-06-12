@@ -137,12 +137,18 @@ async function main(): Promise<void> {
     });
     const adminRole = await accounts.ensureRole('admin'); // seedAuthAdmin 이 만든 전 권한 역할.
     await accounts.assignRole(dadmin.id, adminRole.id);
+    // 일반 사용자(권한 효과 검증 대상) — 빈 'viewer' 역할만 부여한다. 운영자가 계정 관리 화면의 권한 모달에서
+    // 이 역할에 화면 CRUD 를 켜고 끄면, viewer 로 로그인했을 때 권한이 실제로 가려짐을 눈으로 확인할 수 있다
+    // (CrudPermissionGuard·버튼 가시성의 시각 검증 — 처음엔 빈 권한이라 데이터 화면 동작이 막힌다).
+    const viewerRole = await accounts.ensureRole('viewer', '권한 실험용 일반 역할(처음엔 빈 권한)');
+    const viewer = await accounts.ensureUser({ loginId: 'viewer', name: '일반 사용자', password: 'viewer1234' });
+    await accounts.assignRole(viewer.id, viewerRole.id);
     // CRUD 권한 자동 시드 시연 — 샘플 화면 1개의 동작 권한 4종(sample_report:read/create/update/delete)을
     // 권한 매트릭스에 미리 보인다. 빌더에서 엔티티를 만들면 같은 자동 시드가 라이브로 돈다(멱등).
     const crudProvisioner = app.get(CrudPermissionProvisionerRegistry, { strict: false });
     await crudProvisioner.provisionForEntity('sample_report');
     console.log(
-      '완료 — http://localhost:4001 (admin/admin1234 · super/super1234 · dadmin/dadmin1234).',
+      '완료 — http://localhost:4001 (admin/admin1234 · super/super1234 · dadmin/dadmin1234 · viewer/viewer1234).',
     );
   } finally {
     await app.close();
