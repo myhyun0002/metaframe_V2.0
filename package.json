@@ -16,6 +16,7 @@
     "demo:service": "npm run start:dev -w metaframe-demo-service",
     "demo:web": "npm run dev -w metaframe-demo-web",
     "demo:seed": "npm run seed -w metaframe-demo-service",
-    "demo:check": "npm run typecheck -w metaframe-demo-service && npm run typecheck -w metaframe-demo-web"
+    "demo:build": "npm run build -w metaframe-demo-web",
+    "demo:check": "npm run typecheck -w metaframe-demo-service && npm run build -w metaframe-demo-web"
   }
 }

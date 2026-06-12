@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-06-12 · 버그·즉시수정 — account-admin 500(클라/서버 경계 위반·가짜 green) + 게이트 보강 (I-48)
+
+- **무엇을**: 데모 web `/account-admin` 500(+공유 청크 오염으로 `/`·`/dashboard`·`/settings/menus` 동반 500). **원인(실측)**: `role-permission-modal.tsx`(`'use client'`) 12행이 `lib/api` 의 `getMenuTree`(→`serverFetch`→`next/headers`, RSC 전용)를 **값으로** import → api.ts 모듈 전체가 클라 번들에 끌려와 `next/headers` 에서 터짐. 전수 확인: 다른 'use client' 파일은 전부 `import type`(런타임 0)·런타임 오용은 이 한 곳뿐(grid-screen 의 `getGridPage` 값 import 은 'use client' 아님=서버 컴포넌트라 안전). **수정**: ① 클라 안전 `getMenuTreeClient()`(apiFetch 기반 GET /api/menus)를 `tenant-admin-client.ts` 신설·`MenuNode` 는 `import type` 재사용 ② 모달을 `import type { MenuNode }` + `getMenuTreeClient` 로 교체(api.ts 값 import 0). **게이트 보강(재발 방지)**: `demo:check` 의 web 검증을 `tsc --noEmit` → **`next build`**(타입체크+클라/서버 경계+컴파일 슈퍼셋)로 교체·`demo:build` 스크립트 신설.
+- **검증**: 완료 게이트 전종 green — ① build · ② test **265** · ③ test:it **217** · ④ depcruise 0(251+75) · ⑤ dist 실재 · ⑥ **새 demo:check(next build) green**. **★게이트 효력 경험 증명**: 나쁜 import 로 되돌리면 `next build` 가 `"importing a component that needs next/headers..."` 로 실패, 수정본은 통과(account-admin 동적 ƒ 컴파일). 데모 화면 복구(/account-admin·/·/dashboard·/settings/menus 200)는 사용자/코디네이터 hot reload 확인 몫(§5.2).
+- **다음 할 일**: 데모 시각 스모크(사용자). 로드맵 순서대로 폼/입력 엔진 또는 쿼리 화면 노출(join/집계 HTTP+화면).
+
 ## 2026-06-12 · 통합 계정 관리 구현 — 권한레벨·escalation·super 전역 스코프 + 통합 화면 + 권한 모달 + 데모 정합 (s1~s4 자율·ADR 0068·0069·0070)
 
 - **무엇을**: 설계(0068·0069·0070)를 4슬라이스로 구현. **[s1 백엔드·보안]** `AccountLevel`(normal/admin/super)=플래그 순수 매핑(`levelOf`/`flagsForLevel`·새 컬럼 0)·저장소 +cross-domain 목록/플래그 변경/비번 해시/잠금 해제(전부 별도 메서드로 테넌트 스코프 격리)·`ManageSuperAccounts`(super 전역 목록·★레벨 변경 super 독점[자기강등 400·타도메인 404]·grants 무효화)·admin 목록 **super 숨김**·비번 리셋/잠금 해제. `GET /super/accounts`·`POST /super/accounts/:id/level`·`POST /admin/accounts/:id/password`·`:id/unlock`. **[s2 web·통합 화면]** domain-admin·super-console 라우트 폐기→`account-admin` 1화면(좌 계정 그리드[검색·레벨/도메인 필터]·우 운영 패널[레벨 변경(super)·활성/잠금/비번·역할 매핑]·super 도메인 구역[생성·운영자 지정·전환 흡수])·`account-level.ts`(web)·`tenant-admin-client` +5함수·`myAuthority` +isSuper. **[s3 web·권한 모달]** `menu-entity.ts`(`entityOfMenu`/`collectScreenMenus`/`menuCrudKey` — 메뉴↔권한키 단일 환원)·`RolePermissionModal`(좌 메뉴 트리·우 서브트리 화면×CRUD+버튼 격자)·0066 인라인 매트릭스를 menus 권위 모달로 발전. **[s4 데모 정합·I-46]** 일반 사용자(viewer/viewer1234)+빈 'viewer' 역할 시드(권한 효과 시각 검증 대상)·super 시드 isAdmin:true(super⊃admin·admin 영역 진입)·데모 메뉴 account-admin 통합(옛 path retire). **★자결정**: 샘플 데이터 화면은 데모 철학(빌더 생성 루프가 스모크 대상)상 시드 안 하고 빌더 스모크로 안내(데이터 화면은 viewer 가 빌더로 만든 뒤 권한 모달에서 CRUD 부여→권한 효과 확인).
