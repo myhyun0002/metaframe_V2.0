@@ -29,11 +29,16 @@ import {
   ENTITY_DEF_REPOSITORY,
   EntityDefRepository,
   NewEntityColumnDef,
+  NewEntityDef,
 } from './dynamic-entity/domain/port/out/entity-def-repository';
 import {
   SYNC_ENTITY_SCREEN_USE_CASE,
   SyncEntityScreenUseCase,
 } from './dynamic-entity/application/port/in/sync-entity-screen.use-case';
+import {
+  APPLY_ENTITY_DDL_USE_CASE,
+  ApplyEntityDdlUseCase,
+} from './dynamic-entity/application/port/in/apply-entity-ddl.use-case';
 
 const logger = new Logger('PlatformSeed');
 
@@ -628,4 +633,59 @@ export async function seedDynamicEntities(app: INestApplicationContext): Promise
     `동적 엔티티 시드 완료 (${TERMS_ENTITY.name}: 컬럼 ${TERMS_COLUMNS.length} — terminology 편입` +
       `, 화면 동기화 ${result ? `${result.path}(메뉴 ${result.createdMenu ? '생성' : '유지'}·컬럼 +${result.createdColumns})` : '실패'})`,
   );
+}
+
+/** 일반 데이터 엔티티 1건의 시드 입력 — 정의 + 컬럼 목록(둘 다 핵심 필드만, 나머지는 기본값). */
+export interface EntitySeedSpec {
+  entity: NewEntityDef;
+  columns: NewEntityColumnDef[];
+}
+
+/**
+ * 일반 데이터 엔티티를 멱등하게 시드한다 — 정의·컬럼 upsert + DDL 게이트로 실 테이블 생성/정합 + 화면 동기화.
+ *
+ * 무엇: terminology 편입(seedDynamicEntities — 기존 테이블 adopt·DDL 0)과 달리 **새 테이블을 만든다**.
+ *  엔티티 self-hosting 의 풀스택([생성/적용]→[동기화])을 코드로 그대로 돈다 — 부트스트랩 표본 화면이나
+ *  소비 서비스(L2)의 초기 엔티티를 손 클릭 없이 만드는 공개 경로.
+ * 역할: 엔티티는 name 으로 찾아 없으면 생성·있으면 patch, 컬럼은 name 기준 수렴 upsert(관리 화면에서
+ *  추가한 컬럼은 안 지움), DDL 은 게이트가 변경분만 실행(이미 정합이면 no-op·가산적은 confirm 신뢰),
+ *  화면 sync 는 빌더 편집 우선(중복 안 쌓임). 반복 실행 안전(멱등).
+ * 운영: 부팅 컨텍스트에서 호출한다(시드 스크립트). DDL 게이트를 지나므로 직접 DDL·마이그레이션 없음.
+ */
+export async function seedEntities(app: INestApplicationContext, specs: EntitySeedSpec[]): Promise<void> {
+  const defs = app.get<EntityDefRepository>(ENTITY_DEF_REPOSITORY);
+  const applyDdl = app.get<ApplyEntityDdlUseCase>(APPLY_ENTITY_DDL_USE_CASE);
+  const sync = app.get<SyncEntityScreenUseCase>(SYNC_ENTITY_SCREEN_USE_CASE);
+
+  for (const spec of specs) {
+    // 엔티티 정의 — name 으로 찾아 없으면 생성, 있으면 patch(수렴).
+    const found = await defs.findByName(spec.entity.name);
+    if (found) {
+      await defs.applyEntityChanges({ created: [], updated: [{ id: found.id, patch: spec.entity }], deleted: [] });
+    } else {
+      await defs.applyEntityChanges({ created: [spec.entity], updated: [], deleted: [] });
+    }
+    const entity = found ?? (await defs.findByName(spec.entity.name))!;
+
+    // 컬럼 — name 기준 수렴 upsert(bulk 한 번·관리 화면 추가분 보존).
+    const current = await defs.findColumns(entity.id);
+    const byName = new Map(current.map((column) => [column.name, column.id]));
+    await defs.applyColumnChanges(entity.id, {
+      created: spec.columns.filter((column) => !byName.has(column.name)),
+      updated: spec.columns
+        .filter((column) => byName.has(column.name))
+        .map((column) => ({ id: byName.get(column.name)!, patch: column })),
+      deleted: [],
+    });
+
+    // 실 테이블 생성/정합 — DDL 게이트가 메타와 테이블 차이를 계획·실행한다(가산적 즉시·정합이면 no-op).
+    const ddl = await applyDdl.apply(entity.id, true);
+    // 관리/그리드 화면 생성 — [동기화] 버튼과 같은 유스케이스(멱등).
+    const result = await sync.sync(entity.id);
+    logger.log(
+      `데이터 엔티티 시드 완료 (${spec.entity.name}: 컬럼 ${spec.columns.length}` +
+        `, DDL ${ddl?.applied ? `적용(${ddl.plan.length}문)` : '변경 없음'}` +
+        `, 화면 ${result ? `${result.path}(메뉴 ${result.createdMenu ? '생성' : '유지'}·컬럼 +${result.createdColumns})` : '실패'})`,
+    );
+  }
 }

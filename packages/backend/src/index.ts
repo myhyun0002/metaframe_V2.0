@@ -90,9 +90,17 @@ export {
   cleanupRetiredScreens,
   seedCommonCodes,
   seedDynamicEntities,
+  seedEntities,
   seedScreen,
   seedSettingsScreens,
 } from './platform/platform-seed';
-export type { ButtonSpec, CodeGroupSpec, ColumnSpec, DetailSpec, MenuSpec } from './platform/platform-seed';
+export type {
+  ButtonSpec,
+  CodeGroupSpec,
+  ColumnSpec,
+  DetailSpec,
+  EntitySeedSpec,
+  MenuSpec,
+} from './platform/platform-seed';
 export { seedAuthAdmin } from './auth/auth-seed';
 export type { SeedAuthAdminOptions } from './auth/auth-seed';

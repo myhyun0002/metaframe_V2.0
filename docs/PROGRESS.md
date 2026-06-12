@@ -4,6 +4,36 @@
 
 ---
 
+## 2026-06-12 · 통합 계정 관리 + 파일 업로드 UI/UX 전면 수정 (4슬라이스 자율·ADR 0071·0069후속·0057§6.2·0072)
+
+- **무엇을**: 두 화면의 UI/UX 전면 손질 + 파일 업로드 미구현분 완성. **[s1 공통 컴포넌트(ADR 0071)]** `ui/`에
+  없던 **Card**(Header/Title/Description/Content/Footer)·**Label**(native·radix-label 미도입·의존성 0·§3.20)를
+  shadcn 표준으로 신설(토큰만 참조·공개 표면 additive). **[s2 account-admin 재설계(ADR 0069 후속)]** 섹션 맨
+  나열 폐기→전체 Card 시스템(계정·운영·도메인·역할·권한). 모든 폼 입력 **Label+Input 쌍**, native `<select>` 4종
+  →공용 **Select** 통일(역할 부여는 리마운트 키로 placeholder 복귀), 계정 그리드 **정렬 가능 컬럼**(아이디·이름)·
+  또렷한 선택 하이라이트(blue 틴트+inset ring·§7.3)·역할 칩 blue 틴트. 권한 모달=더 큰 크기(max-w-4xl)·격자 헤더
+  sticky·로딩 스피너·트리 카드 배경. **동작·백엔드 API 불변(순수 재구성·死메타0)**. **[s3 파일 업로드(ADR 0057
+  §6.2)]** 값 있는 file 셀에 **[변경]+[삭제]** 버튼(삭제=셀 값 비우기·temp 는 서버 GC 회수·undo 안전)·**비이미지
+  MIME별 lucide 아이콘** 단일 출처(`file-icon.tsx`·`fileCategory` 순수·표시/편집 공유·§3.5)·**썸네일 32→40px**·
+  envelope **+sizeBytes? 옵셔널**로 인간친화 크기(2.3 MB)·버튼 또렷(변경=primary·삭제=destructive 테두리). 계약
+  비파괴 additive(옵셔널 확장·옛 envelope 호환·paste/validate/표시/POST 흐름·상태 3종 불변). **[s4 데모 표본(ADR
+  0072)]** 공개 시드 헬퍼 **`seedEntities`**(7종째·정의·컬럼 upsert+DDL 게이트로 실 테이블 생성+화면 sync·멱등·
+  use case 캡슐화로 토큰 노출 0) 신설 + seed-demo 에 `sample_doc`(도메인 중립·title·**attachment[file]**·memo) 표본
+  +CRUD 권한 자동 시드. fresh seed 로 파일 업로드 UX 를 빌더 없이 바로 검증 가능.
+- **검증**: 완료 게이트 전종 green — ① build · ② test **265**(불변) · ③ test:it **217**(불변·파리티) · ④ depcruise
+  0(251+79) · ⑤ dist 실재 · ⑥ web .mjs **60**(기존 57 + file-envelope sizeBytes·humanFileSize·fileCategory 3) ·
+  ⑦ demo:check(next build) green. **死메타 0 실증**: 실제 demo:seed 로 `sample_doc` 테이블 생성(attachment=**text**
+  =file colType)·화면 메뉴(`/settings/sample_doc`)·CRUD 권한 4종 확인, 재실행 멱등("DDL 변경 없음"). 삭제·아이콘·
+  크기·정렬·Select 통일 전부 실 동작. **★데모 동적 데이터 DB 는 `DB_NAME` 환경변수 해석**(현 환경=`ecommerce_copilot`·
+  메타/데이터 동일 DB)·메뉴 행 create-only(I-46)라 시각 검증은 **fresh seed 후**. **화면(브라우저) 미확인** — 시각
+  검증은 사용자(§5.2).
+- **데모 스모크(사용자 — fresh seed)**: ① 계정 관리: 카드 레이아웃·Label 폼·정렬 컬럼·선택 하이라이트·권한 모달
+  (더 큰·sticky 헤더)·공용 Select 드롭다운 ② `/settings/sample_doc` 화면: 빈 file 셀 클릭→업로드→썸네일/값셀
+  미리보기(이미지=썸네일·비이미지=아이콘+이름+크기)·[변경]/[삭제]·삭제=빈 셀.
+- **다음 할 일**: 데모 시각 스모크(사용자). 후속 후보: 로드맵 순서대로 폼/입력 엔진 또는 쿼리 화면 노출. **L2
+  통보**: Card/Label(0071)·account-admin 재설계(데모 화면·계약 아님)·파일 업로드 §6.2(0055~0057 묶음 합류·삭제·
+  타입 아이콘=파일 업로드 묶음 완성)·seedEntities(0072 시드 헬퍼 7종째)·전부 비파괴 additive(발송은 사용자 지시 후).
+
 ## 2026-06-12 · 버그·즉시수정 — account-admin 500(클라/서버 경계 위반·가짜 green) + 게이트 보강 (I-48)
 
 - **무엇을**: 데모 web `/account-admin` 500(+공유 청크 오염으로 `/`·`/dashboard`·`/settings/menus` 동반 500). **원인(실측)**: `role-permission-modal.tsx`(`'use client'`) 12행이 `lib/api` 의 `getMenuTree`(→`serverFetch`→`next/headers`, RSC 전용)를 **값으로** import → api.ts 모듈 전체가 클라 번들에 끌려와 `next/headers` 에서 터짐. 전수 확인: 다른 'use client' 파일은 전부 `import type`(런타임 0)·런타임 오용은 이 한 곳뿐(grid-screen 의 `getGridPage` 값 import 은 'use client' 아님=서버 컴포넌트라 안전). **수정**: ① 클라 안전 `getMenuTreeClient()`(apiFetch 기반 GET /api/menus)를 `tenant-admin-client.ts` 신설·`MenuNode` 는 `import type` 재사용 ② 모달을 `import type { MenuNode }` + `getMenuTreeClient` 로 교체(api.ts 값 import 0). **게이트 보강(재발 방지)**: `demo:check` 의 web 검증을 `tsc --noEmit` → **`next build`**(타입체크+클라/서버 경계+컴파일 슈퍼셋)로 교체·`demo:build` 스크립트 신설.

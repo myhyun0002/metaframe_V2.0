@@ -8,11 +8,13 @@ import {
   MANAGE_DOMAINS_USE_CASE,
   ManageAuthAccountsUseCase,
   ManageDomainsUseCase,
+  EntitySeedSpec,
   MenuSpec,
   cleanupRetiredScreens,
   seedAuthAdmin,
   seedCommonCodes,
   seedDynamicEntities,
+  seedEntities,
   seedScreen,
   seedSettingsScreens,
 } from '@metaframe/backend';
@@ -77,6 +79,24 @@ const ACCOUNT_ADMIN_MENU: MenuSpec = {
 // 폐기 화면 경로 — 통합으로 내린 옛 라우트(super 콘솔·도메인 관리)를 메뉴에서 제거한다(cleanupRetiredScreens).
 const RETIRED_MENU_PATHS: string[] = ['/super-console', '/domain-admin'];
 
+// 파일 업로드 UX 표본 엔티티(도메인 중립) — col_type='file' 컬럼이 있는 실 테이블·화면을 만들어, fresh seed
+// 후 빌더를 거치지 않고도 파일 업로드(빈 셀 자동 오픈→업로드→썸네일·값셀 미리보기+[변경]/[삭제]·비이미지
+// 아이콘·크기 표시)를 바로 시각 검증하게 한다. 데이터 엔진의 빌더 생성 루프 검증은 그대로 빌더 스모크가 맡는다.
+const SAMPLE_FILE_ENTITY: EntitySeedSpec = {
+  entity: {
+    name: 'sample_doc',
+    tableName: 'sample_doc',
+    description: '파일 업로드 표본',
+    resourceUrl: '/data/sample_doc',
+    saveUrl: '/data/sample_doc/bulk',
+  },
+  columns: [
+    { name: 'title', description: '제목', colType: 'string', nullable: false, rank: 1 },
+    { name: 'attachment', description: '첨부파일', colType: 'file', nullable: true, rank: 2 },
+    { name: 'memo', description: '메모', colType: 'text', nullable: true, rank: 3 },
+  ],
+};
+
 /** 데모 DB 가 없으면 만든다(있으면 무시) — postgres 기본 DB 에 붙어 CREATE DATABASE 만 한다. */
 async function ensureDemoDatabase(): Promise<void> {
   const admin = new DataSource(withDatabase('postgres', { synchronize: false }));
@@ -106,6 +126,8 @@ async function main(): Promise<void> {
     await seedScreen(app, ACCOUNT_ADMIN_MENU, [], []);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
+    // 파일 업로드 표본 — 실 테이블+화면(file 컬럼 포함)을 멱등 생성(DDL 게이트+화면 동기화).
+    await seedEntities(app, [SAMPLE_FILE_ENTITY]);
     await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
     // 인증 초기 관리자 — 데모는 고정 자격(admin/admin1234)으로 만들어 스모크를 결정적으로 둔다(멱등·이미 있으면 비번 불변).
     await seedAuthAdmin(app, { loginId: 'admin', password: 'admin1234', name: '데모 관리자' });
@@ -147,6 +169,9 @@ async function main(): Promise<void> {
     // 권한 매트릭스에 미리 보인다. 빌더에서 엔티티를 만들면 같은 자동 시드가 라이브로 돈다(멱등).
     const crudProvisioner = app.get(CrudPermissionProvisionerRegistry, { strict: false });
     await crudProvisioner.provisionForEntity('sample_report');
+    // 표본 엔티티 CRUD 권한 — 권한 모달에 sample_doc 화면 행이 뜨고, viewer 역할에 read 만 켜 권한 효과를
+    // 시각 검증할 수 있게 한다(seedEntities 는 repository 직행이라 saveEntities 자동 시드 훅을 안 타므로 명시 호출).
+    await crudProvisioner.provisionForEntity('sample_doc');
     console.log(
       '완료 — http://localhost:4001 (admin/admin1234 · super/super1234 · dadmin/dadmin1234 · viewer/viewer1234).',
     );
