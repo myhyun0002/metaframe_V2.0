@@ -246,6 +246,9 @@ export interface DraftGridProps {
   fixedColumns?: number; // 좌측 틀고정 데이터 컬럼 수(메뉴 메타 fixed_columns) — 가로 스크롤에 고정. 0/미지정=없음
   scrollKey?: string; // 그리드 식별 키 — 정렬·검색·페이지 리마운트를 넘어 가로 스크롤을 잇는다(서버 소스만)
   scrollPageKey?: string | number; // 현재 페이지 — 세로 스크롤 보존 단위(페이지가 바뀌면 맨 위)
+  // 읽기 그리드의 외부 행 다중선택(서버 식별자 기준) — 주입 시 선두 체크박스 열·헤더 전체선택을 그려 하단
+  // 액션바가 선택을 소비한다. 편집 모드의 행 삭제/복제 선택(selected)과 별개이며, 미주입이면 열이 없다(비파괴).
+  rowSelection?: { selectedIds: Set<string>; onChange: (ids: Set<string>) => void };
 }
 
 /**
@@ -269,6 +272,7 @@ export function DraftGrid({
   fixedColumns = 0,
   scrollKey,
   scrollPageKey,
+  rowSelection,
 }: DraftGridProps) {
   const newRow = writeContract?.newRow;
   const reorder = writeContract?.reorder;
@@ -340,8 +344,10 @@ export function DraftGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingChanges]);
 
+  // 외부 행 다중선택(읽기 그리드) 활성 여부 — 주입 시 선두 체크박스 열 1개를 더한다(편집 selectable 과 별개).
+  const externalSelect = !!rowSelection;
   // 셀 범위 선택 + 클립보드 — 셸 좌표는 드래그 핸들·선택 체크박스 열을 포함하므로 colOffset 으로 건너뛴다.
-  const selOffset = (reorder ? 1 : 0) + (selectable ? 1 : 0);
+  const selOffset = (reorder ? 1 : 0) + (selectable ? 1 : 0) + (externalSelect ? 1 : 0);
   const clip = messages.grid.clipboard;
   // 선택 범위 값을 TSV 로 직렬화(복사·잘라내기 공용). 복사 값은 def.copy(있으면)·기본=원시 값(포맷 금지).
   function buildTsv(rect: CellRect): string {
@@ -886,6 +892,7 @@ export function DraftGrid({
   const shellColumns = [
     ...(reorder ? [{ key: '__drag__', width: leadWidth(36), align: 'center' as const }] : []),
     ...(selectable ? [{ key: '__sel__', width: leadWidth(44), align: 'center' as const }] : []),
+    ...(externalSelect ? [{ key: '__rowsel__', width: leadWidth(44), align: 'center' as const }] : []),
     ...columns.map((c) => ({
       key: c.key,
       width: c.width ?? (displayMode === 'read' ? null : 200),
@@ -897,6 +904,25 @@ export function DraftGrid({
   const shellFixed = fixedColumns > 0 ? selOffset + Math.min(fixedColumns, columns.length) : 0;
 
   const allSelected = visibleRows.length > 0 && visibleRows.every((r) => selected.has(r.clientId));
+
+  // 외부 선택(읽기 그리드) — 행 식별자(serverId) 기준. 헤더 전체선택은 현재 페이지의 식별 가능한 행만 본다.
+  const externalIds = visibleRows.map((r) => r.serverId).filter((id): id is string => id != null);
+  const externalAllSelected =
+    externalIds.length > 0 && externalIds.every((id) => rowSelection!.selectedIds.has(id));
+  function toggleExternalAll(checked: boolean) {
+    const next = new Set(rowSelection!.selectedIds);
+    for (const id of externalIds) {
+      if (checked) next.add(id);
+      else next.delete(id);
+    }
+    rowSelection!.onChange(next);
+  }
+  function toggleExternalRow(id: string, checked: boolean) {
+    const next = new Set(rowSelection!.selectedIds);
+    if (checked) next.add(id);
+    else next.delete(id);
+    rowSelection!.onChange(next);
+  }
 
   // 버튼 동작·상태 판정 컨텍스트 — 그리드 내부 동작(GridApi) + 크롬 주입 화면 동작(screen).
   const gridApi: GridApi = {
@@ -993,6 +1019,20 @@ export function DraftGrid({
               </div>
             );
           }
+          if (col.key === '__rowsel__') {
+            // 외부 선택 전체선택 — 현재 페이지의 식별 가능한 행을 한 번에 켜고 끈다.
+            return (
+              <div className="flex items-center justify-center">
+                <input
+                  type="checkbox"
+                  aria-label={t.selectAll}
+                  className="h-4 w-4 rounded border-input"
+                  checked={externalAllSelected}
+                  onChange={(ev) => toggleExternalAll(ev.target.checked)}
+                />
+              </div>
+            );
+          }
           const def = colByKey.get(col.key);
           if (!def) return null;
           // 서버 소스가 정렬/리사이즈/재정렬 헤더를 주입한다(데이터 컬럼 좌표로 — 선두 열 제외).
@@ -1034,6 +1074,22 @@ export function DraftGrid({
                       return next;
                     })
                   }
+                />
+              </div>
+            );
+          }
+          if (col.key === '__rowsel__') {
+            // 외부 선택 행 체크박스 — 행 식별자(serverId)로 외부 selectedIds 를 토글한다.
+            const id = row.serverId;
+            return (
+              <div className="flex items-center justify-center">
+                <input
+                  type="checkbox"
+                  aria-label={t.selectRow}
+                  className="h-4 w-4 rounded border-input"
+                  disabled={id == null}
+                  checked={id != null && rowSelection!.selectedIds.has(id)}
+                  onChange={(ev) => id != null && toggleExternalRow(id, ev.target.checked)}
                 />
               </div>
             );

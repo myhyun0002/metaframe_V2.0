@@ -66,6 +66,9 @@ export interface GridChromeProps {
   onReorderResult?(ok: boolean): void; // 재정렬 결과 통지(토스트는 호출측 — 크롬은 표면만)
   emptyOverride?: { title: string; body: string }; // 외부 상태 안내(마스터 미선택 등) — 골격은 불변
   scrollKey?: string; // 그리드 식별 키 — 정렬·검색·페이지 리마운트를 넘어 가로 스크롤을 잇는다(데이터 출처별 고유)
+  // 행 다중선택(읽기 그리드·옵셔널 additive) — 주입 시 선두 체크박스 열·헤더 전체선택이 그려진다(행 식별자=idField
+  // 기준). 운영 목록(계정 등)이 하단 액션바로 일괄 처리에 쓴다. 미주입이면 열이 없다(기존 그리드 불변).
+  selection?: { selectedIds: Set<string>; onSelectionChange: (ids: Set<string>) => void };
 }
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [20, 50, 100];
@@ -99,6 +102,7 @@ export function GridChrome({
   onReorderResult,
   emptyOverride,
   scrollKey,
+  selection,
 }: GridChromeProps) {
   // 헤더 드래그 재정렬의 낙관 순서 — 드롭 즉시 화면에 반영하고, 서버 진실(props 갱신)이 오면 해제한다.
   const [orderOverride, setOrderOverride] = React.useState<string[] | null>(null);
@@ -425,6 +429,11 @@ export function GridChrome({
             dirtyRef.current = d;
           }}
           onActiveRowChange={onActiveRowChange}
+          rowSelection={
+            selection
+              ? { selectedIds: selection.selectedIds, onChange: selection.onSelectionChange }
+              : undefined
+          }
           // 행 0개여도 그리드 골격(검색폼·헤더·페이저)은 그대로 — 본문에만 빈 안내를 띄운다(빈 결과 ≠ 에러).
           emptyTitle={empty.title}
           emptyBody={empty.body}
