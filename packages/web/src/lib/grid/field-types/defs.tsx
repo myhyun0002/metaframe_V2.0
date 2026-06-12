@@ -29,6 +29,7 @@ import { deserializeByColType } from '@metaframe/web/lib/grid/types';
 import { arrayItems } from '@metaframe/web/lib/grid/display-ref';
 import { fileDisplayText, fileUrl, isFileEnvelope, isImageMime, parseFileEnvelope } from '@metaframe/web/lib/grid/file-envelope';
 import { FileUploadCell } from '@metaframe/web/components/data-grid/file-upload-cell';
+import { GridThumbnail } from '@metaframe/web/components/data-grid/grid-thumbnail';
 
 /**
  * 내장 필드 타입 정의·등록 — 모든 타입의 표시·편집·붙여넣기·검색 동작이 모이는 한 곳.
@@ -746,17 +747,11 @@ registerFieldType({
   displayText: formattedText,
 });
 
-/** 8×8 썸네일 마크업 — image(URL 문자열)와 file(envelope→/api/files/:id)이 공유하는 단일 출처. */
-function thumbnail(src: string): React.ReactNode {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" className="h-8 w-8 rounded object-cover" />;
-}
-
 registerFieldType({
   key: 'image',
   display: (v, ctx) => {
     const text = formattedText(v, ctx);
-    return text ? thumbnail(text) : null;
+    return text ? <GridThumbnail src={text} /> : null;
   },
   displayText: formattedText,
 });
@@ -778,7 +773,7 @@ registerFieldType({
       ) : null;
     }
     const href = fileUrl(env.fileId);
-    if (isImageMime(env.mime)) return thumbnail(href);
+    if (isImageMime(env.mime)) return <GridThumbnail src={href} title={env.name || env.fileId} />;
     return (
       <a
         href={href}

@@ -5,15 +5,18 @@ import { Loader2, Upload } from 'lucide-react';
 import { apiFetch } from '@metaframe/web/lib/auth-client';
 import { messages } from '@metaframe/web/lib/messages';
 import { cn } from '@metaframe/web/lib/utils';
-import { fileDisplayText } from '@metaframe/web/lib/grid/file-envelope';
+import { fileDisplayText, fileUrl, isImageMime, parseFileEnvelope } from '@metaframe/web/lib/grid/file-envelope';
+import { GridThumbnail } from '@metaframe/web/components/data-grid/grid-thumbnail';
 import type { EditRenderProps } from '@metaframe/web/lib/grid/field-types/registry';
 
 /**
- * 그리드 file 셀의 즉시 업로드 위젯 — 편집 진입 시 파일 다이얼로그를 열고, 고른 파일을 곧바로 업로드한다.
+ * 그리드 file 셀의 즉시 업로드 위젯 — 편집 셀에 현재 파일을 미리보고, 새 파일을 골라 곧바로 업로드한다.
  *
- * 역할: 셀 재클릭/Enter 로 편집에 들어오면(2단계·§7.5 — 첫 클릭은 선택만) 파일 다이얼로그를 자동으로 열고,
- *       선택 즉시 POST /api/files(apiFetch 가 CSRF 동봉)로 올린다. 성공하면 envelope 를 셀에 반영하고
- *       편집을 끝내(dirty) 행 저장이 참조를 확정한다. 실패는 무슨 일·왜·이제 뭘(§7.6) + 재시도로 안내한다.
+ * 역할: 셀 재클릭/Enter 로 편집에 들어오면(2단계·§7.5 — 첫 클릭은 선택만), 빈 셀이면 파일 다이얼로그를 곧장
+ *       열어 바로 고르게 하고, 값이 이미 있으면 미리보기(이미지=썸네일·그 외=파일명)와 [변경] 버튼만 보여
+ *       실수로 덮어쓰지 않게 한다([변경]을 눌러야만 파일창). 선택 즉시 POST /api/files(apiFetch 가 CSRF
+ *       동봉)로 올리고, 성공하면 envelope 를 셀에 반영하며 편집을 끝내(dirty) 행 저장이 참조를 확정한다.
+ *       실패는 무슨 일·왜·이제 뭘(§7.6) + 재시도로 안내한다.
  * 운영: 업로드 중에는 스피너+"업로드 중…"으로 진행을 보이고, 다이얼로그 취소는 값을 유지한 채 편집을
  *       끝낸다. 이전 temp 파일은 즉시 지우지 않는다(고아 처리는 서버 GC 한 곳·undo 안전).
  */
@@ -25,13 +28,18 @@ export function FileUploadCell(p: EditRenderProps): React.ReactNode {
 
   const openDialog = React.useCallback(() => inputRef.current?.click(), []);
 
-  // 편집 진입 즉시 파일 다이얼로그를 연다(picker — 재클릭/Enter 진입에서만 온다·첫 클릭은 선택만).
+  // 현재 셀 값 해석 — envelope 면 미리보기, 빈 값이면 자동 오픈, 그 외(깨진 값)는 미리보기 폴백으로.
+  const env = parseFileEnvelope(p.value);
+  const isEmpty = p.value === '' || p.value === null || p.value === undefined;
+
+  // 빈 셀로 편집에 들어오면 파일 다이얼로그를 곧장 연다(빈 셀은 바로 고르는 게 자연스러움·§7.5). 값이 이미
+  // 있으면 자동으로 열지 않는다 — 미리보기를 먼저 보이고 [변경]을 눌러야만 파일창이 열린다(실수 덮어쓰기 방지).
   React.useEffect(() => {
-    if (p.autoFocusOpen && !opened.current) {
+    if (p.autoFocusOpen && isEmpty && !opened.current) {
       opened.current = true;
       openDialog();
     }
-  }, [p.autoFocusOpen, openDialog]);
+  }, [p.autoFocusOpen, isEmpty, openDialog]);
 
   // 다이얼로그를 선택 없이 닫으면(취소) 값을 유지한 채 편집을 끝낸다. onCommit 최신 참조를 ref 로 잡는다.
   const commitRef = React.useRef(p.onCommit);
@@ -100,14 +108,33 @@ export function FileUploadCell(p: EditRenderProps): React.ReactNode {
             {messages.grid.upload.retry}
           </button>
         </span>
+      ) : !isEmpty ? (
+        // 값 있음 — 미리보기 먼저, [변경]을 눌러야만 파일창(자동 오픈 없음·실수 덮어쓰기 방지).
+        <span className="flex min-w-0 items-center gap-2">
+          {env && isImageMime(env.mime) ? (
+            <GridThumbnail src={fileUrl(env.fileId)} title={env.name || env.fileId} className="shrink-0" />
+          ) : (
+            <span className={cn('truncate', !env && 'text-muted-foreground')} title={fileDisplayText(p.value)}>
+              {fileDisplayText(p.value)}
+            </span>
+          )}
+          <button
+            type="button"
+            className="shrink-0 rounded-md border border-primary px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/10"
+            onClick={openDialog}
+          >
+            {messages.grid.upload.change}
+          </button>
+        </span>
       ) : (
+        // 빈 셀 — 자동 오픈(위 effect) + 클릭 폴백(자동 오픈이 막혀도 클릭하면 반드시 열린다).
         <button
           type="button"
           className="flex min-w-0 items-center gap-1.5 text-primary hover:underline"
           onClick={openDialog}
         >
           <Upload className="h-4 w-4 shrink-0" />
-          <span className="truncate">{fileDisplayText(p.value) || messages.grid.upload.pick}</span>
+          <span className="truncate">{messages.grid.upload.pick}</span>
         </button>
       )}
     </div>
