@@ -1,6 +1,7 @@
 # 0079 — 마이크로 인터랙션 · 애니메이션 토대 (tw-animate-css)
 
-> 상태: 구현 완료(s6 — 오버레이 애니 vben 정렬·prefers-reduced-motion·tw-animate-css 는 데모에 기도입이라 의존성 추가 0) · 날짜: 2026-06-13
+> 상태: 구현 완료(s6 — 오버레이 애니 vben 정렬·tw-animate-css 는 데모에 기도입이라 의존성 추가 0) · 날짜: 2026-06-13
+> 보정(2026-06-13): s6 가 넣은 **전역 prefers-reduced-motion 킬러를 제거**했다(§5). vben 엔 전역 reduced-motion 이 없어 정상 트랜지션까지 죽어 "딱딱 끊김"을 유발 — vben 범위로 환원.
 > 스펙: [2026-06-13 vben UI/UX 이식](../specs/2026-06-13-vben-uiux-port.md) §1.4·§3(s6) · CLAUDE.md §7.1(애니메이션 YAGNI 보류 — 이 ADR이 해제)
 
 ## 맥락
@@ -20,6 +21,11 @@ vben의 모양·동작 동형 이식(스펙 §0)에는 트랜지션·애니메�
 
 ### 4. §7.5 편집 그리드 2단계·즉각 피드백과 정합
 - 그리드 엑셀식 2단계 편집(§7.5)·100ms 내 반응은 불변 — 애니메이션은 그 위 시각 레이어로만 추가(동작 변경 0).
+
+### 5. reduced-motion = vben 범위(전역 킬러 없음·보정)
+- **전역 `@media (prefers-reduced-motion: reduce)` 로 모든 트랜지션·애니를 죽이지 않는다.** vben 실측: 전역 reduced-motion CSS 가 **없고**, 테마 토글의 View Transition(원형 reveal) 한 곳만 JS(`matchMedia`)로 게이트한다. metaframe 은 그 View Transition 자체가 없으므로 게이트할 대상도 없다 → 전역 킬러는 vben 범위를 넘은 과구현이었다.
+- s6 이 넣었던 `*,::before,::after { transition-duration: 0.01ms !important }` 블록은 OS "동작 줄이기"가 켜진 개발기에서 §3(컴포넌트별 vben 애니)·메뉴/버튼 `transition-colors`(150ms·vben 동일)를 전부 무력화해 "딱딱 끊김"을 만들었다(死메타: 클래스만 있고 미동작 = §24 위반). 제거해 vben 범위로 환원한다.
+- 향후 metaframe 이 테마 전환 같은 큰 화면 모션을 도입하면, 그때 vben 처럼 **그 한 곳만** JS 로 reduced-motion 게이트한다(전역 CSS 킬러 재도입 금지).
 
 ## 死메타 금지
 애니메이션은 실제로 적용돼야 한다(클래스만 달고 미동작 금지). 부드러움·모양은 데모 시각 검증(사용자·§5.2).

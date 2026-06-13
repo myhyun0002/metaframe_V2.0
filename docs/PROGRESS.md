@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-06-13 · vben UI/UX 이식 — 애니 부드러움 복원(전역 reduced-motion 킬러 제거) (ADR 0079 §5)
+
+- **증상**: vben 원본은 메뉴 클릭·버튼 hover·전환이 부드러운데 metaframe 은 "딱딱 끊김"(즉시 색변경·전환 없음). 품질정렬에서 `transition-colors` 를 붙였는데도 체감 0.
+- **근본 원인(코드 근거)**: `packages/web/src/styles/tokens.css` 에 s6(f105fdc)가 넣은 **전역** `@media (prefers-reduced-motion: reduce) { *,::before,::after { transition-duration: 0.01ms !important } }`. OS "동작 줄이기"가 켜진 개발기에서 이 `!important` 가 메뉴/버튼의 `transition-colors`(150ms)·s6 모든 애니를 전부 0.01ms 로 눌러 무력화. `transition-colors` 를 붙여도 체감 0 인 것이 이것 말곤 설명 안 됨(전 web 패키지 유일 전역 transition 오버라이드·CSS 파일 1개). **vben 실측 대조**: vben 엔 전역 reduced-motion CSS 가 **없고**, 테마 토글 View Transition(원형 reveal) 한 곳만 JS(`matchMedia`)로 게이트(`theme-button.vue:46`). metaframe 은 그 View Transition 자체가 없어 게이트할 대상도 없음 → s6 가 vben 범위를 넘어 과구현. **死메타**(클래스만 달고 미동작·ADR 0079 §24 위반).
+- **2순위(duration) 점검 결과 = 불필요**: vben 메뉴 항목 핵심 전환은 `background/color 0.15s ease`(=Tailwind `transition-colors` 기본 150ms·`menu.vue:400`). metaframe 메뉴/버튼도 동일 `transition-colors`(150ms). duration·easing 이미 vben 동일 — 전역 킬러만 제거하면 vben 과 동일하게 부드러워짐.
+- **무엇을**: `tokens.css` 의 전역 `@media (prefers-reduced-motion: reduce)` 블록(13줄) 제거 = vben 범위로 환원. 정상 트랜지션 보존·접근성은 vben 수준(전역 CSS reduced-motion 없음). metaframe 엔 게이트할 큰 모션(View Transition)이 없어 추가 JS 게이트 불필요. 향후 테마 전환 같은 큰 모션 도입 시 vben 처럼 그 한 곳만 게이트(전역 재도입 금지·ADR 0079 §5).
+- **검증결과**: build ✓ · test **280** ✓ · test:it **230** ✓(플레이크0) · depcruise ✓(256+112mod·위반0·L2참조0) · dist ✓ · **demo:check(next build) ✓**(6/6·경고는 기존 I-52 Pretendard @import 뿐) · web .mjs **98** ✓. **회귀0**: CSS 한 블록 제거(TS·로직·계약 표면 불변)·게이트 수치 전부 유지. **순수 시각 동작 복원**.
+- **계약(§8.3)**: `@metaframe/web` 시각 동작 보정 — 컴포넌트 API·토큰 값 불변. OS reduced-motion 사용자에게 정상 애니가 보이는 동작 변화뿐(L2 코드 비파괴). L2 통보 묶음(0076~0079)에 합류(0079 §5 보정).
+- **데모 시각 스모크(사용자)**: `npm run demo:seed`→`demo:service`+`demo:web`→http://localhost:4001. ① 메뉴 클릭·hover·버튼 hover·페이지 전환이 vben 처럼 부드러운지 ② **OS "동작 줄이기" 켠 상태에서도** 메뉴/버튼 전환이 살아있는지(macOS 시스템설정 > 손쉬운 사용 > 디스플레이 > 동작 줄이기 on/off 로 끄고도 켜고도 부드러움 확인) ③ 다크 전환·드로어·드롭다운 등 기존 애니 회귀0.
+
 ## 2026-06-13 · vben UI/UX 이식 묶음4 s9 — 셸 위젯 보강(전체화면·테마 빠른토글·알림 벨) (스펙 §1.7·§3 s9)
 
 - **무엇을**: vben 셸 헤더 위젯 중 metaframe 에 없던 것 3종을 도메인 중립으로 이식(死메타0=실동작·의존성 추가 0). **① 전체화면 토글**(`full-screen-toggle.tsx`): Fullscreen API 로 문서 루트 전체화면 진입/해제·`fullscreenchange` 구독해 아이콘(확대↔축소) 동기화·미지원/거부 무시. 데이터 0 자체동작. **② 테마 빠른 토글**(`theme-toggle.tsx`): 드로어 없이 라이트↔다크 원클릭(`useTheme().setTheme({mode})` 실구동)·실제 적용 결과(`.dark` 클래스 MutationObserver)로 아이콘(해/달) 판정해 auto 모드에서도 안 어긋남. **③ 알림 벨**(`notification-bell.tsx`): Popover 알림 목록·안읽음 점 배지·항목 클릭=읽음·[모두 읽음]·[모두 지우기](로컬 상태)·빈 목록 명시(§7.5)·알림 데이터는 props(소비 앱 공급·L1 비침투). **배선**(`header-actions.tsx`): ⌘K 뒤에 테마토글·전체화면·알림벨(notifications 주입 시만) 추가·`notifications?: NotificationItem[]` prop(additive). **데모 공급**(`(dashboard)/layout.tsx`): 도메인 중립 표본 알림 3건(환영·역할 부여·리포트)→벨 실동작(死메타0). messages.widget 단일출처(전체화면·테마전환·알림·모두읽음·모두지우기·빈).
