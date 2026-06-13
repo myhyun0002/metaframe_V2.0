@@ -4,6 +4,7 @@ import { DesktopSidebar } from '@metaframe/web/components/layout/desktop-sidebar
 import { getMenuTree, getMe } from '@metaframe/web/lib/api';
 import { toNavItems, toNavTree } from '@metaframe/web/lib/nav';
 import { DemoOptionSources } from '@/lib/demo-option-sources';
+import { AccountActionModals } from '@/components/account-action-modals';
 import { messages } from '@/lib/messages';
 
 /**
@@ -26,6 +27,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <CommandPaletteProvider items={navItems}>
       {/* 데모 원격 옵션 소스 등록(렌더 출력 0) — 검색 select 동적 선택지 스모크용 */}
       <DemoOptionSources />
+      {/* 계정 관리 그리드 버튼(account-*) 동작 등록 + 입력 모달 호스트(추가·비번·역할) */}
+      <AccountActionModals />
       {/* 고정 뷰포트 셸: 바깥 스크롤 0 — 본문(그리드)만 내부 스크롤한다 */}
       <div className="flex h-dvh overflow-hidden">
         {/* 데스크톱 고정 사이드바(접기/펼치기) — 좁은 화면에선 숨고 상단바 햄버거(모바일 시트)로 대체 */}

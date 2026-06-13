@@ -95,9 +95,10 @@ export class AdminController {
   }
 
   // 계정 관리 화면의 자식 — 선택 계정의 소속 도메인 1줄(master-detail 의 :id 바인딩 대상).
+  // master-detail 자식 계약(fetchDetailRows)은 행 배열을 items 키에서 읽으므로 그 형태로 감싼다.
   @Get('accounts/:id/domain')
-  accountDomain(@Param('id') id: string): Promise<AccountDomainRow[]> {
-    return this.accounts.accountDomain(id);
+  async accountDomain(@Param('id') id: string): Promise<{ items: AccountDomainRow[] }> {
+    return { items: await this.accounts.accountDomain(id) };
   }
 
   @Post('accounts')

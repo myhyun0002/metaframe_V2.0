@@ -187,8 +187,9 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
       session: adminSession,
     });
     expect(domain.status).toBe(200);
-    expect(domain.body.length).toBe(1);
-    expect(domain.body[0].name).toBe(DEFAULT_DOMAIN_NAME);
+    // master-detail 자식 계약 — 행 배열은 items 키에 담긴다.
+    expect(domain.body.items.length).toBe(1);
+    expect(domain.body.items[0].name).toBe(DEFAULT_DOMAIN_NAME);
   });
 
   it('일반 사용자는 admin 영역 전체가 403 이다(그리드·자식 포함)', async () => {

@@ -199,8 +199,23 @@ export function hasHandler(action: string): boolean {
   return action in buttonHandlers;
 }
 
+/**
+ * 클라이언트 버튼 핸들러 확장점 — 소비 서비스(L2)가 자기 화면의 커스텀 버튼 동작을 분기 추가 없이 등록한다.
+ *
+ * 역할: 내장 핸들러(add·save·refresh·custom 등)로 표현 못 하는 동작(예: 운영 화면의 계정 활성화·비번 변경
+ *       모달)을 메타 버튼의 action 키로 붙인다 — `registerOptionSource` 와 같은 등록형(레지스트리 1곳·분기 0).
+ *       메타 버튼의 action 이 등록 키면 그리드가 그 버튼을 그리고 클릭 시 이 핸들러를 부른다. 선택적 ui 로
+ *       노출/비활성/로딩 조건을 데이터로 준다(예: 활성 행이 있어야 활성화). 핸들러는 ctx(grid·screen)와
+ *       클릭된 버튼 메타를 받는다 — 모달이 필요한 동작은 ctx 밖(소비측 모달 호스트)을 열어 입력을 받는다.
+ * 운영: 부팅(클라 모듈 로드) 시 한 번 등록한다 — `registerOptionSource` 처럼 화면 렌더 전에 import 되어야 한다.
+ */
+export function registerButtonHandler(action: string, handler: ButtonHandler, ui?: ActionUi): void {
+  buttonHandlers[action] = handler;
+  if (ui) ACTION_UI[action] = ui;
+}
+
 /** 액션별 버튼 상태 판정 — 노출/비활성/로딩을 데이터로 정한다(미지정=항상 노출·활성). */
-interface ActionUi {
+export interface ActionUi {
   visible?: (ctx: ButtonContext) => boolean;
   disabled?: (ctx: ButtonContext) => boolean;
   busy?: (ctx: ButtonContext) => boolean;

@@ -2,8 +2,11 @@ import '../src/demo-env';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import {
+  ButtonSpec,
   CodeGroupSpec,
+  ColumnSpec,
   CrudPermissionProvisionerRegistry,
+  DetailSpec,
   MANAGE_AUTH_ACCOUNTS_USE_CASE,
   MANAGE_DOMAINS_USE_CASE,
   ManageAuthAccountsUseCase,
@@ -60,9 +63,10 @@ const HOME_MENU: MenuSpec = {
   visible: true,
 };
 
-// 계정 관리 / 역할 관리 — 두 직접 Next 라우트로 분리한다(account-admin 1화면 폐기). path 가 catch-all
-// 엔진보다 우선해 렌더하므로 template 은 쓰이지 않는다(페이지가 admin·super 가 아니면 자체 403 안내).
-// 계정 관리는 계정 그리드(다중선택 액션바)+도메인 구역(super), 역할 관리는 역할 그리드+권한 설정 모달.
+// 계정 관리 — 메타 master-detail 화면(코드 0): 좌 계정 그리드(/admin/accounts/grid)·우 소속 도메인
+// (/admin/accounts/:id/domain). 계정 운영(추가·활성/비활성·잠금해제·비번·역할)은 전부 그리드 버튼
+// (account-* 액션)으로, 데모가 registerButtonHandler 로 핸들러를 붙인다. 커스텀 page.tsx 는 폐기 —
+// catch-all 엔진이 이 메뉴 메타를 렌더한다.
 const ACCOUNTS_MENU: MenuSpec = {
   name: 'accounts',
   label: '계정 관리',
@@ -70,11 +74,49 @@ const ACCOUNTS_MENU: MenuSpec = {
   menuType: 'SCREEN',
   icon: 'users',
   template: 'grid',
+  resourceUrl: '/admin/accounts/grid',
+  idField: 'id',
+  pageSize: 20,
   rank: 90,
   // 특수 토큰 @admin — 도메인 운영자(is_admin)·플랫폼 운영자(is_super) 계정에게 사이드바에 보인다(서버 필터).
   authority: ['@admin'],
   visible: true,
+  detailLayout: 'left-right',
 };
+
+// 마스터(계정) 컬럼 — 아이디·이름은 검색 가능, 권한레벨·상태는 표시. 읽기 전용(gridSaveUrl 없음·운영은 버튼).
+const ACCOUNTS_COLUMNS: ColumnSpec[] = [
+  { name: 'loginId', label: '아이디', colType: 'string', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
+  { name: 'name', label: '이름', colType: 'string', gridRank: 2, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
+  { name: 'level', label: '권한레벨', colType: 'string', gridRank: 3, gridAlign: 'center' },
+  { name: 'status', label: '상태', colType: 'string', gridRank: 4, gridAlign: 'center' },
+  { name: 'domain', label: '소속 도메인', colType: 'string', gridRank: 5, gridAlign: 'left' },
+];
+
+// 마스터(계정) 버튼 — 계정 추가(좌상)·선택 계정 운영(우하·활성/비활성/잠금/비번/역할). 동작은 account-* 액션
+// 키로 데모가 registerButtonHandler 로 붙인다(입력 없는 건 즉시·입력 필요한 건 모달).
+const ACCOUNTS_BUTTONS: ButtonSpec[] = [
+  { name: 'accountCreate', label: '계정 추가', action: 'account-create', position: 'top-right', style: 'primary', icon: 'user-plus', rank: 1 },
+  { name: 'accountActivate', label: '활성화', action: 'account-activate', position: 'bottom-right', style: 'default', icon: 'check', rank: 1 },
+  { name: 'accountDeactivate', label: '비활성화', action: 'account-deactivate', position: 'bottom-right', style: 'default', icon: 'ban', rank: 2 },
+  { name: 'accountUnlock', label: '잠금 해제', action: 'account-unlock', position: 'bottom-right', style: 'default', icon: 'lock-open', rank: 3 },
+  { name: 'accountPassword', label: '비밀번호 변경', action: 'account-password', position: 'bottom-right', style: 'default', icon: 'key-round', rank: 4 },
+  { name: 'accountRoles', label: '역할 설정', action: 'account-roles', position: 'bottom-right', style: 'default', icon: 'shield', rank: 5 },
+];
+
+// 자식(소속 도메인) 섹션 — 선택 계정의 도메인 1줄. 읽기 전용(saveUrl 없음). 응답은 items 키 배열.
+const ACCOUNTS_DETAILS: DetailSpec[] = [
+  {
+    name: 'domain',
+    searchUrl: '/admin/accounts/:id/domain',
+    masterField: 'id',
+    columns: [
+      { name: 'name', label: '도메인', colType: 'string', gridRank: 1, gridAlign: 'left' },
+      { name: 'description', label: '설명', colType: 'string', gridRank: 2, gridAlign: 'left' },
+    ],
+    buttons: [],
+  },
+];
 
 const ROLES_MENU: MenuSpec = {
   name: 'roles',
@@ -136,7 +178,7 @@ async function main(): Promise<void> {
     // 코드그룹 먼저 — 화면 컬럼이 공통코드 그룹을 바인딩하므로 옵션이 비는 틈을 안 만든다.
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
-    await seedScreen(app, ACCOUNTS_MENU, [], []);
+    await seedScreen(app, ACCOUNTS_MENU, ACCOUNTS_COLUMNS, ACCOUNTS_BUTTONS, ACCOUNTS_DETAILS);
     await seedScreen(app, ROLES_MENU, [], []);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);

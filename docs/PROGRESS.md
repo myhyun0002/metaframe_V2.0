@@ -12,6 +12,15 @@
 - **다음**: s2 — 계정 관리 master-detail 메타 전환(좌 계정·우 도메인·액션 버튼 grid).
 - **데모 시각 스모크(s3 후 일괄)**: /roles → 역할 선택 → [권한 설정] → 조회 끈 채로 생성/수정/삭제 체크 가능·"저장됨" 표시·모달 닫았다 다시 열어도 같은 상태(재조회)·권한 회수 시 해당 화면 버튼 사라짐.
 
+## 2026-06-13 · 계정·역할 화면 메타화 s2 — 계정 관리 메타 master-detail 전환 (ADR 0083·0084)
+
+- **무엇을**: 계정 관리(`/accounts`)를 커스텀 page.tsx 에서 **메타 master-detail 화면**으로 완전 전환. **s2a(백엔드·ADR 0083)**: `GET /admin/accounts/grid`(grid-query 마스터 소스·admin=자기 도메인/super=전 도메인·소속 도메인 동반·해시 비노출) + `GET /admin/accounts/:id/domain`(자식 소속 도메인 1줄·`{items}` 래핑). 검색·정렬·페이징은 공유 `applyGridQuery` 인메모리(store/SQL 무수정). **s2b(L1 web·ADR 0084)**: `registerButtonHandler(action,handler,ui?)` 클라 버튼 핸들러 확장점 신설(`registerOptionSource` 동형·additive·`ButtonHandler`/`ActionUi` export). **s2c(데모)**: accounts 메뉴를 master-detail 메타로 시드(좌 계정 그리드·우 소속 도메인·account-* 버튼 6종)·커스텀 `accounts/page.tsx` 폐기(catch-all 엔진이 렌더)·데모가 `registerButtonHandler` 로 액션 배선(활성/비활성/잠금=즉시·추가/비번/역할=이벤트 버스→모달 호스트 `AccountActionModals`·layout 마운트·제출 후 router.refresh).
+- **검증결과**: build ✓ · test **280** ✓ · test:it **227**(+3) ✓ · depcruise ✓(backend+demo) · dist ✓ · **demo:check(next build) ✓**(/accounts→`[[...slug]]` catch-all·새 web 컴파일·클라/서버 경계) · web .mjs **68**. **死메타0**: 6 버튼 전부 핸들러 등록(미등록이면 visibleButtons 가 제거). **화면 미확인**(§5.2 — s3 후 일괄). **stale `.next` 주의**: 라우트 삭제 후 `.next`/`.next-build` 청소 후 재빌드해야 함(삭제된 page 타입 잔재).
+- **계약(§8.3)**: `registerButtonHandler`·`ButtonHandler`·`ActionUi`(web export·additive)·`GET /admin/accounts/grid`·`/admin/accounts/:id/domain`(신규 HTTP). 기존 표면 불변. L2 통보 묶음(0052~0084) 합류.
+- **다음**: s3 — 역할 관리 grid + 버튼 컬럼 필드타입 신설 + 계정 선택 팝업 + 권한 모달(s1) 버튼 연결.
+- **데모 시각 스모크(s3 후 일괄)**: /accounts → 좌 계정 그리드(검색·정렬·페이징)·계정 선택 → 우 소속 도메인 1줄·하단 버튼(활성/비활성/잠금/비번/역할) 동작·우상단 [계정 추가] 모달.
+- **후속(관찰)**: 마스터 그리드 권한레벨·상태가 코드값 원문(normal/active) 표시 — 한국어 라벨화는 후속(코드그룹 code-combo).
+
 ## 2026-06-13 · vben UI/UX 이식 s1 — tokens.css HSL 전환 + 다크 토큰 + @theme hsl() 매핑 (ADR 0076)
 
 - **무엇을**: 디자인 토큰 단일 출처(`packages/web/src/styles/tokens.css`)를 동적 테마·다크의 토대로 전환.
