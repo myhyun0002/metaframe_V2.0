@@ -21,14 +21,15 @@ import { messages } from '@/lib/messages';
  * 운영: layout 이 이 모듈(account-actions)을 import 해 부팅 시 등록되고, 같은 layout 이 모달 호스트를 마운트한다.
  */
 
-/** 모달이 다룰 계정 식별 — 선택 행에서 뽑은 최소 정보(없으면 생성 모달). */
+/** 모달이 다룰 계정 식별 — 선택 행에서 뽑은 최소 정보(없으면 생성 모달). domainId 는 super 그리드에만 있다(도메인 배정 초기 선택). */
 export interface AccountRef {
   id: string;
   loginId: string;
+  domainId?: number;
 }
 
-/** 입력 모달 종류 — 계정 추가·비밀번호 변경·역할 설정. */
-export type AccountModalKind = 'create' | 'password' | 'roles';
+/** 입력 모달 종류 — 계정 추가·비밀번호 변경·역할 설정·도메인 배정(super 전용). */
+export type AccountModalKind = 'create' | 'password' | 'roles' | 'domain';
 
 /** 모달 열기 요청 — 종류 + 대상 계정(생성은 null). */
 export interface AccountModalRequest {
@@ -60,7 +61,12 @@ function pickAccount(ctx: ButtonContext): AccountRef | null {
     toast(messages.b2b.account.pickHint);
     return null;
   }
-  return { id: row.id, loginId: typeof row.loginId === 'string' ? row.loginId : row.id };
+  return {
+    id: row.id,
+    loginId: typeof row.loginId === 'string' ? row.loginId : row.id,
+    // super 그리드 행에만 있는 소속 도메인 id — 도메인 배정 모달의 초기 선택값.
+    domainId: typeof row.domainId === 'number' ? row.domainId : undefined,
+  };
 }
 
 /** 입력 없는 동작 공통 실행 — 서버 호출→성공 토스트→그리드 재조회, 실패는 서버 안내 토스트(§7.6). */
@@ -120,6 +126,16 @@ registerButtonHandler(
   (ctx) => {
     const account = pickAccount(ctx);
     if (account) openAccountModal({ kind: 'roles', account });
+  },
+  NEEDS_ROW,
+);
+
+// 도메인 배정(super 전용) — 버튼은 화면 메타에서 auth '@super' 로 걸러 super 에게만 보인다(서버 가시성).
+registerButtonHandler(
+  'account-domain',
+  (ctx) => {
+    const account = pickAccount(ctx);
+    if (account) openAccountModal({ kind: 'domain', account });
   },
   NEEDS_ROW,
 );

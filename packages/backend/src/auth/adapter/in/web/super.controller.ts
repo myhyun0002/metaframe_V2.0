@@ -52,6 +52,11 @@ interface SetAccountLevelBody {
   level?: unknown;
 }
 
+/** POST /super/accounts/:id/domain 본문 — 옮길 대상 도메인 id(도메인 목록에서 고른 값). */
+interface MoveAccountBody {
+  domainId?: unknown;
+}
+
 /** 도메인 운영자(admin) 역할 이름 — 도메인마다 모든 권한을 가진 운영 역할의 고정 이름. */
 const DOMAIN_ADMIN_ROLE = 'admin';
 
@@ -153,6 +158,28 @@ export class SuperController {
       throw new BadRequestException('권한레벨은 normal·admin·super 중 하나여야 해요.');
     }
     await this.superAccounts.setAccountLevel(id, body.level);
+    return { ok: true };
+  }
+
+  @Post('accounts/:id/domain')
+  @HttpCode(200)
+  async moveAccount(
+    @Param('id') id: string,
+    @Body() body: MoveAccountBody,
+  ): Promise<{ ok: true }> {
+    const domainId = Number(body?.domainId);
+    if (!Number.isInteger(domainId) || domainId < 1) {
+      throw new BadRequestException(
+        '옮길 도메인 id 가 올바르지 않아요. 도메인 목록에서 고른 id 를 보내 주세요.',
+      );
+    }
+    // 실재하는 도메인으로만 옮긴다 — 목록 밖 도메인은 막는다(활성 도메인 전환과 동일 가드).
+    if (!(await this.domains.exists(domainId))) {
+      throw new BadRequestException(
+        `id=${domainId} 도메인을 찾을 수 없어요. 도메인 목록에 있는 도메인으로 옮겨 주세요.`,
+      );
+    }
+    await this.superAccounts.moveAccountToDomain(id, domainId);
     return { ok: true };
   }
 }

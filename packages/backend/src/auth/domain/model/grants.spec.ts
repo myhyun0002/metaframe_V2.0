@@ -80,6 +80,16 @@ describe('hasPermission — 버튼/액션 허용 판정', () => {
     expect(hasPermission(g, 'cache:clear', ADMIN)).toBe(true);
     expect(hasPermission(g, 'cache:clear', PLAIN)).toBe(false);
   });
+
+  it('예약 토큰 @super 는 super 만, @admin 은 admin·super 만 통과한다(버튼 super 독점 가시성)', () => {
+    const none = grants({ permissions: {} });
+    expect(hasPermission(none, '@super', SUPER)).toBe(true);
+    expect(hasPermission(none, '@super', ADMIN)).toBe(false);
+    expect(hasPermission(none, '@super', PLAIN)).toBe(false);
+    expect(hasPermission(none, '@admin', SUPER)).toBe(true);
+    expect(hasPermission(none, '@admin', ADMIN)).toBe(true);
+    expect(hasPermission(none, '@admin', PLAIN)).toBe(false);
+  });
 });
 
 describe('permissionsBeyondGrants — 위임 경계(가진 것만 위임)', () => {

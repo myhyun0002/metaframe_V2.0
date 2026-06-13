@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../shared/auth/current-principal';
 import { AccountLevel, flagsForLevel, levelOf } from '../domain/model/account-level';
 import { UserAccountWithDomain } from '../domain/port/out/auth-account-store';
@@ -60,6 +66,31 @@ export class ManageSuperAccountsService implements ManageSuperAccountsUseCase {
       );
     }
     // 플래그 변경이 대상 계정의 다음 요청에 바로 보이게 한다(권한 쓰기와 동일한 무효화).
+    await this.authorization.invalidateGrants();
+  }
+
+  async moveAccountToDomain(targetUserId: string, targetDomainId: number): Promise<void> {
+    const principal = this.principals.get();
+    // 자기 자신 이동 금지 — super 가 활성 도메인 밖으로 스스로를 옮겨 스코프와 어긋나는 사고를 막는다(레벨 변경과 동일 정책).
+    if (principal && principal.userId === targetUserId) {
+      throw new BadRequestException(
+        '본인 계정의 소속 도메인은 바꿀 수 없어요. 다른 super 운영자에게 요청해 주세요.',
+      );
+    }
+    const result = await this.store.moveAccountToDomain(targetUserId, targetDomainId);
+    // 활성 도메인 밖 계정이면 not-found — 그 도메인으로 전환한 뒤 옮기라는 신호.
+    if (result === 'not-found') {
+      throw new NotFoundException(
+        `'${targetUserId}' 계정을 현재 도메인에서 찾을 수 없어요. 그 계정이 속한 도메인으로 전환한 뒤 옮겨 주세요.`,
+      );
+    }
+    // 대상 도메인에 같은 아이디가 이미 있으면 유일 제약에 걸려 옮길 수 없다.
+    if (result === 'login-conflict') {
+      throw new ConflictException(
+        '대상 도메인에 같은 아이디의 계정이 이미 있어요. 다른 도메인을 고르거나 아이디 충돌을 먼저 정리해 주세요.',
+      );
+    }
+    // 도메인이 바뀌고 역할이 끊겼으니 대상 계정의 grants 를 비운다(다음 요청에 바로 반영).
     await this.authorization.invalidateGrants();
   }
 }

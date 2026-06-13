@@ -10,6 +10,7 @@ import {
   AccountProfilePatch,
   AuthAccountStore,
   LoginStatePatch,
+  MoveAccountResult,
   NewPermission,
   NewUserAccount,
   UserAccountWithDomain,
@@ -136,6 +137,28 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
       { isSuper: flags.isSuper, isAdmin: flags.isAdmin },
     );
     return (result.affected ?? 0) > 0;
+  }
+
+  async moveAccountToDomain(id: string, targetDomainId: number): Promise<MoveAccountResult> {
+    const sourceDomainId = this.tenant.domainId();
+    const updaterId = this.principal.get()?.userId ?? null;
+    // 역할 정리와 도메인 변경을 한 트랜잭션으로 — 부분 적용으로 어중간한 잔여 권한이 남지 않게 한다.
+    return this.users.manager.transaction(async (manager) => {
+      const users = manager.getRepository(UserOrmEntity);
+      const account = await users.findOne({ where: { id, domainId: sourceDomainId } });
+      if (!account) return 'not-found'; // 활성 도메인에 없는 계정 — 전환 후 운영하라는 신호.
+      // 대상 도메인에 같은 아이디가 있으면 (domain_id, login_id) 유일 제약에 걸린다 — 미리 막아 명확히 안내한다.
+      const clash = await users.findOne({
+        where: { loginId: account.loginId, domainId: targetDomainId },
+      });
+      if (clash) return 'login-conflict';
+      // 역할 배정은 도메인 종속 — 옮기기 전 활성 도메인의 user_roles 를 모두 끊는다(잔여 권한 0).
+      await manager.getRepository(UserRoleOrmEntity).delete({ userId: id, domainId: sourceDomainId });
+      // 소속 도메인을 바꾼다 — 갱신자도 현재 운영자로 기록한다.
+      await users.update({ id, domainId: sourceDomainId }, { domainId: targetDomainId, updaterId });
+      this.logger.log(`계정 도메인 이동 (id=${id}, ${sourceDomainId}→${targetDomainId})`);
+      return 'moved';
+    });
   }
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<boolean> {

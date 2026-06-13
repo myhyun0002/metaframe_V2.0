@@ -79,7 +79,7 @@ const WORKSPACE_MENU: MenuSpec = {
 
 // 계정 관리 — 메타 master-detail 화면(코드 0): 좌 계정 그리드(/admin/accounts/grid)·우 소속 도메인
 // (/admin/accounts/:id/domain). 계정 운영(추가·활성/비활성·잠금해제·비번·역할)은 전부 그리드 버튼
-// (account-* 액션)으로, 데모가 registerButtonHandler 로 핸들러를 붙인다. 커스텀 page.tsx 는 폐기 —
+// (account-* 액션·도메인배정은 super 독점)으로, 데모가 registerButtonHandler 로 핸들러를 붙인다. 커스텀 page.tsx 는 폐기 —
 // catch-all 엔진이 이 메뉴 메타를 렌더한다.
 const ACCOUNTS_MENU: MenuSpec = {
   name: 'accounts',
@@ -116,6 +116,8 @@ const ACCOUNTS_BUTTONS: ButtonSpec[] = [
   { name: 'accountUnlock', label: '잠금 해제', action: 'account-unlock', position: 'bottom-right', style: 'default', icon: 'lock-open', rank: 3 },
   { name: 'accountPassword', label: '비밀번호 변경', action: 'account-password', position: 'bottom-right', style: 'default', icon: 'key-round', rank: 4 },
   { name: 'accountRoles', label: '역할 설정', action: 'account-roles', position: 'bottom-right', style: 'default', icon: 'shield', rank: 5 },
+  // 도메인 배정 — super 독점. auth '@super' 로 화면 메타에서 걸러 플랫폼 운영자에게만 보인다(admin·일반엔 숨김).
+  { name: 'accountDomain', label: '도메인 배정', action: 'account-domain', position: 'bottom-right', style: 'default', icon: 'building-2', auth: '@super', rank: 6 },
 ];
 
 // 자식(소속 도메인) 섹션 — 선택 계정의 도메인 1줄. 읽기 전용(saveUrl 없음). 응답은 items 키 배열.

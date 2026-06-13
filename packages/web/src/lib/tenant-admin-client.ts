@@ -139,6 +139,14 @@ export function setAccountLevel(
   });
 }
 
+/** 계정 소속 도메인 이동 — super 전용(활성 도메인의 계정만·자기 이동 금지·이전 도메인 역할은 끊김·서버 최종 강제). */
+export function moveAccountToDomain(accountId: string, domainId: number): Promise<void> {
+  return request(`/api/super/accounts/${accountId}/domain`, {
+    method: 'POST',
+    body: JSON.stringify({ domainId }),
+  });
+}
+
 // ── admin 영역(도메인 운영자) ───────────────────────────────────────────────
 
 /** 역할의 현재 보유 권한 키 목록 — 매트릭스 격자의 초기 체크 상태. */

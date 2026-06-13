@@ -66,9 +66,13 @@ export function hasRole(grants: Grants, roles: string[] | null, flags?: Principa
 
 /**
  * 버튼/액션 허용 판정 — 요구 권한 키가 null/빈 문자열이면 무제한, 아니면 grants 에 그 키 보유.
- * flags 를 주면 super/admin 은 그 도메인 전 권한이라 키와 무관하게 통과(단락).
+ * 예약 플래그 토큰(@super·@admin)은 역할/권한 키가 아니라 계정 플래그로 해석한다(메뉴 authority 와 동일
+ * 단일 출처) — 전 권한 단락보다 먼저 본다. 그래서 @super 버튼은 admin 에게도 숨는다(super 독점 가시성).
+ * 그 외 일반 키는 flags 를 주면 super/admin 이 키와 무관하게 통과한다(전 권한 단락).
  */
 export function hasPermission(grants: Grants, key: string | null, flags?: PrincipalFlags): boolean {
+  if (key === SUPER_AUTHORITY) return flags?.isSuper === true;
+  if (key === ADMIN_AUTHORITY) return hasFullAuthority(flags);
   if (hasFullAuthority(flags)) return true;
   if (key === null || key === '') return true;
   return key in grants.permissions;

@@ -31,6 +31,9 @@ export interface UserAccountWithDomain extends UserAccount {
   domainId: number;
 }
 
+/** 계정 도메인 이동 결과 — moved=옮김, not-found=활성 도메인에 없음, login-conflict=대상 도메인에 같은 아이디. */
+export type MoveAccountResult = 'moved' | 'not-found' | 'login-conflict';
+
 /** 신규 권한 입력 — rowScope 는 행 수준 제한 키(없으면 null). */
 export interface NewPermission {
   key: string;
@@ -61,6 +64,12 @@ export interface AuthAccountStore {
   updateAccountProfile(id: string, patch: AccountProfilePatch): Promise<boolean>;
   /** 계정 운영 플래그(is_super/is_admin)를 설정한다 — 현재 테넌트로 스코프. 없는 계정이면 false. */
   updateAccountFlags(id: string, flags: { isSuper: boolean; isAdmin: boolean }): Promise<boolean>;
+  /**
+   * 계정을 대상 도메인으로 옮긴다 — 현재(활성) 테넌트의 계정만 대상이다. 옮기면서 이 계정의 역할 배정(user_roles)을
+   * 모두 끊는다(역할은 도메인 종속이라 새 도메인으로 따라오지 않는다). 대상 도메인에 같은 loginId 가 이미 있으면
+   * 옮기지 않고 login-conflict 를 돌려준다((domain_id, login_id) 유일 제약). 역할 정리와 도메인 변경은 한 트랜잭션.
+   */
+  moveAccountToDomain(id: string, targetDomainId: number): Promise<MoveAccountResult>;
   /** 계정 비밀번호 해시를 교체한다 — 현재 테넌트로 스코프. 없는 계정이면 false. */
   updatePasswordHash(id: string, passwordHash: string): Promise<boolean>;
   /** 로그인 잠금을 푼다(실패 카운트 0·잠금 해제) — 현재 테넌트로 스코프. 없는 계정이면 false. */

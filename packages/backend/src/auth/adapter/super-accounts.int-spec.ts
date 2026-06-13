@@ -34,6 +34,8 @@ describe('통합 계정 관리 s1 — super 전역 스코프·레벨 변경·esc
   let promoteId: string; // A 의 일반 계정(레벨 승격 대상)
   let resetId: string; // A 의 일반 계정(비번 리셋 대상)
   let lockId: string; // A 의 일반 계정(잠금 해제 대상)
+  let moveId: string; // A 의 일반 계정(도메인 이동 대상 — 역할 보유)
+  let dupId: string; // A 의 일반 계정(B 에 같은 아이디 존재 — 이동 충돌 대상)
   let superId: string;
   let userBId: string; // B 의 일반 계정(타 도메인)
   const SUPER_PASSWORD = 'super-pass-1234';
@@ -85,10 +87,21 @@ describe('통합 계정 관리 s1 — super 전역 스코프·레벨 변경·esc
     resetId = (await accounts.ensureUser({ loginId: 'resettarget', name: '리셋대상', password: RESET_OLD })).id;
     lockId = (await accounts.ensureUser({ loginId: 'locktarget', name: '잠금대상', password: LOCK_PASSWORD })).id;
 
+    // 도메인 이동 대상 — A 에 역할('mover')을 부여해 둔다(이동하면 이 역할이 끊기는지 본다 = 死메타 0).
+    moveId = (await accounts.ensureUser({ loginId: 'movetarget', name: '이동대상', password: 'move-1234' })).id;
+    const moverRole = await accounts.ensureRole('mover', '이동대상 역할');
+    await accounts.assignRole(moveId, moverRole.id);
+
+    // 같은 아이디 'dupacct' 를 A·B 양쪽에 둔다 — A→B 이동 시 (domain_id, login_id) 유일 제약 충돌(409) 확인용.
+    dupId = (await accounts.ensureUser({ loginId: 'dupacct', name: '중복A', password: 'dup-1234' })).id;
+
     // 도메인 B 의 일반 계정 — super 전역 목록에 잡히되, 활성 A 에선 레벨 변경 대상이 못 된다(404).
     userBId = (await tenant.run(domainB, () =>
       accounts.ensureUser({ loginId: 'userb', name: 'B 사용자', password: 'userb-1234' }),
     )).id;
+    await tenant.run(domainB, () =>
+      accounts.ensureUser({ loginId: 'dupacct', name: '중복B', password: 'dup-1234' }),
+    );
 
     base = await listen(app);
     superSession = await login(base, 'super', SUPER_PASSWORD);
@@ -112,7 +125,8 @@ describe('통합 계정 관리 s1 — super 전역 스코프·레벨 변경·esc
     expect(all.body.every((a: Record<string, unknown>) => !('passwordHash' in a))).toBe(true);
 
     const onlyB = await call(base, 'GET', `/super/accounts?domainId=${domainB}`, { session: superSession });
-    expect(onlyB.body.map((a: any) => a.loginId)).toEqual(['userb']);
+    // B 소속(loginId ASC) — 이동 충돌 픽스처 dupacct(B) + userb.
+    expect(onlyB.body.map((a: any) => a.loginId)).toEqual(['dupacct', 'userb']);
   });
 
   it('계정 그리드(grid-query)는 super 엔 cross-domain·admin 엔 자기 도메인만 보인다(스코프 강제)', async () => {
@@ -201,5 +215,73 @@ describe('통합 계정 관리 s1 — super 전역 스코프·레벨 변경·esc
 
     const after = await call(base, 'POST', '/auth/login', { body: { loginId: 'locktarget', password: LOCK_PASSWORD } });
     expect(after.status).toBe(200);
+  });
+
+  it('★admin 은 계정 도메인 이동이 403 이다(super 독점 = escalation 0)', async () => {
+    const denied = await call(base, 'POST', `/super/accounts/${moveId}/domain`, {
+      session: adminSession,
+      body: { domainId: domainB },
+    });
+    expect(denied.status).toBe(403);
+  });
+
+  it('super 는 본인 계정의 도메인을 못 바꾼다(400 — 자기 이동 방지)', async () => {
+    const denied = await call(base, 'POST', `/super/accounts/${superId}/domain`, {
+      session: superSession,
+      body: { domainId: domainB },
+    });
+    expect(denied.status).toBe(400);
+  });
+
+  it('super 는 활성 도메인(A) 밖 계정을 못 옮긴다(404 — 전환 먼저)', async () => {
+    const denied = await call(base, 'POST', `/super/accounts/${userBId}/domain`, {
+      session: superSession,
+      body: { domainId: domainA },
+    });
+    expect(denied.status).toBe(404);
+  });
+
+  it('super 는 없는 도메인으로는 못 옮긴다(400)', async () => {
+    const denied = await call(base, 'POST', `/super/accounts/${moveId}/domain`, {
+      session: superSession,
+      body: { domainId: 999999 },
+    });
+    expect(denied.status).toBe(400);
+  });
+
+  it('대상 도메인에 같은 아이디가 있으면 못 옮긴다(409 — 유일 제약)', async () => {
+    const denied = await call(base, 'POST', `/super/accounts/${dupId}/domain`, {
+      session: superSession,
+      body: { domainId: domainB },
+    });
+    expect(denied.status).toBe(409);
+    // 충돌로 막혔으니 A 소속 그대로다(부분 적용 없음).
+    const all = await call(base, 'GET', '/super/accounts', { session: superSession });
+    expect(all.body.find((a: any) => a.id === dupId).domainId).toBe(domainA);
+  });
+
+  it('★super 가 계정을 다른 도메인으로 옮기면 소속이 바뀌고 이전 역할이 모두 끊긴다(死메타 0)', async () => {
+    // 옮기기 전: A 도메인에서 역할 'mover' 보유.
+    const rolesBefore = await dataSource.query(
+      `SELECT count(*)::int AS n FROM user_roles WHERE user_id = $1`,
+      [moveId],
+    );
+    expect(rolesBefore[0].n).toBe(1);
+
+    const moved = await call(base, 'POST', `/super/accounts/${moveId}/domain`, {
+      session: superSession,
+      body: { domainId: domainB },
+    });
+    expect(moved.status).toBe(200);
+
+    // 소속 도메인이 B 로 바뀐다(super 전역 목록에 반영 — 死메타 0).
+    const all = await call(base, 'GET', '/super/accounts', { session: superSession });
+    expect(all.body.find((a: any) => a.id === moveId).domainId).toBe(domainB);
+    // 이전 도메인(A)의 역할 배정은 모두 끊겼다 — 새 도메인엔 그 역할이 없어 잔여 권한 0.
+    const rolesAfter = await dataSource.query(
+      `SELECT count(*)::int AS n FROM user_roles WHERE user_id = $1`,
+      [moveId],
+    );
+    expect(rolesAfter[0].n).toBe(0);
   });
 });
