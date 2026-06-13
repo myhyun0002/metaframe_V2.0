@@ -200,6 +200,11 @@ export function accountRoles(id: string): Promise<RoleView[]> {
   return request(`/api/admin/accounts/${id}/roles`);
 }
 
+/** 한 역할을 담당(보유)한 계정 목록 — 역할 관리의 [담당 계정] 팝업 초기 체크 상태. */
+export function accountsOfRole(roleId: string): Promise<AccountView[]> {
+  return request(`/api/admin/roles/${roleId}/accounts`);
+}
+
 export function assignRole(accountId: string, roleId: string): Promise<void> {
   return request(`/api/admin/accounts/${accountId}/roles`, {
     method: 'POST',

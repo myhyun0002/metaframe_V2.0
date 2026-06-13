@@ -12,6 +12,14 @@
 - **다음**: s2 — 계정 관리 master-detail 메타 전환(좌 계정·우 도메인·액션 버튼 grid).
 - **데모 시각 스모크(s3 후 일괄)**: /roles → 역할 선택 → [권한 설정] → 조회 끈 채로 생성/수정/삭제 체크 가능·"저장됨" 표시·모달 닫았다 다시 열어도 같은 상태(재조회)·권한 회수 시 해당 화면 버튼 사라짐.
 
+## 2026-06-13 · 계정·역할 화면 메타화 s3 — 버튼 컬럼 필드타입 + 역할 관리 메타 grid (ADR 0085)
+
+- **무엇을**: 역할 관리(`/roles`)를 커스텀 page.tsx 에서 **메타 grid 화면**으로 전환하고 **버튼 컬럼 필드타입**을 L1 신설. **① `button` 필드타입**(표시 전용·`lock:always`): 셀 값=행 식별자·`ctx.format`=`action:label`·클릭 시 `dispatchCellAction`(레지스트리 contract 변경 0). 미등록 액션이면 비활성(死버튼 0). **② `cell-actions.ts`(L1 순수)**: `registerCellAction`/`dispatchCellAction`/`hasCellAction`/`parseButtonFormat`(등록형·`registerOptionSource` 동형). **③ 백엔드**: `GET /admin/roles/grid`(grid-query)·`GET /admin/roles/:id/accounts`(역할 보유 계정)·store `userIdsByRole`. **④ 데모**: roles 메뉴를 grid 메타로 시드(역할·설명·버튼 컬럼[담당 계정]·그리드 버튼 역할추가/권한설정)·커스텀 `roles/page.tsx` 폐기(catch-all 렌더)·`role-permission-modal.tsx`(s1) `components/` 이동·`RoleActionModals` 호스트(생성·권한[s1]·담당 계정 팝업)·`registerCellAction('role-accounts')`+`registerButtonHandler('role-create'/'role-permissions')`.
+- **검증결과**: build ✓ · test **280** ✓ · test:it **229**(+2) ✓ · depcruise ✓(backend+demo) · dist ✓ · **demo:check(next build) ✓**(/roles→`[[...slug]]`·버튼 필드타입·셀액션 컴파일) · web .mjs **70**(+2). **死메타0**: 버튼 컬럼은 등록 액션 없으면 비활성·6+2 버튼 전부 핸들러 등록. **화면 미확인**(§5.2 — 아래 스모크 절차). 라우트 삭제 후 `.next`/`.next-build` 청소 필요(스테일 타입).
+- **계약(§8.3)**: `button` 필드타입·`registerCellAction`/`dispatchCellAction`/`hasCellAction`/`parseButtonFormat`(web export·additive)·`accountsOfRole`(client)·`GET /admin/roles/grid`·`/admin/roles/:id/accounts`·`userIdsByRole`(store). 기존 표면 불변. L2 통보 묶음(0052~0085) 합류.
+- **계정·역할 화면 재설계 라운드 완료(s1~s3)**: 권한 모달 독립 게이팅(s1)·계정 master-detail 메타(s2)·역할 grid+버튼 컬럼(s3). 두 화면 모두 커스텀 page 폐기·catch-all 엔진이 메뉴 메타로 렌더.
+- **데모 시각 스모크(사용자·fresh seed 필요·I-46)**: 아래 §스모크 참조.
+
 ## 2026-06-13 · 계정·역할 화면 메타화 s2 — 계정 관리 메타 master-detail 전환 (ADR 0083·0084)
 
 - **무엇을**: 계정 관리(`/accounts`)를 커스텀 page.tsx 에서 **메타 master-detail 화면**으로 완전 전환. **s2a(백엔드·ADR 0083)**: `GET /admin/accounts/grid`(grid-query 마스터 소스·admin=자기 도메인/super=전 도메인·소속 도메인 동반·해시 비노출) + `GET /admin/accounts/:id/domain`(자식 소속 도메인 1줄·`{items}` 래핑). 검색·정렬·페이징은 공유 `applyGridQuery` 인메모리(store/SQL 무수정). **s2b(L1 web·ADR 0084)**: `registerButtonHandler(action,handler,ui?)` 클라 버튼 핸들러 확장점 신설(`registerOptionSource` 동형·additive·`ButtonHandler`/`ActionUi` export). **s2c(데모)**: accounts 메뉴를 master-detail 메타로 시드(좌 계정 그리드·우 소속 도메인·account-* 버튼 6종)·커스텀 `accounts/page.tsx` 폐기(catch-all 엔진이 렌더)·데모가 `registerButtonHandler` 로 액션 배선(활성/비활성/잠금=즉시·추가/비번/역할=이벤트 버스→모달 호스트 `AccountActionModals`·layout 마운트·제출 후 router.refresh).

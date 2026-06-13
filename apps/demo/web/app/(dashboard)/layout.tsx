@@ -5,6 +5,7 @@ import { getMenuTree, getMe } from '@metaframe/web/lib/api';
 import { toNavItems, toNavTree } from '@metaframe/web/lib/nav';
 import { DemoOptionSources } from '@/lib/demo-option-sources';
 import { AccountActionModals } from '@/components/account-action-modals';
+import { RoleActionModals } from '@/components/role-action-modals';
 import { messages } from '@/lib/messages';
 
 /**
@@ -29,6 +30,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <DemoOptionSources />
       {/* 계정 관리 그리드 버튼(account-*) 동작 등록 + 입력 모달 호스트(추가·비번·역할) */}
       <AccountActionModals />
+      {/* 역할 관리 그리드 버튼/버튼 컬럼(role-*) 동작 등록 + 모달 호스트(생성·권한·담당 계정) */}
+      <RoleActionModals />
       {/* 고정 뷰포트 셸: 바깥 스크롤 0 — 본문(그리드)만 내부 스크롤한다 */}
       <div className="flex h-dvh overflow-hidden">
         {/* 데스크톱 고정 사이드바(접기/펼치기) — 좁은 화면에선 숨고 상단바 햄버거(모바일 시트)로 대체 */}

@@ -192,10 +192,39 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
     expect(domain.body.items[0].name).toBe(DEFAULT_DOMAIN_NAME);
   });
 
+  it('역할 그리드(grid-query)는 역할을 한 페이지로 돌려주고 이름 검색을 적용한다', async () => {
+    const page = await call(base, 'GET', '/admin/roles/grid', { session: adminSession });
+    expect(page.status).toBe(200);
+    expect(typeof page.body.total).toBe('number');
+    const names = page.body.items.map((r: { name: string }) => r.name);
+    expect(names).toContain('target');
+    expect(names).toContain('limited');
+
+    const filtered = await call(base, 'GET', '/admin/roles/grid?name=target', { session: adminSession });
+    expect(filtered.body.items.every((r: { name: string }) => r.name.includes('target'))).toBe(true);
+  });
+
+  it('역할의 담당 계정 조회는 그 역할을 가진 계정만 돌려준다', async () => {
+    // member 에게 limited 역할을 부여한 뒤 그 역할의 담당 계정에 member 가 보인다.
+    await call(base, 'POST', `/admin/accounts/${memberId}/roles`, {
+      session: adminSession,
+      body: { roleId: limitedRoleId },
+    });
+    const accounts = await call(base, 'GET', `/admin/roles/${limitedRoleId}/accounts`, {
+      session: adminSession,
+    });
+    expect(accounts.status).toBe(200);
+    expect(accounts.body.map((a: { id: string }) => a.id)).toContain(memberId);
+    // 역할을 안 가진 target 의 담당 계정은 비어 있다.
+    const empty = await call(base, 'GET', `/admin/roles/${targetRoleId}/accounts`, { session: adminSession });
+    expect(empty.body.length).toBe(0);
+  });
+
   it('일반 사용자는 admin 영역 전체가 403 이다(그리드·자식 포함)', async () => {
     expect((await call(base, 'GET', '/admin/accounts', { session: plainSession })).status).toBe(403);
     expect((await call(base, 'GET', '/admin/accounts/grid', { session: plainSession })).status).toBe(403);
     expect((await call(base, 'GET', '/admin/roles', { session: plainSession })).status).toBe(403);
+    expect((await call(base, 'GET', '/admin/roles/grid', { session: plainSession })).status).toBe(403);
     expect(
       (await call(base, 'POST', '/admin/roles', { session: plainSession, body: { name: 'x' } })).status,
     ).toBe(403);

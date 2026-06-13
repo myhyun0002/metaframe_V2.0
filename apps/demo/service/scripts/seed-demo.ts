@@ -118,6 +118,9 @@ const ACCOUNTS_DETAILS: DetailSpec[] = [
   },
 ];
 
+// 역할 관리 — 메타 grid 화면(코드 0): 역할 그리드(/admin/roles/grid)에 버튼 컬럼([담당 계정])을 심는다.
+// [담당 계정]=버튼 필드타입(role-accounts 셀 액션→담당 계정 팝업)·[권한 설정]=그리드 버튼(role-permissions·
+// 선택 역할의 메뉴 권한 모달)·[역할 추가]=그리드 버튼. 데모가 registerCellAction/registerButtonHandler 로 붙인다.
 const ROLES_MENU: MenuSpec = {
   name: 'roles',
   label: '역할 관리',
@@ -125,10 +128,26 @@ const ROLES_MENU: MenuSpec = {
   menuType: 'SCREEN',
   icon: 'shield',
   template: 'grid',
+  resourceUrl: '/admin/roles/grid',
+  idField: 'id',
+  pageSize: 20,
   rank: 91,
   authority: ['@admin'],
   visible: true,
 };
+
+// 역할 컬럼 — 이름(검색)·설명 + 버튼 컬럼. 버튼 컬럼은 셀 값=역할 id(idField), gridFormat='액션:라벨'.
+const ROLES_COLUMNS: ColumnSpec[] = [
+  { name: 'name', label: '역할', colType: 'string', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
+  { name: 'description', label: '설명', colType: 'string', gridRank: 2, gridAlign: 'left' },
+  { name: 'id', label: '담당 계정', colType: 'string', gridEditor: 'button', gridFormat: 'role-accounts:담당 계정', gridRank: 3, gridAlign: 'center' },
+];
+
+// 역할 버튼 — 역할 추가(좌상)·권한 설정(우하·선택 역할 대상). 동작은 role-* 액션 키로 데모가 붙인다.
+const ROLES_BUTTONS: ButtonSpec[] = [
+  { name: 'roleCreate', label: '역할 추가', action: 'role-create', position: 'top-right', style: 'primary', icon: 'plus', rank: 1 },
+  { name: 'rolePermissions', label: '권한 설정', action: 'role-permissions', position: 'bottom-right', style: 'default', icon: 'shield', rank: 1 },
+];
 
 // 폐기 화면 경로 — 통합으로 내린 옛 라우트(super 콘솔·도메인 관리)와 account-admin(→accounts·roles 분리)을
 // 메뉴에서 제거한다(cleanupRetiredScreens). 메뉴 행은 create-only(I-46)라 기존 DB 는 fresh seed 필요.
@@ -179,7 +198,7 @@ async function main(): Promise<void> {
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
     await seedScreen(app, ACCOUNTS_MENU, ACCOUNTS_COLUMNS, ACCOUNTS_BUTTONS, ACCOUNTS_DETAILS);
-    await seedScreen(app, ROLES_MENU, [], []);
+    await seedScreen(app, ROLES_MENU, ROLES_COLUMNS, ROLES_BUTTONS);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
     // 파일 업로드 표본 — 실 테이블+화면(file 컬럼 포함)을 멱등 생성(DDL 게이트+화면 동기화).

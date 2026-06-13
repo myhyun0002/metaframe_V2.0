@@ -25,6 +25,8 @@ import {
   type Option,
   type SearchRenderProps,
 } from './registry';
+import { Button } from '@metaframe/web/components/ui/button';
+import { dispatchCellAction, hasCellAction, parseButtonFormat } from '@metaframe/web/lib/grid/cell-actions';
 import { deserializeByColType } from '@metaframe/web/lib/grid/types';
 import { arrayItems } from '@metaframe/web/lib/grid/display-ref';
 import { fileDisplayText, fileUrl, isFileEnvelope, isImageMime, parseFileEnvelope } from '@metaframe/web/lib/grid/file-envelope';
@@ -728,6 +730,36 @@ registerFieldType({
   displayText: (v) => arrayItems(v).join(', '),
   edit: { render: (p) => <EditInput type="text" {...p} />, emptyValue: '' },
   paste: (c) => c,
+});
+
+// 버튼 셀 — 행 단위 동작 버튼을 그린다(표시 전용·잠금). gridFormat='action:label' 이 동작 키와 버튼 문구를,
+// 셀 값이 행 식별자(예: 역할 id)를 싣는다. 클릭하면 등록된 셀 액션(registerCellAction)을 값과 함께 부른다.
+// 동작이 등록 안 된 액션이면 버튼을 비활성으로 그려(死버튼 0) 무엇을 붙여야 하는지 드러낸다.
+registerFieldType({
+  key: 'button',
+  lock: 'always',
+  display: (v, ctx) => {
+    const { action, label } = parseButtonFormat(ctx.format);
+    if (!action) return null;
+    const value = String(v ?? '');
+    const enabled = hasCellAction(action);
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={!enabled}
+        title={enabled ? undefined : '동작이 등록되지 않았어요'}
+        onClick={(e) => {
+          e.stopPropagation(); // 셀 선택과 버튼 클릭을 분리(첫 클릭에 바로 동작)
+          dispatchCellAction(action, value);
+        }}
+      >
+        {label || action}
+      </Button>
+    );
+  },
+  displayText: (_v, ctx) => parseButtonFormat(ctx.format).label,
 });
 
 registerFieldType({

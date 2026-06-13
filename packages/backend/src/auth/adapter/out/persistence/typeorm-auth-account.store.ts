@@ -195,6 +195,12 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
     return rows.map((row) => ({ id: row.id, name: row.name, description: row.description }));
   }
 
+  async userIdsByRole(roleId: string): Promise<string[]> {
+    // 역할-사용자 연결을 현재 테넌트로 스코프해 사용자 id 만 모은다(담당 계정 팝업의 초기 체크 상태).
+    const links = await this.userRoles.find({ where: { roleId, domainId: this.tenant.domainId() } });
+    return links.map((link) => link.userId);
+  }
+
   async removeRolePermission(roleId: string, permissionKey: string): Promise<void> {
     const domainId = this.tenant.domainId();
     const permission = await this.permissions.findOne({ where: { key: permissionKey, domainId } });

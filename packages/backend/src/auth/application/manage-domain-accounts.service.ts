@@ -47,6 +47,7 @@ import {
   AccountView,
   ManageDomainAccountsUseCase,
   NewAccountInput,
+  RoleGridRow,
 } from './port/in/manage-domain-accounts.use-case';
 
 /** 계정 그리드의 검색·정렬 화이트리스트 — 클라가 보낸 필드/op 를 신뢰하지 않는 단일 출처. */
@@ -74,6 +75,32 @@ const ACCOUNT_GRID_OPTIONS: GridQueryOptions<AccountGridRow> = {
 function toAccountGridQuery(raw: Record<string, string | undefined>): GridQuery {
   return {
     filters: parseGridFilters(raw, ACCOUNT_GRID_OPTIONS.filterable),
+    sort: raw.sort,
+    dir: raw.dir === 'asc' || raw.dir === 'desc' ? raw.dir : undefined,
+    page: parsePositiveInt(raw.page),
+    size: parsePositiveInt(raw.size),
+  };
+}
+
+/** 역할 그리드의 검색·정렬 화이트리스트 — 이름 검색·이름/설명 정렬. */
+const ROLE_GRID_OPTIONS: GridQueryOptions<RoleGridRow> = {
+  filterable: {
+    name: { op: 'like', extract: (r) => r.name },
+    description: { op: 'like', extract: (r) => r.description },
+  },
+  sortKeys: {
+    name: (r) => r.name,
+    description: (r) => r.description,
+  },
+  defaultSort: 'name',
+  defaultDir: 'asc',
+  defaultSize: 20,
+};
+
+/** URL 쿼리스트링을 역할 그리드 쿼리로 — 화이트리스트로 필터를 거른다. */
+function toRoleGridQuery(raw: Record<string, string | undefined>): GridQuery {
+  return {
+    filters: parseGridFilters(raw, ROLE_GRID_OPTIONS.filterable),
     sort: raw.sort,
     dir: raw.dir === 'asc' || raw.dir === 'desc' ? raw.dir : undefined,
     page: parsePositiveInt(raw.page),
@@ -176,6 +203,24 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
 
   accountRoles(userId: string): Promise<Role[]> {
     return this.store.rolesOfUser(userId);
+  }
+
+  async rolesGrid(raw: Record<string, string | undefined>): Promise<GridPage<RoleGridRow>> {
+    const rows: RoleGridRow[] = (await this.store.findAllRoles()).map((r) => ({
+      id: r.id,
+      name: r.name,
+      description: r.description ?? '',
+    }));
+    return applyGridQuery(rows, toRoleGridQuery(raw), ROLE_GRID_OPTIONS);
+  }
+
+  async accountsOfRole(roleId: string): Promise<AccountView[]> {
+    await this.assertRoleInDomain(roleId);
+    const ids = new Set(await this.store.userIdsByRole(roleId));
+    // 자기 도메인 계정 중 그 역할을 가진 것만(super 계정은 admin 에게 숨김 — 계정 목록과 동일 규칙).
+    return (await this.store.findAllUsers())
+      .filter((account) => !account.isSuper && ids.has(account.id))
+      .map(toAccountView);
   }
 
   listRoles(): Promise<Role[]> {

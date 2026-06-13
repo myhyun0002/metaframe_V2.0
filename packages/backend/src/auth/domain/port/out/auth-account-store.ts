@@ -76,6 +76,8 @@ export interface AuthAccountStore {
   permissionKeysOfRole(roleId: string): Promise<string[]>;
   /** 한 사용자가 가진 역할 목록 — admin 영역 계정 상세가 쓴다. 현재 테넌트로 스코프. */
   rolesOfUser(userId: string): Promise<Role[]>;
+  /** 한 역할을 가진 사용자 id 목록 — 역할 관리의 [담당 계정] 팝업이 쓴다. 현재 테넌트로 스코프. */
+  userIdsByRole(roleId: string): Promise<string[]>;
   /** 역할에서 권한 키 하나를 뗀다(없으면 무시·멱등) — 회수는 de-escalation 이라 위임 검사 없음. */
   removeRolePermission(roleId: string, permissionKey: string): Promise<void>;
   /** 사용자에서 역할 하나를 뗀다(없으면 무시·멱등). */

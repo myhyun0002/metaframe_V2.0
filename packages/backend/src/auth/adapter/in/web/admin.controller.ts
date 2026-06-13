@@ -19,6 +19,7 @@ import {
   AccountView,
   MANAGE_DOMAIN_ACCOUNTS_USE_CASE,
   ManageDomainAccountsUseCase,
+  RoleGridRow,
 } from '../../../application/port/in/manage-domain-accounts.use-case';
 import { RequireAdmin } from './account-flags.decorator';
 
@@ -168,6 +169,18 @@ export class AdminController {
   @Get('roles')
   listRoles(): Promise<Role[]> {
     return this.accounts.listRoles();
+  }
+
+  // 역할 관리 화면(메타 grid)의 소스 — q/sort/dir/page/size 로 한 페이지를 돌려준다.
+  @Get('roles/grid')
+  rolesGrid(@Query() raw: Record<string, string>): Promise<GridPage<RoleGridRow>> {
+    return this.accounts.rolesGrid(raw);
+  }
+
+  // 역할 관리의 [담당 계정] 팝업 — 그 역할을 가진 계정 목록(초기 체크 상태).
+  @Get('roles/:id/accounts')
+  accountsOfRole(@Param('id') id: string): Promise<AccountView[]> {
+    return this.accounts.accountsOfRole(id);
   }
 
   @Post('roles')

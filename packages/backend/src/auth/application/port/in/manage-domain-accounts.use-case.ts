@@ -26,6 +26,13 @@ export interface AccountDomainRow {
   description: string | null;
 }
 
+/** 역할 그리드 한 행 — 역할 관리 화면(메타 grid)의 행. id 는 [담당 계정]·[권한 설정] 버튼의 행 식별자. */
+export interface RoleGridRow {
+  id: string;
+  name: string;
+  description: string;
+}
+
 /** 계정 한 건의 표현 — admin 영역 목록/상세가 쓰는 형태(자격 해시는 절대 담지 않는다). */
 export interface AccountView {
   id: string;
@@ -70,6 +77,10 @@ export interface ManageDomainAccountsUseCase {
   accountDomain(accountId: string): Promise<AccountDomainRow[]>;
   accountRoles(userId: string): Promise<Role[]>;
   listRoles(): Promise<Role[]>;
+  /** 역할 그리드 한 페이지 — 역할 관리 화면(메타 grid)의 소스(grid-query: 이름 검색·정렬·페이징). */
+  rolesGrid(raw: Record<string, string | undefined>): Promise<GridPage<RoleGridRow>>;
+  /** 한 역할을 담당(보유)한 계정 목록 — [담당 계정] 팝업의 초기 체크 상태(자기 도메인·super 계정 제외). */
+  accountsOfRole(roleId: string): Promise<AccountView[]>;
   listPermissions(): Promise<Permission[]>;
   /** 역할의 현재 보유 권한 키 목록 — 매트릭스 UI 의 격자 초기 체크 상태(자기 도메인 역할만·없으면 404). */
   rolePermissionKeys(roleId: string): Promise<string[]>;
