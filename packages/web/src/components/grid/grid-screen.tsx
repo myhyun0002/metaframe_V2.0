@@ -99,34 +99,26 @@ export async function GridScreen({ meta, searchParams }: TemplateProps) {
     defaultSort,
   };
 
+  // 본문 상단에 페이지 제목(메뉴명)을 두지 않는다 — 현재 위치는 탭바·브레드크럼이 알린다(vben main 동형).
+  // 그리드가 콘텐츠 영역 높이를 통째로 채우고 내부에서만 스크롤한다(외부 스크롤 0·sticky 헤더는 Grid 안에서).
   return (
-    <div className="flex h-full min-h-0 flex-col gap-6">
-      <header className="shrink-0">
-        <h1 className="text-xl font-bold tracking-tight">{menu.label}</h1>
-        {menu.description && (
-          <p className="mt-1 text-sm text-muted-foreground">{menu.description}</p>
-        )}
-      </header>
-      {/* 그리드 영역이 남은 높이를 채운다(내부 스크롤은 Grid 안에서). 상세 섹션(details)이 있으면
-          master-detail 합성으로 — 마스터 행 선택이 자식 조회로 이어진다(배치=detail_layout 데이터 주도). */}
-      <div className="min-h-0 flex-1">
-        {meta.details.length > 0 ? (
-          <MasterDetail
-            layout={menu.detailLayout}
-            master={masterProps}
-            details={meta.details.map((section) => ({
-              detail: section.detail,
-              columns: toGridColumns(section.columns),
-              // 자식도 마스터와 동형 — 검색 명세(menu_detail_columns 검색 설정)·버튼(menu_detail_buttons)·기본 정렬.
-              searchFilters: toSearchFilters(section.columns),
-              buttons: section.buttons,
-              defaultSort: defaultGridSort(section.columns),
-            }))}
-          />
-        ) : (
-          <Grid source="server" {...masterProps} />
-        )}
-      </div>
+    <div className="h-full min-h-0">
+      {meta.details.length > 0 ? (
+        <MasterDetail
+          layout={menu.detailLayout}
+          master={masterProps}
+          details={meta.details.map((section) => ({
+            detail: section.detail,
+            columns: toGridColumns(section.columns),
+            // 자식도 마스터와 동형 — 검색 명세(menu_detail_columns 검색 설정)·버튼(menu_detail_buttons)·기본 정렬.
+            searchFilters: toSearchFilters(section.columns),
+            buttons: section.buttons,
+            defaultSort: defaultGridSort(section.columns),
+          }))}
+        />
+      ) : (
+        <Grid source="server" {...masterProps} />
+      )}
     </div>
   );
 }

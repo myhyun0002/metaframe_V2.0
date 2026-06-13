@@ -47,7 +47,7 @@ export const SIDEBAR_MIXED_WIDTH = 80;
 export const SIDEBAR_DRAG_MIN = SIDEBAR_COLLAPSE_WIDTH;
 export const SIDEBAR_DRAG_MAX = 320;
 
-/** 헤더·탭바·푸터 높이(px) — vben 실측. 탭바는 s5 에서 장착(현재 0). */
+/** 헤더·푸터 높이(px) — vben 실측. */
 export const HEADER_HEIGHT = 50;
 export const FOOTER_HEIGHT = 32;
 

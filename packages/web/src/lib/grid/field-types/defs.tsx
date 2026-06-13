@@ -663,7 +663,7 @@ registerFieldType({
   paste: (c) => c.trim(), // lucide kebab 키 그대로 — 미등록 키는 표시에서 안내
 });
 
-// 검색 전용 — 옵션 세트에서 N개를 골라 "하나라도 일치(OR)"로 거른다. 셀 편집·표시 없음(태그 셀은 Phase 4 검토).
+// 검색 전용 — 옵션 세트에서 N개를 골라 "하나라도 일치(OR)"로 거른다. 셀 편집·표시 없음(태그 셀 표시는 후속 검토).
 registerFieldType({
   key: 'multiSelect',
   display: formattedText,

@@ -435,7 +435,12 @@ function ShellHeader({
   );
 }
 
-/** 셸 콘텐츠 — 본문. wide(전폭) 또는 compact(중앙 고정폭). 내부 스크롤(고정 뷰포트). */
+/**
+ * 셸 콘텐츠 — 본문. wide(전폭) 또는 compact(중앙 고정폭).
+ * 콘텐츠 래퍼는 main 의 가용 높이로 고정된다(h-full) — 그리드 화면은 콘텐츠가 이 높이를 정확히 채우고
+ * 그리드가 자기 영역 안에서만 스크롤하므로 본문(main) 외부 스크롤이 생기지 않는다(sticky 헤더 보존).
+ * main 자체는 overflow-auto 라 그리드가 아닌 긴 콘텐츠만 본문 스크롤되고, 헤더 auto-scroll 의 스크롤 소스가 된다.
+ */
 function ShellContent({
   contentCompact,
   scrollRef,
@@ -449,7 +454,7 @@ function ShellContent({
   return (
     <main ref={scrollRef} className="min-h-0 flex-1 overflow-auto bg-background-deep">
       <div
-        className={cn('flex min-h-full flex-col p-6', compact && 'mx-auto')}
+        className={cn('flex h-full flex-col p-6', compact && 'mx-auto')}
         style={compact ? { width: CONTENT_COMPACT_WIDTH, maxWidth: '100%' } : undefined}
       >
         {children}
