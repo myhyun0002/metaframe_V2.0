@@ -77,7 +77,7 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        'relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none',
+        'relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none transition-colors',
         // hover/포커스·선택은 연한 accent 배경(또렷하되 솔리드 채움 아님 §7.3)
         'focus:bg-accent focus:text-accent-foreground data-[state=checked]:bg-accent',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
