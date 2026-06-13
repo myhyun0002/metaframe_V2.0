@@ -37,6 +37,7 @@ import { TerminologyController } from './in/web/terminology.controller';
 import { RedisCommonCodeCache } from './out/cache/redis-common-code-cache';
 import { RedisMenuCache } from './out/cache/redis-menu-cache';
 import { RedisTerminologyCache } from './out/cache/redis-terminology-cache';
+import { cacheKeyNamespaceFromEnv } from '../../shared/cache/cache-key-namespace';
 import { PLATFORM_ENTITIES } from './out/persistence/typeorm.options';
 import { TypeOrmCommonCodeRepository } from './out/persistence/typeorm-common-code.repository';
 import { TypeOrmDomainRepository } from './out/persistence/typeorm-domain.repository';
@@ -55,6 +56,8 @@ import { StaticTenantContext } from './out/tenant/static-tenant-context';
  */
 // REDIS_URL 은 컴포지션 루트(여기)에서 읽어 어댑터에 주입한다 — 어댑터는 환경을 모른다(§3.6).
 const REDIS_URL = process.env.REDIS_URL ?? 'redis://localhost:6379';
+// 캐시 키 네임스페이스도 여기서 1회 읽어 어댑터에 주입한다 — 같은 Redis 를 공유하는 서비스 간 키 충돌 방지.
+const CACHE_KEY_NS = cacheKeyNamespaceFromEnv();
 
 const providers: Provider[] = [
   // 정적 테넌트 해석(부팅 시 기본 도메인 보장·해석) — 요청 컨텍스트가 없을 때의 폴백이자
@@ -76,17 +79,19 @@ const providers: Provider[] = [
   // 캐시 키가 테넌트 스코프라 캐시 어댑터도 TenantContext 를 받는다.
   {
     provide: MENU_CACHE,
-    useFactory: (tenant: TenantContext) => new RedisMenuCache(REDIS_URL, tenant),
+    useFactory: (tenant: TenantContext) => new RedisMenuCache(REDIS_URL, tenant, CACHE_KEY_NS),
     inject: [TENANT_CONTEXT],
   },
   {
     provide: TERMINOLOGY_CACHE,
-    useFactory: (tenant: TenantContext) => new RedisTerminologyCache(REDIS_URL, tenant),
+    useFactory: (tenant: TenantContext) =>
+      new RedisTerminologyCache(REDIS_URL, tenant, CACHE_KEY_NS),
     inject: [TENANT_CONTEXT],
   },
   {
     provide: COMMON_CODE_CACHE,
-    useFactory: (tenant: TenantContext) => new RedisCommonCodeCache(REDIS_URL, tenant),
+    useFactory: (tenant: TenantContext) =>
+      new RedisCommonCodeCache(REDIS_URL, tenant, CACHE_KEY_NS),
     inject: [TENANT_CONTEXT],
   },
   TermMapProvider,

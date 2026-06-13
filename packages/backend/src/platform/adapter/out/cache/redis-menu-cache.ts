@@ -4,6 +4,7 @@ import { MenuNode } from '../../../domain/model/menu';
 import { ScreenMeta } from '../../../domain/model/screen-meta';
 import { MenuCache } from '../../../domain/port/out/menu-cache';
 import { TenantContext } from '../../../../shared/tenant/tenant-context';
+import { CacheKeyNamespace } from '../../../../shared/cache/cache-key-namespace';
 
 // 이 어댑터가 소유하는 키 가족 전체(무차원 구키·구 uuid 차원·현 정수 차원 모두 매칭) — 부팅 때 지운다(멱등).
 // 메타는 read-through 라 첫 조회가 곧바로 다시 채운다(콜드 스타트 비용 무시 가능).
@@ -16,7 +17,8 @@ const TTL_SECONDS = 60 * 60 * 24;
  * MenuCache 포트의 Redis(ioredis) 구현 — 조립된 메뉴 트리·화면 메타를 평문 JSON 으로 캐시한다.
  *
  * 역할: read-through 캐시의 저장소 쪽. 트리/화면을 get/set 하고, 쓰기 시 트리+모든 화면 키를 무효화한다.
- *       키는 테넌트 스코프(platform:{domainId}:...) — 테넌트가 달라지면 캐시도 갈라진다.
+ *       키는 네임스페이스+테넌트 스코프({prefix}platform:{domainId}:...) — 테넌트가 다르면 캐시가 갈라지고,
+ *       네임스페이스(REDIS_KEY_PREFIX)가 다르면 같은 Redis 를 공유하는 다른 서비스와도 갈라진다.
  * 운영: 로컬 네이티브 Redis(REDIS_URL, 기본 redis://localhost:6379) 전제. 부팅 시 ping 으로 연결을
  *       확인해 미가동이면 무엇을 띄워야 하는지 안내하며 즉시 실패한다(조용한 캐시 실패 방지).
  *       메타는 비밀이 아니므로 평문 캐시한다. 안전망 TTL 을 둬 무효화 누락 시에도 결국 갱신된다.
@@ -28,6 +30,7 @@ export class RedisMenuCache implements MenuCache, OnModuleInit, OnModuleDestroy 
   constructor(
     private readonly url: string,
     private readonly tenant: TenantContext,
+    private readonly ns: CacheKeyNamespace,
   ) {
     // 연결 실패가 무한 큐로 쌓이지 않게 요청당 재시도를 제한한다.
     this.redis = new Redis(url, { maxRetriesPerRequest: 2, lazyConnect: true });
@@ -41,10 +44,11 @@ export class RedisMenuCache implements MenuCache, OnModuleInit, OnModuleDestroy 
       await this.redis.connect();
       await this.redis.ping();
       this.logger.log(`Redis 연결 확인 (${this.url})`);
-      // 키 가족 전체를 지운다 — 키 체계가 바뀌어도(무차원→uuid 차원→정수 차원) 옛 키가 오염원으로 남지 않는다.
+      // 내 네임스페이스의 키 가족 전체를 지운다 — 키 체계가 바뀌어도(무차원→uuid 차원→정수 차원) 옛 키가
+      // 오염원으로 남지 않는다. 패턴에 네임스페이스 prefix 를 붙여 같은 Redis 의 다른 서비스 키는 건드리지 않는다.
       const staleKeys = [
-        ...(await this.redis.keys(ALL_TREE_PATTERN)),
-        ...(await this.redis.keys(ALL_SCREEN_PATTERN)),
+        ...(await this.redis.keys(this.ns.scoped(ALL_TREE_PATTERN))),
+        ...(await this.redis.keys(this.ns.scoped(ALL_SCREEN_PATTERN))),
       ];
       if (staleKeys.length > 0) await this.redis.del(...staleKeys);
     } catch (err) {
@@ -61,14 +65,14 @@ export class RedisMenuCache implements MenuCache, OnModuleInit, OnModuleDestroy 
     await this.redis.quit();
   }
 
-  // 테넌트 스코프 트리 키 — platform:{domainId}:menus:tree.
+  // 네임스페이스+테넌트 스코프 트리 키 — {prefix}platform:{domainId}:menus:tree.
   private treeKey(): string {
-    return `platform:${this.tenant.domainId()}:menus:tree`;
+    return this.ns.scoped(`platform:${this.tenant.domainId()}:menus:tree`);
   }
 
-  // 테넌트 스코프 화면 키 prefix — platform:{domainId}:screen:{path}.
+  // 네임스페이스+테넌트 스코프 화면 키 prefix — {prefix}platform:{domainId}:screen:{path}.
   private screenPrefix(): string {
-    return `platform:${this.tenant.domainId()}:screen:`;
+    return this.ns.scoped(`platform:${this.tenant.domainId()}:screen:`);
   }
 
   async getTree(): Promise<MenuNode[] | null> {

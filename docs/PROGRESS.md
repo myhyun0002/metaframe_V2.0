@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-06-13 · platform 캐시 키 네임스페이스 prefix — 공유 Redis 서비스 격리 (ADR 0089)
+
+- **계기**: platform 메타 캐시 키 `platform:{domainId}:...` 에 서비스 식별자가 없어 두 소비 서비스가 같은 로컬 Redis·같은 domainId(기본 1)로 뜨면 `platform:1:menus:tree` 가 충돌(DB 갈려도 캐시 겹침·실증: 데모 web 이 타 서비스 메뉴를 읽음)·무효화/부팅정리 `KEYS platform:*` 와일드카드가 남의 키까지 지움.
+- **무엇을**: 캐시 키 네임스페이스 prefix `REDIS_KEY_PREFIX` 도입. `shared/cache/cache-key-namespace.ts` 단일출처(`CacheKeyNamespace.scoped()`=모든 키·패턴 앞에 prefix 붙이는 유일 지점·`cacheKeyNamespaceFromEnv()`=컴포지션 루트 1회 읽기, REDIS_URL 주입과 같은 패턴). platform 캐시 어댑터 3종(menu[트리+화면]·terminology·common-code)의 set/get 키·`invalidate()` KEYS·`onModuleInit()` 부팅정리 패턴을 전부 `ns.scoped()` 경유 → 자기 네임스페이스 키만 건드림. 미설정=빈 prefix=기존 형식 그대로(비파괴). 데모 `.env`·`.env.example`·backend `.env.example` 에 키 등록, 데모는 `REDIS_KEY_PREFIX=metaframe-demo:` 로 격리.
+- **범위 밖(기록)**: auth grants 캐시(`auth:{domainId}:grants:{userId}`)도 같은 부류이나 브리프 범위(platform 메타) 밖 — STATUS I-56 에 후속 관찰로 기록(§3.9). 세션 키는 랜덤 sid 라 무관.
+- **검증**: 死메타0 it `cache-key-namespace.int-spec`(실 Redis) — 같은 domainId·다른 prefix 두 캐시 상호 비덮어쓰기(실 Redis 에 갈린 두 키 공존)+무효화 격리(남의 키 보존)+미설정 레거시 키 형식. 게이트 green: build·test 280·test:it 233·depcruise·dist·demo:check(next build).
+- **다음**: 데모 시각 검증(사용자 몫·§5.2 — 데모 재기동 후 `redis-cli KEYS 'metaframe-demo:platform:*'` 확인·메뉴 미혼입 확인). 필요 시 I-56(grants 캐시 네임스페이스) 후속.
+
+---
+
 ## 2026-06-13 · vben 인터랙션 파리티 — 탭 드래그(SortableJS)·탭 등장·메뉴 펼침·아이콘 hover (ADR 0080)
 
 - **계기**: 데모 확인 중 "탭을 끌면 vben 은 형제 탭이 실시간으로 비켜나는 라이브 프리뷰가 보이는데 metaframe 은 놓을 때만 이동" + "vben 과 UI/UX 차이가 많다"(사용자). vben vs metaframe 인터랙션을 영역별(탭바·사이드바·버튼·오버레이·페이지전환) **병렬 감사** → "vben 라이브/동적 vs metaframe 정적/누락" 차이 확정. 에이전트 오주장은 직접 검증으로 걸러냄(예: "페이지 전환 부재"=틀림, `app-shell.tsx:443` 에 fade-slide 실재). 셸·탭바·메뉴 차이 4종(A~D)을 vben 범위로 메움. F(back-top·전역 로딩·라우트 래퍼)=L2 책임 가능성으로 제외(사용자 합의).

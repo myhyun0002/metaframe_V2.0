@@ -3,6 +3,7 @@ import Redis from 'ioredis';
 import { TermMap } from '../../../domain/model/terminology';
 import { TerminologyCache } from '../../../domain/port/out/terminology-cache';
 import { TenantContext } from '../../../../shared/tenant/tenant-context';
+import { CacheKeyNamespace } from '../../../../shared/cache/cache-key-namespace';
 
 // 이 어댑터가 소유하는 키 가족 전체(무차원 구키·구 uuid 차원·현 정수 차원 모두 매칭) — 부팅 때 지운다(멱등).
 // 용어 맵은 read-through 라 첫 조회가 곧바로 다시 채운다(콜드 스타트 비용 무시 가능).
@@ -14,7 +15,8 @@ const TTL_SECONDS = 60 * 60 * 24;
  * TerminologyCache 포트의 Redis(ioredis) 구현 — locale 별 용어 맵을 평문 JSON 으로 캐시한다.
  *
  * 역할: 라벨 해석 맵의 저장소 쪽. locale 별로 맵을 get/set 하고, 용어가 바뀌면 모든 locale 키를 무효화한다.
- *       키는 테넌트 스코프(platform:{domainId}:terms:{locale}) — 테넌트가 달라지면 캐시도 갈라진다.
+ *       키는 네임스페이스+테넌트 스코프({prefix}platform:{domainId}:terms:{locale}) — 테넌트가 다르면
+ *       캐시가 갈라지고, 네임스페이스(REDIS_KEY_PREFIX)가 다르면 같은 Redis 의 다른 서비스와도 갈라진다.
  * 운영: RedisMenuCache 와 같은 로컬 네이티브 Redis 전제. 부팅 시 ping 으로 연결을 확인해 미가동이면
  *       무엇을 띄울지 안내하며 즉시 실패한다. 용어 라벨은 비밀이 아니므로 평문 캐시한다.
  */
@@ -25,6 +27,7 @@ export class RedisTerminologyCache implements TerminologyCache, OnModuleInit, On
   constructor(
     private readonly url: string,
     private readonly tenant: TenantContext,
+    private readonly ns: CacheKeyNamespace,
   ) {
     this.redis = new Redis(url, { maxRetriesPerRequest: 2, lazyConnect: true });
     this.redis.on('error', (err) => this.logger.error(`Redis 오류: ${err.message}`));
@@ -35,8 +38,9 @@ export class RedisTerminologyCache implements TerminologyCache, OnModuleInit, On
       await this.redis.connect();
       await this.redis.ping();
       this.logger.log(`Redis 연결 확인 (${this.url})`);
-      // 키 가족 전체를 지운다 — 키 체계가 바뀌어도(무차원→uuid 차원→정수 차원) 옛 키가 오염원으로 남지 않는다.
-      const staleKeys = await this.redis.keys(ALL_TERMS_PATTERN);
+      // 내 네임스페이스의 키 가족 전체를 지운다 — 키 체계가 바뀌어도(무차원→uuid 차원→정수 차원) 옛 키가
+      // 오염원으로 남지 않는다. 패턴에 네임스페이스 prefix 를 붙여 같은 Redis 의 다른 서비스 키는 건드리지 않는다.
+      const staleKeys = await this.redis.keys(this.ns.scoped(ALL_TERMS_PATTERN));
       if (staleKeys.length > 0) await this.redis.del(...staleKeys);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -51,9 +55,9 @@ export class RedisTerminologyCache implements TerminologyCache, OnModuleInit, On
     await this.redis.quit();
   }
 
-  // 테넌트 스코프 용어 키 prefix — platform:{domainId}:terms:{locale}.
+  // 네임스페이스+테넌트 스코프 용어 키 prefix — {prefix}platform:{domainId}:terms:{locale}.
   private termsPrefix(): string {
-    return `platform:${this.tenant.domainId()}:terms:`;
+    return this.ns.scoped(`platform:${this.tenant.domainId()}:terms:`);
   }
 
   async getMap(locale: string): Promise<TermMap | null> {
