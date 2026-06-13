@@ -110,7 +110,7 @@ canFor(ctx, token): boolean
 can() 은 **클라 가시성/UX** 전용이다. 서버가 최종 강제한다 — 신규 가드 0, 기존 강제 재사용:
 - `/data/:entity` → `CrudPermissionGuard`(0065·opt-in·정의 키만).
 - 커스텀 액션 → `POST /actions/:key` + ActionRegistry `requiredPermission`(0048).
-- 시스템 라우트 → `@RequireAdmin`/`@RequireSuper`·`menus.authority`.
+- 운영 라우트 → **`@RequirePermission(base, action)`(엔드포인트별 권한 키·always-enforce·super 우회·0095)** + super 영역은 `@RequireSuper` 유지. `menus.authority` 는 사이드바 가시성 전용으로 축소. `@RequireAdmin` 은 0095 에서 폐기(`is_admin` 플래그는 화면 접근 결정에서 빠지고 `can('admin')` 식별·`@admin` 토큰으로만 남는다).
 - 버튼 가시성 → `ScreenMetaAuthorityInterceptor`(0073 보강·서버 제거).
 
 커스텀 화면이 자체 백엔드 핸들러를 둘 땐 위 강제 지점(액션 `requiredPermission` 또는 라우트 데코레이터)을 선언한다. can() 만으론 불충분.
@@ -187,3 +187,4 @@ can() 은 **클라 가시성/UX** 전용이다. 서버가 최종 강제한다 �
 - **s2** can() L1 표면: `canFor` 코어 + `PermissionProvider` + `ScreenPermissionScope`(화면 엔진 주입) + `useCan` + .mjs.
 - **s3** 위임 경계 표시: `grantableScreens`/`grantableActions` + 역할 목록 `grantable` 필드 + 모달/배정 목록 소비(비-super 한정) + 데모 시나리오 시드 + it(표시 매트릭스).
 - **s4** 데모 시드/리셋: **모든 admin 계정(dadmin·acme-admin·globex-admin 등)에 자기 도메인 운영 역할(필요 화면 CRUD) 부여 — admin 깡통 0(우회 제거 死메타 주의)**·위임 시나리오용 부분권한 역할·viewer 일반·fresh seed·시각 검증(사용자·admin 깡통 0 포함).
+- **s5** 운영 화면 권한 게이팅(0095): `@RequirePermission(base, action)` 데코레이터 + `AuthorizationGuard` 강제(`crudPermissionKey`+`hasPermission` 재사용·always-enforce·super 우회) + `AdminController` 메서드별·`MenuAuthorityController` 클래스 레벨 키 매핑 + `@RequireAdmin`/`REQUIRE_ADMIN_KEY`/assertAccountFlag admin 분기 제거 + 데모 두 운영 화면 authority `@admin`→`null`(가시성/접근 분리) + it(운영 권한 부여→200·제거→403·super 우회·escalation 0·위임 경계 불변). `@RequireSuper` 불변. → `/next`
