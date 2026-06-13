@@ -11,6 +11,13 @@ import { AccountActionModals } from '@/components/account-action-modals';
 import { RoleActionModals } from '@/components/role-action-modals';
 import { messages } from '@/lib/messages';
 
+// 데모 알림 — 알림 벨 위젯의 표본 데이터(도메인 중립). 실제 서비스는 서버 알림을 같은 형태로 공급한다.
+const DEMO_NOTIFICATIONS = [
+  { id: '1', title: '환영합니다', content: '워크스페이스가 준비됐어요.', date: '방금', read: false },
+  { id: '2', title: '새 역할 부여', content: '관리자 역할이 부여됐어요.', date: '10분 전', read: false },
+  { id: '3', title: '리포트 생성 완료', content: '주간 리포트가 만들어졌어요.', date: '1시간 전', read: true },
+];
+
 /**
  * 어드민 앱 셸 레이아웃 — vben 7 레이아웃 모드 셸(AppShell) 위에 데모 화면을 얹는다(§7.0 A).
  *
@@ -56,6 +63,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             account={me ? { name: me.name, loginId: me.loginId } : null}
             isSuper={me?.isSuper ?? false}
             isAdmin={me?.isAdmin ?? false}
+            notifications={DEMO_NOTIFICATIONS}
           />
         }
       >

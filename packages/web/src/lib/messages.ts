@@ -562,6 +562,16 @@ export const messages = {
     fontSize: '글자 크기',
     reset: '기본값으로',
   },
+  // 셸 헤더 위젯 — 전체화면·테마 빠른 토글·알림 문구. 한 곳에서 일관된 톤.
+  widget: {
+    fullscreenEnter: '전체화면',
+    fullscreenExit: '전체화면 해제',
+    themeToggle: '테마 전환',
+    notifications: '알림',
+    notificationsEmpty: '읽을 알림이 없어요.',
+    markAllRead: '모두 읽음',
+    clearAll: '모두 지우기',
+  },
   // 레이아웃 설정(테마 드로어 레이아웃 구획) — 셸 배치를 바꾸는 컨트롤 문구. 한 곳에서 일관된 톤.
   layout: {
     section: '레이아웃',
