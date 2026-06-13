@@ -15,6 +15,7 @@ import { useRangeSelection, type CellPos, type CellRect } from '@metaframe/web/c
 import { cellStateClass, type CellFill } from '@metaframe/web/lib/grid/cell-state';
 import { parseTsv, rawCellValue, toTsv } from '@metaframe/web/lib/grid/clipboard';
 import { refDisplay } from '@metaframe/web/lib/grid/display-ref';
+import { isExternalAllSelected } from '@metaframe/web/lib/grid/selection';
 import { fieldType, type CellValue } from '@metaframe/web/lib/grid/field-types';
 import { typeKey } from '@metaframe/web/lib/grid/columns';
 import {
@@ -906,9 +907,9 @@ export function DraftGrid({
   const allSelected = visibleRows.length > 0 && visibleRows.every((r) => selected.has(r.clientId));
 
   // 외부 선택(읽기 그리드) — 행 식별자(serverId) 기준. 헤더 전체선택은 현재 페이지의 식별 가능한 행만 본다.
+  // 선택 기능이 꺼진 그리드(rowSelection 미전달)에서도 이 줄을 거치므로, 미전달을 가드하는 순수 계산을 쓴다.
   const externalIds = visibleRows.map((r) => r.serverId).filter((id): id is string => id != null);
-  const externalAllSelected =
-    externalIds.length > 0 && externalIds.every((id) => rowSelection!.selectedIds.has(id));
+  const externalAllSelected = isExternalAllSelected(externalIds, rowSelection);
   function toggleExternalAll(checked: boolean) {
     const next = new Set(rowSelection!.selectedIds);
     for (const id of externalIds) {
