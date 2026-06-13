@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@metaframe/web/components/ui/button';
 import {
@@ -20,7 +20,12 @@ import {
   revokePermission,
   rolePermissions,
 } from '@metaframe/web/lib/tenant-admin-client';
-import { collectPermissionScreens, menuCrudKey } from '@metaframe/web/lib/menu-entity';
+import {
+  collectPermissionScreens,
+  cudCellState,
+  menuCrudKey,
+  readCellState,
+} from '@metaframe/web/lib/menu-entity';
 import { messages } from '@/lib/messages';
 
 const mx = messages.b2b.admin.matrix;
@@ -81,6 +86,25 @@ function MenuTree({
   );
 }
 
+/** 헤더 저장 상태 표시 — 진행 중이면 스피너+"저장 중…", 직전 저장이 끝났으면 체크+"저장됨". */
+function SaveStatus({ busy, saved }: { busy: boolean; saved: boolean }) {
+  if (busy)
+    return (
+      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        {mx.saving}
+      </span>
+    );
+  if (saved)
+    return (
+      <span className="flex items-center gap-1 text-xs text-primary">
+        <Check className="h-3.5 w-3.5" />
+        {mx.saved}
+      </span>
+    );
+  return null;
+}
+
 /**
  * 역할 권한 모달 — 메뉴 트리를 권위로 역할의 조회(가시성)·생성·수정·삭제 권한을 켜고 끈다.
  *
@@ -88,9 +112,12 @@ function MenuTree({
  *       마다 조회/생성/수정/삭제 격자가 뜬다. **조회(read)=메뉴 가시성 단일 출처(menus.authority)** — 켜면
  *       그 역할에 메뉴가 보이고 끄면 사이드바에서 사라진다(데이터 화면은 `{entity}:read` 동반). **생성·수정·
  *       삭제=`{base}:{action}` role_permission** — 켜면 그 동작 버튼이 화면에 보이고 끄면 서버가 메타에서
- *       제거한다(死메타 0·우회 불가). 조회를 꺼두면 같은 행의 CUD 는 비활성(조회=상위 게이트).
- * 운영: 열릴 때 메뉴 트리와 역할의 보유 권한을 받아 3상태로 그린다. 토글은 낙관적이고 실패 시 롤백+토스트
- *       (서버가 @admin·위임 경계·테넌트를 최종 강제).
+ *       제거한다(死메타 0·우회 불가). 네 칸은 서로 **독립**이다 — 조회를 꺼둔 채로도 생성/수정/삭제를
+ *       설정할 수 있다(서버가 read 선행을 요구하지 않는다).
+ * 운영: 열릴 때 메뉴 트리와 역할의 보유 권한을 받아 3상태로 그린다. 각 토글은 낙관적으로 즉시 반영한 뒤
+ *       서버에 보내고, 성공하면 서버의 실제 상태를 **재조회해 화면과 맞춘다**(설정이 진짜 반영됐는지 확인·
+ *       死메타 0). 헤더에 "저장 중…/저장됨"으로 피드백을 보이고, 실패하면 낙관적 변경을 되돌리고 토스트로
+ *       사유를 알린다(서버가 @admin·위임 경계·테넌트를 최종 강제).
  */
 export function RolePermissionModal({ role, canGrant, onClose }: Props) {
   const [tree, setTree] = useState<MenuNode[] | null>(null);
@@ -101,6 +128,15 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  // 트리에서 이 역할에 가시(authority 포함)인 SCREEN 메뉴 id 집합을 푼다 — 조회 칸 초기/재조회 상태.
+  function readMenuIdsFrom(menus: MenuNode[]): Set<string> {
+    const ids = collectPermissionScreens(menus)
+      .filter((s) => (s.authority ?? []).includes(role.name))
+      .map((s) => s.id);
+    return new Set(ids);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -112,11 +148,7 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
         if (!alive) return;
         setTree(menus);
         setRolePerms(new Set(keys));
-        // authority 에 이 역할명이 든 SCREEN 메뉴 = 조회 켜진 메뉴.
-        const reads = collectPermissionScreens(menus)
-          .filter((s) => (s.authority ?? []).includes(role.name))
-          .map((s) => s.id);
-        setReadMenus(new Set(reads));
+        setReadMenus(readMenuIdsFrom(menus));
         setSelectedId(menus[0]?.id ?? null);
       } catch {
         if (alive) setError(true);
@@ -129,7 +161,19 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
     };
   }, [role.id, role.name]);
 
-  /** 조회(가시성) 토글 — authority 부여/회수(+데이터 화면은 `{base}:read` 동반). 낙관적·실패 롤백. */
+  /** 서버에서 역할 권한 키를 재조회해 CUD 체크 상태를 서버 실제값과 맞춘다(死메타 0). */
+  async function reconcilePerms() {
+    setRolePerms(new Set(await rolePermissions(role.id)));
+  }
+
+  /** 서버에서 메뉴 트리를 재조회해 조회(가시성) 체크 상태를 서버 실제값과 맞춘다(死메타 0). */
+  async function reconcileTree() {
+    const menus = await getMenuTreeClient();
+    setTree(menus);
+    setReadMenus(readMenuIdsFrom(menus));
+  }
+
+  /** 조회(가시성) 토글 — authority 부여/회수(+데이터 화면은 `{base}:read` 동반). 낙관적·성공 시 재조회·실패 롤백. */
   async function toggleRead(menuId: string, base: string, isData: boolean, currentlyOn: boolean) {
     if (busy) return;
     const prevReads = readMenus;
@@ -147,6 +191,7 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
     setReadMenus(nextReads);
     setRolePerms(nextPerms);
     setBusy(true);
+    setSaved(false);
     try {
       if (currentlyOn) {
         await removeMenuAuthority(menuId, role.name);
@@ -155,6 +200,8 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
         await addMenuAuthority(menuId, role.name);
         if (isData) await grantPermission(role.id, readKey);
       }
+      await Promise.all([reconcileTree(), reconcilePerms()]);
+      setSaved(true);
     } catch (err) {
       setReadMenus(prevReads);
       setRolePerms(prevPerms);
@@ -164,7 +211,7 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
     }
   }
 
-  /** 생성·수정·삭제 토글 — `{base}:{action}` 권한 부여/회수. 낙관적·실패 롤백(서버 최종 강제). */
+  /** 생성·수정·삭제 토글 — `{base}:{action}` 권한 부여/회수. 낙관적·성공 시 재조회·실패 롤백(서버 최종 강제). */
   async function toggleCud(key: string, currentlyHas: boolean) {
     if (busy) return;
     const prev = rolePerms;
@@ -173,9 +220,12 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
     else next.add(key);
     setRolePerms(next);
     setBusy(true);
+    setSaved(false);
     try {
       if (currentlyHas) await revokePermission(role.id, key);
       else await grantPermission(role.id, key);
+      await reconcilePerms();
+      setSaved(true);
     } catch (err) {
       setRolePerms(prev);
       toast(err instanceof Error ? err.message : messages.b2b.error);
@@ -191,9 +241,12 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-5xl">
-        <DialogTitle>
-          {mx.title} — {role.name}
-        </DialogTitle>
+        <div className="flex items-center justify-between gap-3 pr-6">
+          <DialogTitle>
+            {mx.title} — {role.name}
+          </DialogTitle>
+          <SaveStatus busy={busy} saved={saved} />
+        </div>
         <DialogDescription>{mx.subtitle}</DialogDescription>
 
         {loading ? (
@@ -217,7 +270,7 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
 
             {/* 우: 선택 메뉴 서브트리의 SCREEN × (조회/생성/수정/삭제) */}
             <div className="min-w-0 flex-1 space-y-2 overflow-auto">
-              <p className="text-xs text-muted-foreground">{mx.readGateHint}</p>
+              <p className="text-xs text-muted-foreground">{mx.gateHint}</p>
               {screens.length === 0 ? (
                 <p className="text-xs text-muted-foreground">{mx.noScreens}</p>
               ) : (
@@ -243,12 +296,13 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
                           </td>
                           {ACTIONS.map((ac) => {
                             if (ac === 'read') {
+                              const cell = readCellState({ on: readOn, busy });
                               return (
                                 <td key={ac} className="py-1 text-center">
                                   <input
                                     type="checkbox"
-                                    checked={readOn}
-                                    disabled={busy}
+                                    checked={cell.checked}
+                                    disabled={cell.disabled}
                                     onChange={() => void toggleRead(screen.id, screen.base, screen.isData, readOn)}
                                     aria-label={`${screen.base}:read`}
                                   />
@@ -256,13 +310,18 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
                               );
                             }
                             const key = menuCrudKey(screen.base, ac as Action);
+                            const cell = cudCellState({
+                              has: rolePerms.has(key),
+                              busy,
+                              canGrant: canGrant(key),
+                            });
                             return (
                               <td key={ac} className="py-1 text-center">
                                 <input
                                   type="checkbox"
-                                  checked={rolePerms.has(key)}
-                                  disabled={busy || !readOn || !canGrant(key)}
-                                  onChange={() => void toggleCud(key, rolePerms.has(key))}
+                                  checked={cell.checked}
+                                  disabled={cell.disabled}
+                                  onChange={() => void toggleCud(key, cell.checked)}
                                   aria-label={key}
                                 />
                               </td>

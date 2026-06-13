@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   collectPermissionScreens,
   collectScreenMenus,
+  cudCellState,
   entityOfMenu,
   menuCrudKey,
   menuPermissionBase,
+  readCellState,
 } from './menu-entity.ts';
 
 // 메뉴↔엔티티 환원 순수 모델 — resourceUrl→엔티티, 트리 평탄화, 권한 키 생성만 본다(React 없음).
@@ -97,4 +99,24 @@ test('collectPermissionScreens 는 모든 SCREEN(데이터·시스템) 을 평�
   );
   // authority 가 행에 실려 조회 토글 초기 상태를 만든다.
   assert.deepEqual(screens[0].authority, ['viewer']);
+});
+
+test('cudCellState 는 조회와 독립 — 조회를 꺼둬도 CUD 를 켤 수 있다', () => {
+  // 위임 가능·진행 중 아님이면 조회 상태와 무관하게 활성(독립 게이팅).
+  assert.deepEqual(cudCellState({ has: false, busy: false, canGrant: true }), {
+    checked: false,
+    disabled: false,
+  });
+  // 위임 불가면 잠긴다(서버가 최종 강제·UI 는 미리 못 줄 칸을 가린다).
+  assert.deepEqual(cudCellState({ has: true, busy: false, canGrant: false }), {
+    checked: true,
+    disabled: true,
+  });
+  // 진행 중이면 잠긴다(중복 토글 방지).
+  assert.equal(cudCellState({ has: false, busy: true, canGrant: true }).disabled, true);
+});
+
+test('readCellState 는 가시성 멤버십을 그대로 비추고 진행 중일 때만 잠근다', () => {
+  assert.deepEqual(readCellState({ on: true, busy: false }), { checked: true, disabled: false });
+  assert.deepEqual(readCellState({ on: false, busy: true }), { checked: false, disabled: true });
 });

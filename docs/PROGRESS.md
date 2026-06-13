@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-06-13 · 계정·역할 화면 메타화 s1 — 권한 모달 독립 게이팅 + 즉시반영 재조회 확인 (ADR 0082)
+
+- **무엇을**: 작동 불능이던 역할 권한 모달(`roles/role-permission-modal.tsx`)을 재작성. **① 독립 게이팅**: 생성·수정·삭제 체크박스의 `!readOn`(조회 선행) 게이트 제거 — 조회를 꺼둔 채로도 CUD 를 켤 수 있다(백엔드 `grantPermissionToRole` 은 read 선행을 요구하지 않음을 실측). `canGrant`(위임)만 유지. **② 토글 후 서버 재조회**: 각 토글 성공 시 `rolePermissions`/메뉴 트리 authority 를 재조회해 화면을 서버 truth 로 맞춘다(설정이 진짜 반영됐는지 매 토글 확인 = 死메타 0 증거). **③ 즉시반영 피드백**: 헤더에 "저장 중…/저장됨"(스피너/체크). 별도 저장 버튼 없음(앱 낙관적 토글 패턴 일관). **④ 게이팅 셀 상태 = L1 순수 함수**: `cudCellState`(read 인자 없음=독립 게이팅을 타입으로 못박음)·`readCellState` 를 `menu-entity.ts` 에 추가·`.mjs` 가 "조회 꺼둬도 CUD 활성"을 핀(회귀 방지).
+- **검증결과**: build ✓ · test **280** ✓ · test:it **224** ✓ · depcruise ✓(위반0·256+90mod) · dist ✓ · **demo:check(next build) ✓**(/roles 컴파일) · web .mjs **68**(+2). 백엔드 파리티 불변(FE만 수정). **死메타 0**: 토글 후 서버 재조회로 확인하는 경로 신설·순수 셀 상태 회귀 테스트. **화면 미확인**(§5.2 — 코드 게이트 통과·브라우저 시각 검증은 s3 후 일괄).
+- **계약(§8.3)**: `cudCellState`·`readCellState`·`PermissionCellState`(`@metaframe/web/lib/menu-entity` 신규 export·순수·additive). 백엔드 권한 경로·시드 형상 불변. 모달은 데모 자산. L2 통보 묶음(0052~0082) 합류.
+- **다음**: s2 — 계정 관리 master-detail 메타 전환(좌 계정·우 도메인·액션 버튼 grid).
+- **데모 시각 스모크(s3 후 일괄)**: /roles → 역할 선택 → [권한 설정] → 조회 끈 채로 생성/수정/삭제 체크 가능·"저장됨" 표시·모달 닫았다 다시 열어도 같은 상태(재조회)·권한 회수 시 해당 화면 버튼 사라짐.
+
 ## 2026-06-13 · vben UI/UX 이식 s1 — tokens.css HSL 전환 + 다크 토큰 + @theme hsl() 매핑 (ADR 0076)
 
 - **무엇을**: 디자인 토큰 단일 출처(`packages/web/src/styles/tokens.css`)를 동적 테마·다크의 토대로 전환.

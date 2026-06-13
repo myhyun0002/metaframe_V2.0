@@ -91,6 +91,29 @@ export function collectPermissionScreens(nodes: PermissionMenuNode[], depth = 0)
   return out;
 }
 
+/** 권한 격자 한 칸의 표시 상태 — 체크 여부와 비활성 여부(순수 계산). */
+export interface PermissionCellState {
+  checked: boolean;
+  disabled: boolean;
+}
+
+/**
+ * 조회(가시성) 칸 상태 — menus.authority 멤버십을 켜고 끈다.
+ * 진행 중(busy)일 때만 잠긴다. 조회는 다른 칸의 상위 게이트가 아니다(독립 게이팅).
+ */
+export function readCellState(opts: { on: boolean; busy: boolean }): PermissionCellState {
+  return { checked: opts.on, disabled: opts.busy };
+}
+
+/**
+ * 생성·수정·삭제 칸 상태 — `{base}:{action}` role_permission 을 켜고 끈다.
+ * 조회 칸과 **독립**이다: 조회를 꺼둬도 CUD 를 켤 수 있다(read 상태를 보지 않는다). 잠기는 경우는
+ * 진행 중(busy)이거나 현재 사용자가 그 권한을 위임할 수 없을 때(canGrant=false·서버가 최종 강제)뿐이다.
+ */
+export function cudCellState(opts: { has: boolean; busy: boolean; canGrant: boolean }): PermissionCellState {
+  return { checked: opts.has, disabled: opts.busy || !opts.canGrant };
+}
+
 /** 트리에서 CRUD 격자에 올릴 화면 메뉴 한 행 — 라벨·엔티티·트리 깊이(들여쓰기). */
 export interface ScreenMenu {
   id: string;
