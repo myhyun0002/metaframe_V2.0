@@ -65,12 +65,14 @@ describe('통합 계정 관리 s1 — super 전역 스코프·레벨 변경·esc
       [domainA, DEFAULT_DOMAIN_NAME, domainB, 'tenant-b'],
     );
 
-    // 홈 도메인 A — super·admin·일반 계정 3종(승격/리셋/잠금 대상).
+    // 홈 도메인 A — super·admin·일반 계정 3종(승격/리셋/잠금 대상). super 는 admin 을 포함하므로(super ⊃ admin·0068)
+    // isAdmin 도 함께 둔다 — admin 영역(@RequireAdmin) 진입용(계정 그리드 cross-domain 보기).
     const sup = await accounts.ensureUser({
       loginId: 'super',
       name: '플랫폼 운영자',
       password: SUPER_PASSWORD,
       isSuper: true,
+      isAdmin: true,
     });
     superId = sup.id;
     await accounts.ensureUser({
@@ -111,6 +113,19 @@ describe('통합 계정 관리 s1 — super 전역 스코프·레벨 변경·esc
 
     const onlyB = await call(base, 'GET', `/super/accounts?domainId=${domainB}`, { session: superSession });
     expect(onlyB.body.map((a: any) => a.loginId)).toEqual(['userb']);
+  });
+
+  it('계정 그리드(grid-query)는 super 엔 cross-domain·admin 엔 자기 도메인만 보인다(스코프 강제)', async () => {
+    // super: 전 도메인 — 도메인 B 의 userb 가 소속 도메인 동반으로 그리드에 보인다.
+    const superGrid = await call(base, 'GET', '/admin/accounts/grid', { session: superSession });
+    expect(superGrid.status).toBe(200);
+    const superRow = superGrid.body.items.find((r: any) => r.loginId === 'userb');
+    expect(superRow).toBeDefined();
+    expect(superRow.domainId).toBe(domainB);
+    // admin: 자기(활성 A) 도메인만 — 타 도메인 userb 는 그리드에 안 나온다(서버 스코프 강제·死메타 0).
+    const adminGrid = await call(base, 'GET', '/admin/accounts/grid', { session: adminSession });
+    expect(adminGrid.status).toBe(200);
+    expect(adminGrid.body.items.map((r: any) => r.loginId)).not.toContain('userb');
   });
 
   it('super 가 일반 계정을 admin 으로 올리면 목록에 반영된다(200)', async () => {

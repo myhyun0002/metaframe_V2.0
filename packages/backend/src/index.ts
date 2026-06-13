@@ -53,6 +53,13 @@ export type { CrudPermissionProvisioner } from './shared/auth/crud-permission-pr
 export { MANAGE_DOMAINS_USE_CASE } from './platform/application/port/in/manage-domains.use-case';
 export type { DomainView, ManageDomainsUseCase, NewDomain } from './platform/application/port/in/manage-domains.use-case';
 
+// 테넌트 스코프 실행 컨텍스트 — 요청 단위로 활성 도메인을 푸는 포트. 미들웨어가 요청을 도메인으로 감을 때
+// 쓰고, 호스트의 시드·배치 스크립트가 cross-domain 작업(특정 도메인에 계정 생성 등)을 할 때 run(domainId, fn)
+// 으로 그 범위를 명시한다. 주입 토큰=TENANT_CONTEXT, 인스턴스=RequestTenantContext(run 보유).
+export { TENANT_CONTEXT } from './shared/tenant/tenant-context';
+export type { TenantContext } from './shared/tenant/tenant-context';
+export { RequestTenantContext } from './shared/tenant/request-tenant-context';
+
 // 파일 업로드 — 스토리지 포트(어댑터 교체로 저장소 재정의)·1-슬롯 교체 레지스트리·고아 GC 유스케이스.
 export { FileModule } from './file/adapter/file.module';
 export { STORAGE_PORT } from './file/domain/port/out/storage-port';
