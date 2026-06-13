@@ -174,7 +174,7 @@ export function MenuBuilder({
 
       <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-[20rem_1fr]">
         {/* 좌측 — 메뉴 트리 목록(3상태) + 새 메뉴 */}
-        <aside aria-label={messages.builder.treeTitle} className="flex min-h-0 flex-col rounded-lg border">
+        <aside aria-label={messages.builder.treeTitle} className="flex min-h-0 flex-col rounded-lg border border-border bg-card shadow-sm">
           <div className="flex shrink-0 items-center justify-between border-b px-4 py-3">
             <span className="text-sm font-semibold">{messages.builder.treeTitle}</span>
             <Button type="button" size="sm" onClick={startNew}>
@@ -194,7 +194,7 @@ export function MenuBuilder({
         </aside>
 
         {/* 우측 — 편집 폼 또는 빈 상태 */}
-        <section className="min-h-0 overflow-hidden rounded-lg border p-5">
+        <section className="min-h-0 overflow-hidden rounded-lg border border-border bg-card p-5 shadow-sm">
           {mode === 'empty' ? (
             <EmptyPanel />
           ) : (

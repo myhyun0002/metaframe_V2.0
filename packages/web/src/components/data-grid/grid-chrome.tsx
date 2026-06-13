@@ -398,7 +398,9 @@ export function GridChrome({
   const empty = emptyOverride ?? (hasActiveFilter ? messages.grid.noMatch : messages.empty);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    // 그리드 카드 — 검색폼·표·페이저·버튼을 한 표면(bg-card)으로 묶어, 콘텐츠 바닥(background-deep)
+    // 위에 테두리·그림자로 떠 보이게 한다. master-detail 은 좌/우 패널이 각각 이 카드가 된다.
+    <div className="flex h-full min-h-0 flex-col gap-3 rounded-md border border-border bg-card p-3 shadow-sm">
       {/* 검색 폼 영역(컬럼별 입력칸 + 조회·리셋). 검색칸이 없으면 렌더 안 함 */}
       <SearchFilters
         filters={searchFilters}
