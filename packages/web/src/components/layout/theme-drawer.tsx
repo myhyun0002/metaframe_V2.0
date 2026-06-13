@@ -9,6 +9,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@metaframe/web/components/ui/dialog';
+import { Segmented } from '@metaframe/web/components/ui/segmented';
+import { Switch } from '@metaframe/web/components/ui/switch';
 import { useTheme } from '@metaframe/web/lib/theme/theme-provider';
 import { BUILTIN_THEME_PRESETS } from '@metaframe/web/lib/theme/presets';
 import { RADIUS_OPTIONS, FONT_SIZE_MIN, FONT_SIZE_MAX } from '@metaframe/web/lib/theme/preferences';
@@ -90,20 +92,19 @@ export function ThemeDrawer() {
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
           {/* 테마 모드 */}
           <Section label={messages.theme.mode}>
-            <div className="grid grid-cols-3 gap-2">
-              {MODES.map(({ value, label, Icon }) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={toggleClass(preferences.mode === value)}
-                  onClick={() => setTheme({ mode: value })}
-                  aria-pressed={preferences.mode === value}
-                >
-                  <Icon className="h-4 w-4" />
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              value={preferences.mode}
+              onValueChange={(mode) => setTheme({ mode })}
+              options={MODES.map(({ value, label, Icon }) => ({
+                value,
+                label: (
+                  <>
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </>
+                ),
+              }))}
+            />
           </Section>
 
           {/* 테마 색(프리셋 그리드) */}
@@ -148,19 +149,11 @@ export function ThemeDrawer() {
 
           {/* 둥근 정도 */}
           <Section label={messages.theme.radius}>
-            <div className="grid grid-cols-5 gap-2">
-              {RADIUS_OPTIONS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={toggleClass(preferences.radius === value)}
-                  onClick={() => setTheme({ radius: value })}
-                  aria-pressed={preferences.radius === value}
-                >
-                  {value}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              value={preferences.radius}
+              onValueChange={(radius) => setTheme({ radius })}
+              options={RADIUS_OPTIONS.map((value) => ({ value, label: String(value) }))}
+            />
           </Section>
 
           {/* 글자 크기 */}
@@ -216,37 +209,26 @@ export function ThemeDrawer() {
 
           {/* 콘텐츠 폭 — 전폭 또는 중앙 고정폭 */}
           <Section label={messages.layout.contentWidth}>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                className={toggleClass(layout.contentCompact === 'wide')}
-                onClick={() => setLayout({ contentCompact: 'wide' })}
-                aria-pressed={layout.contentCompact === 'wide'}
-              >
-                {messages.layout.contentWide}
-              </button>
-              <button
-                type="button"
-                className={toggleClass(layout.contentCompact === 'compact')}
-                onClick={() => setLayout({ contentCompact: 'compact' })}
-                aria-pressed={layout.contentCompact === 'compact'}
-              >
-                {messages.layout.contentCompact}
-              </button>
-            </div>
+            <Segmented
+              value={layout.contentCompact}
+              onValueChange={(contentCompact) => setLayout({ contentCompact })}
+              options={[
+                { value: 'wide', label: messages.layout.contentWide },
+                { value: 'compact', label: messages.layout.contentCompact },
+              ]}
+            />
           </Section>
 
           {/* 사이드바 세부 — hover 펼침 고정 토글 */}
           <Section label={messages.layout.sidebar}>
-            <label className={toggleClass(layout.sidebarExpandOnHover) + ' w-full cursor-pointer justify-between'}>
-              {messages.layout.sidebarExpandOnHover}
-              <input
-                type="checkbox"
+            <div className="flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1.5 text-sm">
+              <span>{messages.layout.sidebarExpandOnHover}</span>
+              <Switch
                 checked={layout.sidebarExpandOnHover}
-                onChange={(e) => setLayout({ sidebarExpandOnHover: e.target.checked })}
-                className="h-4 w-4 accent-primary"
+                onCheckedChange={(sidebarExpandOnHover) => setLayout({ sidebarExpandOnHover })}
+                aria-label={messages.layout.sidebarExpandOnHover}
               />
-            </label>
+            </div>
           </Section>
         </div>
 

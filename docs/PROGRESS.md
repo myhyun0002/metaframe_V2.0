@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-06-13 · vben UI/UX 이식 묶음3 s7 — 컴포넌트 보강(switch·segmented·死메타0 실수요만) (스펙 §1.5·§3 s7)
+
+- **무엇을**: vben base 컴포넌트 갭 중 **실수요처가 확인된 2종만** shadcn 표준으로 추가(死메타0·§7.4 — 19종 무차별 금지). **의존성 추가 0**(button+aria 자체구현·Radix 미추가). **① `ui/switch.tsx`**: on/off 토글 스위치(button role=switch·트랙 `h-[1.15rem] w-8`·thumb `size-4` translate·vben Switch.vue 동형). **② `ui/segmented.tsx`**: 한 줄 등분 세그먼트(흰 인디케이터 `translateX` `duration-300` 슬라이딩·vben Segmented.vue 동형·제네릭 `T extends string|number`·등분 grid+절대위치 인디케이터). **실사용 배선(`theme-drawer.tsx`)**: 테마 모드(3·아이콘+라벨)·둥근 정도(5)·콘텐츠 폭(2)=버튼 그리드→Segmented(슬라이딩)·사이드바 hover 펼침=checkbox→Switch. 전부 `useTheme`/`useLayout` 실구동(누르면 즉시 반영=死메타0). 레이아웃 7모드·헤더 4모드는 한 줄 등분 부적합이라 버튼 그리드(toggleClass) 유지.
+- **추가/보류 명시(死메타0 근거)**:
+  - **추가** = `switch`·`segmented`(theme-drawer 실수요·즉시 구동 확인).
+  - **보류** = `sheet`(theme-drawer 가 `DialogContent side='right'` 로 이미 시트 충족·s6 에서 duration 500/300 정렬로 vben 동형 달성·정식 sheet 신설은 동작 변경 위험·실이득 적음)·`tooltip`(아이콘 버튼은 `title` 속성으로 이미 동작·자체 tooltip 은 hover delay/positioning 과함=YAGNI·Radix 도입은 §3.20 보수·s9 셸 위젯에서 재검토)·`tabs`(현재 탭 전환 화면 0·s8 ChartsTabs 가 쓸 때)·`separator`(div `border-t`/`bg-border` 와 동일 픽셀·실이득 미미)·`scroll-area`(native overflow 충분)·`alert-dialog`(ConfirmDialogView 가 확인 모달 이미 충족·window.confirm 0)·`accordion·radio-group·toggle-group·hover-card·context-menu·pagination·number-field·pin-input·resizable·textarea·tree·full-screen·count-to·input-password`(현재 사용처 0→s8/s9 또는 해당 화면 올 때)·popup 컴포저블 `useModal`/`useDrawer`(현 Dialog open-state 패턴 충분·실이득 불명·도입 시 호출부 대규모 변경).
+- **검증결과**: build ✓ · test **280** ✓ · test:it **230** ✓ · depcruise ✓(256+99mod·위반0·L2참조0) · dist ✓ · **demo:check(next build) ✓**(switch/segmented 컴파일·theme-drawer 타입) · web .mjs **98** ✓(switch/segmented=순수 UI·로직 테스트 무관). **死메타0**: 두 컴포넌트가 theme-drawer 에서 실제 테마/레이아웃 엔진 구동(설정 칸만 있고 미적용 0)·미사용 컴포넌트 0. **회귀0(기능)**: 모드/radius/폭/hover 선택 동작 불변(시각만 슬라이딩 인디케이터로).
+- **계약(§8.3)**: `@metaframe/web` 순수 추가(additive) — `Switch`·`Segmented` 신규 export·theme-drawer 내부 마크업 정렬. props/HTTP/시드 불변. 의존성 추가 0. L2 통보 묶음(0076~0079) 합류.
+- **vben 정독 실측**: Switch.vue `h-[1.15rem] w-8 size-4 thumb translate-x-[calc(100%-2px)] data-[state=checked]:bg-primary`·segmented.vue TabsList grid w-full+TabsIndicator `translate-x-(--reka-tabs-indicator-position) transition-[width,transform] duration-300`(metaframe 은 Radix 없이 등분 grid+absolute 인디케이터 translateX 로 동형·의존성 0).
+- **묶음3(s6·s7) 완료**. 다음(별도 세션): 묶음4(s8 대시보드+ECharts 차트·s9 셸 위젯).
+- **데모 시각 스모크(사용자·fresh seed·I-46)**: 테마 드로어(상단바 팔레트) ① 모드(라이트/다크/시스템)·둥근 정도·콘텐츠 폭=흰 인디케이터가 선택 칸으로 부드럽게 미끄러짐(0.3s)·기능은 기존과 동일 ② 사이드바 hover 펼침=토글 스위치(켜면 thumb 오른쪽+포인트색)·동작 동일 ③ 레이아웃 7모드·헤더 4모드는 버튼 그리드 그대로.
+
 ## 2026-06-13 · vben UI/UX 이식 묶음3 s6 — 마이크로 인터랙션(오버레이 애니 vben 정렬·prefers-reduced-motion) (ADR 0079)
 
 - **무엇을**: `tw-animate-css`(이미 데모 `globals.css` 에 `@import`·`^1.4.0` 기도입)를 토대로 기존 오버레이/피드백 컴포넌트의 enter/exit 애니를 vben 실측값으로 정렬(순수 시각·동작 불변·**의존성 추가 0**). **① 모달**(`dialog.tsx`): 가운데 모달에 `zoom-in-95`+`slide-in-from-top-[48%]`(열림)/`zoom-out-95`+`slide-out-to-top-[48%]`(닫힘)·`duration-300`·overlay `bg-foreground/40`→`bg-overlay` 토큰(vben SheetOverlay 동형). 측면 시트(`side`)는 `ease-in-out data-[state=open]:duration-500 data-[state=closed]:duration-300`(vben sheet 500/300). **② 팝오버·셀렉트·드롭다운**: vben 풀세트 `fade+zoom95+data-[side]별 slide-in-from-*-2`(드롭다운은 애니 0→풀세트 신규·팝오버/셀렉트는 fade만→zoom+side slide 보강). **③ 토스트**(`sonner.tsx`): 토큰 `var(--popover)`→`hsl(var(--popover))`(HSL 채널을 hsl() 로 안 감싸면 무효값이라 s1 HSL 전환 후 토스트 색이 깨져 있던 것 수정). **④ 탭바**(`tab-bar.tsx`): 우측 툴바·스크롤 chevron 5버튼 `transition-colors` 보강(hover 색 뚝뚝→부드럽게). **⑤ prefers-reduced-motion**(`tokens.css`): OS "동작 줄이기" 켜면 모든 애니/트랜지션을 즉시 종료하는 전역 미디어쿼리(접근성·기능 불변). 트랜지션 토큰: vben shadcn 컴포넌트는 tw-animate 기본 ease 사용(cubic-bezier 커스텀 없음)이라 추가 토큰 불필요.

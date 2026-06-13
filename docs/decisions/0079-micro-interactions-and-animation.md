@@ -1,6 +1,6 @@
 # 0079 — 마이크로 인터랙션 · 애니메이션 토대 (tw-animate-css)
 
-> 상태: 채택(설계·코드 0) · 날짜: 2026-06-13
+> 상태: 구현 완료(s6 — 오버레이 애니 vben 정렬·prefers-reduced-motion·tw-animate-css 는 데모에 기도입이라 의존성 추가 0) · 날짜: 2026-06-13
 > 스펙: [2026-06-13 vben UI/UX 이식](../specs/2026-06-13-vben-uiux-port.md) §1.4·§3(s6) · CLAUDE.md §7.1(애니메이션 YAGNI 보류 — 이 ADR이 해제)
 
 ## 맥락
