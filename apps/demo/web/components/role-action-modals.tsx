@@ -6,12 +6,8 @@ import { toast } from 'sonner';
 import { Button } from '@metaframe/web/components/ui/button';
 import { Input } from '@metaframe/web/components/ui/input';
 import { Label } from '@metaframe/web/components/ui/label';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@metaframe/web/components/ui/dialog';
+import { ActionModal } from '@metaframe/web/components/ui/action-modal';
+import { AssignmentList } from '@metaframe/web/components/ui/assignment-list';
 import {
   AccountView,
   accountsOfRole,
@@ -32,8 +28,9 @@ const adm = messages.b2b.admin;
  * 역할 관리 화면의 모달 호스트 — 그리드 버튼/버튼 컬럼이 이벤트 버스로 보낸 신호를 받아 모달을 띄운다.
  *
  * 역할: layout 에 한 번 마운트되어 role-actions 의 이벤트 버스를 구독한다. 역할 생성·권한 설정(메뉴 권한
- *       모달·s1)·담당 계정(역할↔계정 부여) 모달을 종류별로 렌더한다. 변경 후 그리드를
- *       재조회(router.refresh)해 메타 grid 가 새 상태를 보이게 한다.
+ *       모달·s1)·담당 계정(역할↔계정 부여) 모달을 종류별로 렌더한다. 모달 골격은 공용 ActionModal 로
+ *       통일하고, 계정 배정은 공용 AssignmentList 로 그린다. 변경 후 그리드를 재조회(router.refresh)해
+ *       메타 grid 가 새 상태를 보이게 한다.
  */
 export function RoleActionModals() {
   const router = useRouter();
@@ -76,36 +73,38 @@ function CreateRoleModal({ onClose, onDone }: { onClose: () => void; onDone: () 
   }
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
-        <DialogTitle>{adm.createRole}</DialogTitle>
-        <DialogDescription>{a.createRoleDesc}</DialogDescription>
-        <form
-          className="space-y-3 pt-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
-          }}
-        >
-          <div className="grid gap-1">
-            <Label htmlFor="role-name">{adm.roleNamePlaceholder}</Label>
-            <Input id="role-name" className="h-9" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </div>
-          <div className="grid gap-1">
-            <Label htmlFor="role-desc">{a.permNamePlaceholder}</Label>
-            <Input id="role-desc" className="h-9" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              {a.close}
-            </Button>
-            <Button type="submit" size="sm" loading={busy} disabled={!form.name.trim()}>
-              {adm.createRole}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <ActionModal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={adm.createRole}
+      description={a.createRoleDesc}
+      size="md"
+    >
+      <form
+        className="space-y-3 pt-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div className="grid gap-1">
+          <Label htmlFor="role-name">{adm.roleNamePlaceholder}</Label>
+          <Input id="role-name" className="h-9" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </div>
+        <div className="grid gap-1">
+          <Label htmlFor="role-desc">{a.permNamePlaceholder}</Label>
+          <Input id="role-desc" className="h-9" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+            {a.close}
+          </Button>
+          <Button type="submit" size="sm" loading={busy} disabled={!form.name.trim()}>
+            {adm.createRole}
+          </Button>
+        </div>
+      </form>
+    </ActionModal>
   );
 }
 
@@ -141,8 +140,9 @@ function RoleAccountsModal({ roleId, onClose }: { roleId: string; onClose: () =>
   }, [roleId]);
 
   /** 한 계정의 역할 보유를 토글한다 — 낙관적 반영 후 서버 부여/회수, 실패는 롤백+토스트. */
-  async function toggle(accountId: string, currentlyHeld: boolean) {
+  async function toggle(accountId: string) {
     if (busy) return;
+    const currentlyHeld = held.has(accountId);
     const prev = held;
     const next = new Set(prev);
     if (currentlyHeld) next.delete(accountId);
@@ -161,50 +161,29 @@ function RoleAccountsModal({ roleId, onClose }: { roleId: string; onClose: () =>
   }
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
-        <DialogTitle>
-          {a.assignRole}
-          {roleName && <span className="ml-1 text-muted-foreground">— {roleName}</span>}
-        </DialogTitle>
-        <DialogDescription>{a.roleAccountsDesc}</DialogDescription>
-        {loading ? (
-          <p className="py-8 text-sm text-muted-foreground">{messages.b2b.loading}</p>
-        ) : error ? (
-          <p className="py-6 text-sm text-destructive">{messages.b2b.error}</p>
-        ) : accounts.length === 0 ? (
-          <p className="py-6 text-sm text-muted-foreground">{adm.empty}</p>
-        ) : (
-          <div className="overflow-hidden rounded-md border border-border">
-            <div className="border-b bg-muted/30 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              {a.accountsTitle} ({accounts.length})
-            </div>
-            <ul className="max-h-[60vh] divide-y overflow-auto">
-              {accounts.map((acc) => {
-                const on = held.has(acc.id);
-                return (
-                  <li key={acc.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      disabled={busy}
-                      onChange={() => void toggle(acc.id, on)}
-                      aria-label={`${acc.loginId} ${a.assignRole}`}
-                    />
-                    <span className="font-medium">{acc.loginId}</span>
-                    <span className="text-muted-foreground">{acc.name}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-        <div className="flex justify-end pt-2">
-          <Button variant="outline" size="sm" onClick={onClose}>
-            {a.close}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <ActionModal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={a.assignRole}
+      titleNote={roleName ? `— ${roleName}` : undefined}
+      description={a.roleAccountsDesc}
+      status={loading ? 'loading' : error ? 'error' : 'ready'}
+      statusText={{ loading: messages.b2b.loading, error: messages.b2b.error }}
+      footer={
+        <Button variant="outline" size="sm" onClick={onClose}>
+          {a.close}
+        </Button>
+      }
+    >
+      <AssignmentList
+        items={accounts.map((acc) => ({ id: acc.id, primary: acc.loginId, secondary: acc.name }))}
+        checked={held}
+        onToggle={toggle}
+        busy={busy}
+        caption={`${a.accountsTitle} (${accounts.length})`}
+        emptyText={adm.empty}
+        itemAriaLabel={(item) => `${item.primary} ${a.assignRole}`}
+      />
+    </ActionModal>
   );
 }

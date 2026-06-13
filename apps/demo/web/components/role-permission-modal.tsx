@@ -4,12 +4,8 @@ import { useEffect, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@metaframe/web/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@metaframe/web/components/ui/dialog';
+import { Checkbox } from '@metaframe/web/components/ui/checkbox';
+import { ActionModal } from '@metaframe/web/components/ui/action-modal';
 import type { MenuNode } from '@metaframe/web/lib/api';
 import {
   RoleView,
@@ -113,7 +109,8 @@ function SaveStatus({ busy, saved }: { busy: boolean; saved: boolean }) {
  *       그 역할에 메뉴가 보이고 끄면 사이드바에서 사라진다(데이터 화면은 `{entity}:read` 동반). **생성·수정·
  *       삭제=`{base}:{action}` role_permission** — 켜면 그 동작 버튼이 화면에 보이고 끄면 서버가 메타에서
  *       제거한다(死메타 0·우회 불가). 네 칸은 서로 **독립**이다 — 조회를 꺼둔 채로도 생성/수정/삭제를
- *       설정할 수 있다(서버가 read 선행을 요구하지 않는다).
+ *       설정할 수 있다(서버가 read 선행을 요구하지 않는다). 모달 골격은 공용 ActionModal 로 통일하고,
+ *       격자 체크는 공용 Checkbox 로 그린다.
  * 운영: 열릴 때 메뉴 트리와 역할의 보유 권한을 받아 3상태로 그린다. 각 토글은 낙관적으로 즉시 반영한 뒤
  *       서버에 보내고, 성공하면 서버의 실제 상태를 **재조회해 화면과 맞춘다**(설정이 진짜 반영됐는지 확인·
  *       死메타 0). 헤더에 "저장 중…/저장됨"으로 피드백을 보이고, 실패하면 낙관적 변경을 되돌리고 토스트로
@@ -251,107 +248,96 @@ export function RolePermissionModal({ roleId, onClose }: Props) {
   const screens = selectedNode ? collectPermissionScreens([selectedNode]) : [];
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-5xl">
-        <div className="flex items-center justify-between gap-3 pr-6">
-          <DialogTitle>
-            {mx.title}
-            {role && <span className="ml-1 text-muted-foreground">— {role.name}</span>}
-          </DialogTitle>
-          <SaveStatus busy={busy} saved={saved} />
+    <ActionModal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={mx.title}
+      titleNote={role ? `— ${role.name}` : undefined}
+      headerSlot={<SaveStatus busy={busy} saved={saved} />}
+      description={mx.subtitle}
+      size="wide"
+      status={loading ? 'loading' : error ? 'error' : 'ready'}
+      statusText={{ loading: messages.b2b.loading, error: messages.b2b.error }}
+      footer={
+        <Button variant="outline" size="sm" onClick={onClose}>
+          {a.close}
+        </Button>
+      }
+    >
+      <div className="flex max-h-[72vh] gap-4 overflow-hidden">
+        {/* 좌: 전체 메뉴 트리 */}
+        <div className="w-52 shrink-0 self-start overflow-auto rounded-md border border-border bg-muted/30 p-2">
+          <h3 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{mx.screensTitle}</h3>
+          {tree && tree.length > 0 ? (
+            <MenuTree nodes={tree} selectedId={selectedId} onSelect={setSelectedId} />
+          ) : (
+            <p className="px-2 text-xs text-muted-foreground">{messages.b2b.admin.empty}</p>
+          )}
         </div>
-        <DialogDescription>{mx.subtitle}</DialogDescription>
 
-        {loading ? (
-          <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {messages.b2b.loading}
-          </p>
-        ) : error ? (
-          <p className="py-6 text-sm text-destructive">{messages.b2b.error}</p>
-        ) : (
-          <div className="flex max-h-[72vh] gap-4 overflow-hidden">
-            {/* 좌: 전체 메뉴 트리 */}
-            <div className="w-52 shrink-0 self-start overflow-auto rounded-md border border-border bg-muted/30 p-2">
-              <h3 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{mx.screensTitle}</h3>
-              {tree && tree.length > 0 ? (
-                <MenuTree nodes={tree} selectedId={selectedId} onSelect={setSelectedId} />
-              ) : (
-                <p className="px-2 text-xs text-muted-foreground">{messages.b2b.admin.empty}</p>
-              )}
-            </div>
-
-            {/* 우: 선택 메뉴 서브트리의 SCREEN × (조회/생성/수정/삭제) */}
-            <div className="min-w-0 flex-1 space-y-2 overflow-auto">
-              <p className="text-xs text-muted-foreground">{mx.gateHint}</p>
-              {screens.length === 0 ? (
-                <p className="text-xs text-muted-foreground">{mx.noScreens}</p>
-              ) : (
-                <table className="w-full border-collapse text-sm">
-                  <thead className="sticky top-0 z-10 bg-background">
-                    <tr className="border-b text-muted-foreground">
-                      <th className="py-1.5 pr-4 text-left font-medium">{mx.screenCol}</th>
-                      {ACTIONS.map((ac) => (
-                        <th key={ac} className="w-16 py-1.5 text-center font-medium">
-                          {mx.cols[ac]}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {screens.map((screen) => {
-                      const readOn = readMenus.has(screen.id);
-                      return (
-                        <tr key={screen.id} className="border-b last:border-0">
-                          <td className="py-1 pr-4" style={{ paddingLeft: screen.depth * 10 }}>
-                            <span className="text-sm">{screen.label}</span>
-                            <span className="ml-1 font-mono text-[10px] text-muted-foreground">{screen.base}</span>
+        {/* 우: 선택 메뉴 서브트리의 SCREEN × (조회/생성/수정/삭제) */}
+        <div className="min-w-0 flex-1 space-y-2 overflow-auto">
+          <p className="text-xs text-muted-foreground">{mx.gateHint}</p>
+          {screens.length === 0 ? (
+            <p className="text-xs text-muted-foreground">{mx.noScreens}</p>
+          ) : (
+            <table className="w-full border-collapse text-sm">
+              <thead className="sticky top-0 z-10 bg-background">
+                <tr className="border-b text-muted-foreground">
+                  <th className="py-1.5 pr-4 text-left font-medium">{mx.screenCol}</th>
+                  {ACTIONS.map((ac) => (
+                    <th key={ac} className="w-16 py-1.5 text-center font-medium">
+                      {mx.cols[ac]}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {screens.map((screen) => {
+                  const readOn = readMenus.has(screen.id);
+                  return (
+                    <tr key={screen.id} className="border-b last:border-0">
+                      <td className="py-1 pr-4" style={{ paddingLeft: screen.depth * 10 }}>
+                        <span className="text-sm">{screen.label}</span>
+                        <span className="ml-1 font-mono text-[10px] text-muted-foreground">{screen.base}</span>
+                      </td>
+                      {ACTIONS.map((ac) => {
+                        if (ac === 'read') {
+                          const cell = readCellState({ on: readOn, busy });
+                          return (
+                            <td key={ac} className="py-1 text-center">
+                              <Checkbox
+                                checked={cell.checked}
+                                disabled={cell.disabled}
+                                onCheckedChange={() => void toggleRead(screen.id, screen.base, screen.isData, readOn)}
+                                aria-label={`${screen.base}:read`}
+                                className="mx-auto"
+                              />
+                            </td>
+                          );
+                        }
+                        const key = menuCrudKey(screen.base, ac as Action);
+                        const cell = cudCellState({ has: rolePerms.has(key), busy });
+                        return (
+                          <td key={ac} className="py-1 text-center">
+                            <Checkbox
+                              checked={cell.checked}
+                              disabled={cell.disabled}
+                              onCheckedChange={() => void toggleCud(key, cell.checked)}
+                              aria-label={key}
+                              className="mx-auto"
+                            />
                           </td>
-                          {ACTIONS.map((ac) => {
-                            if (ac === 'read') {
-                              const cell = readCellState({ on: readOn, busy });
-                              return (
-                                <td key={ac} className="py-1 text-center">
-                                  <input
-                                    type="checkbox"
-                                    checked={cell.checked}
-                                    disabled={cell.disabled}
-                                    onChange={() => void toggleRead(screen.id, screen.base, screen.isData, readOn)}
-                                    aria-label={`${screen.base}:read`}
-                                  />
-                                </td>
-                              );
-                            }
-                            const key = menuCrudKey(screen.base, ac as Action);
-                            const cell = cudCellState({ has: rolePerms.has(key), busy });
-                            return (
-                              <td key={ac} className="py-1 text-center">
-                                <input
-                                  type="checkbox"
-                                  checked={cell.checked}
-                                  disabled={cell.disabled}
-                                  onChange={() => void toggleCud(key, cell.checked)}
-                                  aria-label={key}
-                                />
-                              </td>
-                            );
-                          })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
-        )}
-
-        <div className="flex justify-end pt-2">
-          <Button variant="outline" size="sm" onClick={onClose}>
-            {a.close}
-          </Button>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </ActionModal>
   );
 }

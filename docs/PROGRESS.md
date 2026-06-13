@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-06-13 · 공용 팝업 컴포넌트 통일 — 셀 액션 팝업 vben UI/UX (ADR 0090)
+
+- **계기**: 역할/계정 관리 팝업이 제각각이라는 사용자 피드백("셀 아래 앵커 흰 박스·옛 디자인"). **진단(코드·추측 0)**: 셀 앵커 팝업 잔재는 없음 — 담당 계정·역할 부여·권한 설정 셋 다 이미 중앙 Dialog(vben dialog 동형·애니 있음). vben 실측도 셀 앵커 없음·중앙 Modal+체크리스트가 표준 → 중앙 Dialog 유지가 vben 정합. **진짜 불일치**: ①공용 모달 셸 없음(모달 6종이 Dialog 조각 인라인 조립·중복) ②공용 Checkbox 있는데 모달은 네이티브 `<input checkbox>`(각짐·옛 디자인의 정체) ③같은 부여/회수인데 담당 계정=체크리스트·역할 부여=칩+Select 로 UX 갈림.
+- **무엇을**: L1 공용 컴포넌트 2종 신설 — `ActionModal`(`components/ui/action-modal.tsx`·헤더 타이틀+보조문구+우측슬롯·본문 3상태[status]·푸터·size 5단계·vben modal 구조 단일출처)·`AssignmentList`(`components/ui/assignment-list.tsx`·공용 Checkbox 기반 다중 부여/회수 체크리스트). 데모 모달 6종 전면 통일: 담당 계정·역할 부여(칩+Select 폐기→체크리스트·사용자 확정)·권한 설정(size=wide·격자 Checkbox)·역할 생성·계정 추가·비밀번호(폼). 동작·데이터 회귀 0(순수 UI 통일).
+- **검증**: 게이트 green — build·test 280·test:it 233·depcruise(258+113·0위반)·dist·web .mjs 98·demo:check(next build exit 0·Compiled successfully). 死메타0 grep: 모달 3종 ActionModal·배정 2종 AssignmentList·직접 Dialog 조립/네이티브 체크박스/칩+Select 잔재 0. 계약: L1 공용 컴포넌트 2종 additive(exports `./*` 자동 노출·§8.3).
+- **다음**: 데모 시각 검증(사용자 몫·§5.2 — 담당 계정·역할 부여·권한 설정 팝업이 같은 vben 스타일로 열림·애니·토큰 체크박스·회귀 0 확인). 메모리 보류였던 계정·역할 팝업 UI 항목 해소.
+
+---
+
 ## 2026-06-13 · platform 캐시 키 네임스페이스 prefix — 공유 Redis 서비스 격리 (ADR 0089)
 
 - **계기**: platform 메타 캐시 키 `platform:{domainId}:...` 에 서비스 식별자가 없어 두 소비 서비스가 같은 로컬 Redis·같은 domainId(기본 1)로 뜨면 `platform:1:menus:tree` 가 충돌(DB 갈려도 캐시 겹침·실증: 데모 web 이 타 서비스 메뉴를 읽음)·무효화/부팅정리 `KEYS platform:*` 와일드카드가 남의 키까지 지움.
