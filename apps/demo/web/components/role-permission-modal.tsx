@@ -259,7 +259,7 @@ export function RolePermissionModal({ roleId, onClose }: Props) {
       status={loading ? 'loading' : error ? 'error' : 'ready'}
       statusText={{ loading: messages.b2b.loading, error: messages.b2b.error }}
       footer={
-        <Button variant="outline" size="sm" onClick={onClose}>
+        <Button variant="destructive-outline" size="sm" onClick={onClose}>
           {a.close}
         </Button>
       }

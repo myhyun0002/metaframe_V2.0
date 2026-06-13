@@ -81,7 +81,7 @@ function CreateRoleModal({ onClose, onDone }: { onClose: () => void; onDone: () 
       size="md"
       footer={
         <>
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+          <Button type="button" variant="destructive-outline" size="sm" onClick={onClose}>
             {a.close}
           </Button>
           <Button type="submit" form="role-create-form" size="sm" loading={busy} disabled={!form.name.trim()}>
@@ -173,7 +173,7 @@ function RoleAccountsModal({ roleId, onClose }: { roleId: string; onClose: () =>
       status={loading ? 'loading' : error ? 'error' : 'ready'}
       statusText={{ loading: messages.b2b.loading, error: messages.b2b.error }}
       footer={
-        <Button variant="outline" size="sm" onClick={onClose}>
+        <Button variant="destructive-outline" size="sm" onClick={onClose}>
           {a.close}
         </Button>
       }

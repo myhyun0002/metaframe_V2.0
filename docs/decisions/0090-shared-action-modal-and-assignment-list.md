@@ -37,6 +37,14 @@
 
 **폼 모달도 같은 구조로 통일**: 제출/닫기 버튼을 children 인라인 행에서 footer prop 으로 올리고, footer 의 submit 버튼은 `form="{id}-form"` 속성으로 children 안 `<form id>` 에 연결해 폼 밖 버튼에서도 제출되게 한다(account-create-form·account-password-form·role-create-form). children 엔 입력 필드만 남아 본문 패딩 안에 정렬된다. AssignmentList·권한 격자는 본문 섹션 패딩 안에서 좌우 정렬(자체 바깥 마진 없음 — 이중 여백 0). DialogContent(계약)는 불변 — 여백·구분선·타이포는 전부 ActionModal 셸 책임.
 
+### 5. 닫기 시각 신호 + 체크박스 가시성 상향 (시각·비파괴)
+
+모달 체크박스가 흐려 "어디를 클릭할지" 모르겠고 닫기 신호가 약하다는 사용자 피드백:
+
+- **공용 `Checkbox` 미체크 테두리 대비 상향**: `border border-input`(90% 라이트 그레이·거의 안 보임) → `border-2 border-muted-foreground/50`(또렷한 2px 중간 그레이). 체크 시 포인트색 채움·`rounded-sm`(라디오와 구분)은 유지. 단일 출처라 그리드 boolean 셀·검색폼 multiSelect·배정 리스트·권한 격자에 일관 적용(§7.3 흐릿 금지·§3.5).
+- **DialogContent 우상단 X 닫기 hover 빨강**: opacity 변화만 있던 X 에 `hover:text-destructive` 추가 — 올리면 빨강으로 "닫는다"는 신호. 동작(클릭=닫기) 불변. DialogContent(계약)지만 시각·비파괴 변경이라 허용 — 모든 모달·커맨드 팔레트에 일관 적용.
+- **닫기/취소 버튼 빨강(`destructive-outline` 버튼 변형 신설)**: Button cva 에 `border-destructive text-destructive bg-background hover:bg-destructive/10` 변형 추가(큰 솔리드 빨강 채움 금지·테두리/글자/연한 hover 틴트로 또렷·§7.3). 6개 모달의 닫기/취소에 적용, 주 동작(생성·변경·저장 포인트색)은 불변.
+
 ## 기각
 
 - **셀 앵커 Popover 로 전환**: vben·기존 코드 둘 다 중앙 모달이 표준 — 앵커 팝업은 회귀·근거 없음.
@@ -45,9 +53,11 @@
 
 ## 계약 영향
 
-- **비파괴 additive**: `@metaframe/web/components/ui/action-modal`(`ActionModal`)·`@metaframe/web/components/ui/assignment-list`(`AssignmentList`·`AssignmentItem`) 신규 공개 표면(§8.3 — exports `./*` 와일드카드로 자동 노출). 기존 표면(Dialog·Checkbox·시드·메타 타입) 불변. 동작·데이터 회귀 0(순수 UI 통일).
+- **비파괴 additive**: `@metaframe/web/components/ui/action-modal`(`ActionModal`)·`@metaframe/web/components/ui/assignment-list`(`AssignmentList`·`AssignmentItem`) 신규 공개 표면(§8.3 — exports `./*` 와일드카드로 자동 노출). Button 에 `destructive-outline` 변형 추가도 additive(기존 변형·기본값 불변). Checkbox 미체크 테두리·DialogContent X hover 색은 시각 강화만(props·동작 불변). 기존 표면(Dialog·Checkbox·시드·메타 타입) 계약 불변. 동작·데이터 회귀 0(순수 UI 통일).
 - **L2 통보**: vben UI/UX 이식 묶음 합류 — 도메인 중립·발송 사용자 지시 후.
 
 ## 검증
 
 게이트 green: build·test 280·test:it 233·depcruise(258+113·0위반)·dist 실재·web .mjs 98·demo:check(next build exit 0·Compiled successfully). **死메타0**: 모달 3종 전부 ActionModal·배정 2종 AssignmentList 채택·직접 Dialog 조립/네이티브 체크박스/칩+Select 잔재 0(grep)·셸 props(헤더 구분선·본문 패딩·footer 구분선·form 연결 submit) 전부 실제 적용. **데모 시각(§5.2)**: 5종 모달(담당 계정·역할 부여·권한 설정·역할 생성·계정 추가·비밀번호)이 같은 vben 셸(중앙 카드·헤더/푸터 구분선·넉넉한 본문 패딩·일관 타이포·토큰 체크박스·fade+zoom 애니)로 열림·콘텐츠가 가장자리에 붙지 않음·회귀 0 — 사용자 확인 몫.
+
+§5 시각 보강 라운드(체크박스 가시성·X hover·닫기 빨강) 게이트도 green: build·test 280·test:it 233·depcruise(258+113·0위반)·dist 실재·web .mjs 98·demo:check exit 0. **死메타0**: 미체크 체크박스 `border-2 border-muted-foreground/50` 전 6모달·그리드·검색폼 일관 적용·X `hover:text-destructive`·닫기 6버튼 `destructive-outline` 실제 적용(grep). **데모 시각**: 체크 위치 또렷·X 올리면 빨강·닫기 빨강 — 사용자 확인 몫.

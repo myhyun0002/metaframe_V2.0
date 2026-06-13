@@ -27,6 +27,9 @@ const buttonVariants = cva(
         // 위험 의미색(빨강) — 삭제 등 되돌리기 어려운 액션용
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
         outline: 'border border-border bg-background hover:bg-muted',
+        // 위험 의미를 테두리·글자로만 — 닫기/취소처럼 "되돌아간다"는 신호용(큰 솔리드 빨강 채움 금지·§7.3)
+        'destructive-outline':
+          'border border-destructive bg-background text-destructive hover:bg-destructive/10',
         // 테두리·배경 없는 버튼 — 행 안 아이콘 액션(편집·삭제·순서) 등 밀집한 곳용
         ghost: 'hover:bg-muted',
       },

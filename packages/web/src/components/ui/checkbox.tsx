@@ -18,8 +18,8 @@ function Checkbox({
   return (
     <CheckboxPrimitive.Root
       className={cn(
-        // 체크 시 포인트 컬러로 채우고 흰 체크 — 미체크는 입력 테두리만(§7.3 또렷한 강조)
-        'peer h-4 w-4 shrink-0 rounded-sm border border-input',
+        // 체크 시 포인트 컬러로 채우고 흰 체크 — 미체크도 진한 2px 테두리로 클릭 영역이 또렷이 보이게(§7.3 흐릿 금지)
+        'peer h-4 w-4 shrink-0 rounded-sm border-2 border-muted-foreground/50',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
         'disabled:cursor-not-allowed disabled:opacity-50',
         'data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
