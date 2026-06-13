@@ -7,4 +7,5 @@ export type ScreenModule = { default: ScreenComponent };
 
 export const screenMap: Record<string, () => Promise<ScreenModule>> = {
   'dashboard': () => import('@/screens/dashboard'),
+  'workspace': () => import('@/screens/workspace'),
 };

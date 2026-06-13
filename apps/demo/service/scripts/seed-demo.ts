@@ -65,6 +65,18 @@ const HOME_MENU: MenuSpec = {
   visible: true,
 };
 
+// 데모 워크스페이스 — 커스텀 화면(web/screens/workspace.tsx)으로 워크벤치(프로젝트·할일·활동·차트)를 보여준다.
+const WORKSPACE_MENU: MenuSpec = {
+  name: 'workspace',
+  label: '워크스페이스',
+  path: '/workspace',
+  menuType: 'SCREEN',
+  icon: 'layout-panel-left',
+  template: 'workspace',
+  rank: 1,
+  visible: true,
+};
+
 // 계정 관리 — 메타 master-detail 화면(코드 0): 좌 계정 그리드(/admin/accounts/grid)·우 소속 도메인
 // (/admin/accounts/:id/domain). 계정 운영(추가·활성/비활성·잠금해제·비번·역할)은 전부 그리드 버튼
 // (account-* 액션)으로, 데모가 registerButtonHandler 로 핸들러를 붙인다. 커스텀 page.tsx 는 폐기 —
@@ -200,6 +212,7 @@ async function main(): Promise<void> {
     // 코드그룹 먼저 — 화면 컬럼이 공통코드 그룹을 바인딩하므로 옵션이 비는 틈을 안 만든다.
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
+    await seedScreen(app, WORKSPACE_MENU, [], []);
     await seedScreen(app, ACCOUNTS_MENU, ACCOUNTS_COLUMNS, ACCOUNTS_BUTTONS, ACCOUNTS_DETAILS);
     await seedScreen(app, ROLES_MENU, ROLES_COLUMNS, ROLES_BUTTONS);
     await seedSettingsScreens(app);

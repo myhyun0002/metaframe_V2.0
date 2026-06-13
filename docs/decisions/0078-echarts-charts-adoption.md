@@ -1,7 +1,9 @@
 # 0078 — ECharts 대시보드·차트 도입 (도메인 중립 데모)
 
-> 상태: 채택(설계·코드 0) · 날짜: 2026-06-13
+> 상태: 구현 완료(s8 — Analysis 대시보드 + Workbench·5 series 실렌더·도메인 중립) · 날짜: 2026-06-13
 > 스펙: [2026-06-13 vben UI/UX 이식](../specs/2026-06-13-vben-uiux-port.md) §1.6·§3(s8)·§4
+>
+> **구현 결과(s8)**: `echarts` **6.1.0**(이식 원본 동일) = `@metaframe/web` 의 **dependency 로 확정**(peer 아님 — echarts 는 순수 JS·React/싱글톤 제약 0·버전 분기 무의미·L1 이 차트 모양 책임). react·next 만 peer 유지. L1 추가물: `components/charts/echarts-core`(트리셰이킹 등록)·`echarts`(클라 래퍼·RSC 경계·다크 MutationObserver 연동)·`lib/charts/options`(5 series 빌더·순수)·`components/dashboard/*`(CountTo·AnalysisOverview·AnalysisChartCard·AnalysisChartsTabs·workbench 5종). 데이터는 `apps/demo` 가 공급(데모 /dashboard=Analysis·/workspace=Workbench·도메인 중립 영문 라벨·중립 숫자·L1 비침투). 死메타0=5 series 실렌더+다크 연동·CountTo/Todo 토글 실동작. 게이트(build·test 280·test:it 230·depcruise·dist·web .mjs 98·demo:check) green.
 
 ## 맥락
 
