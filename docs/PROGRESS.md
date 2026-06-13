@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-13 · vben 인터랙션 파리티 — 탭 드래그(SortableJS)·탭 등장·메뉴 펼침·아이콘 hover (ADR 0080)
+
+- **계기**: 데모 확인 중 "탭을 끌면 vben 은 형제 탭이 실시간으로 비켜나는 라이브 프리뷰가 보이는데 metaframe 은 놓을 때만 이동" + "vben 과 UI/UX 차이가 많다"(사용자). vben vs metaframe 인터랙션을 영역별(탭바·사이드바·버튼·오버레이·페이지전환) **병렬 감사** → "vben 라이브/동적 vs metaframe 정적/누락" 차이 확정. 에이전트 오주장은 직접 검증으로 걸러냄(예: "페이지 전환 부재"=틀림, `app-shell.tsx:443` 에 fade-slide 실재). 셸·탭바·메뉴 차이 4종(A~D)을 vben 범위로 메움. F(back-top·전역 로딩·라우트 래퍼)=L2 책임 가능성으로 제외(사용자 합의).
+- **무엇을(A 탭 드래그)**: `tab-bar.tsx` — HTML5 native drag(놓을 때만 이동) → **SortableJS** 라이브 프리뷰. vben 옵션 동형(`animation:300·delay:400·delayOnTouchOnly:true`)·고정탭 `filter`·`onMove` 로 고정/비고정 경계 차단·`onEnd` 에서 DOM revert 후 store `sortTabs(oldIndex,newIndex)` 호출(React 가 순서 단일출처·removeChild 충돌 회피)·드래그 라이브러리는 동적 import(초기 번들 밖). 의존성 `sortablejs ^1.15.7`(+`@types`) 추가(§3.20 정당화=native 로는 라이브 프리뷰 원리상 불가·vben 동일 라이브러리·런타임 deps0).
+- **무엇을(B 탭 등장)**: 새 탭이 `animate-in fade-in slide-in-from-left-2 duration-300` 로 좌측서 슬라이드인(vben slide-left enter 동형·tw-animate-css·의존성0). 안정 key 라 새 탭만 1회 재생. **닫힘/이웃시프트 exit 애니는 보류**(React 언마운트 즉시·framer-motion 필요·YAGNI).
+- **무엇을(C 서브메뉴 펼침)**: `sidebar-nav.tsx` — `{open && …}` 즉시 토글 → `grid-template-rows 0fr↔1fr` 트랜지션(`duration-200 ease-in-out`)으로 높이 부드럽게(vben collapse 0.2s 동형·CSS만·의존성0). 자식 항상 렌더+닫힘 시 overflow-hidden 클리핑+`aria-hidden`.
+- **무엇을(D 아이콘 hover scale)**: 메뉴 항목(NavLink·NavGroup) 행을 `group` 으로 두고 아이콘에 `transition-transform group-hover:scale-[1.2]`(vben menu 동형·의존성0).
+- **검증결과**: build ✓ · test **280** ✓ · test:it **230** ✓ · depcruise ✓(256+112mod·위반0·L2참조0) · dist ✓ · **demo:check(next build) ✓**(sortablejs 동적 import 별도 청크·새 코드 컴파일·6 라우트·경고는 기존 I-52 Pretendard @import뿐) · web .mjs **98** ✓. **회귀0(기능)**: 게이트 수치 유지·tabs-model 순수함수 불변·드래그 인터페이스(`sortTabs`) 그대로.
+- **계약(§8.3)**: `@metaframe/web` 탭바·사이드바 동작 보강(additive·props/인터페이스 불변). **새 의존성 sortablejs 가 모든 L2 로 전파** — L2 통보 묶음(0076~0080) 합류.
+- **데모 시각 스모크(사용자·fresh seed)**: `npm run demo:seed`→`demo:service`+`demo:web`→http://localhost:4001. ① **탭을 끌면 끄는 동안 형제 탭이 애니로 비켜나고(라이브 프리뷰) 고스트가 따라오는지**(vben처럼)·고정탭은 안 끌리고 경계 안 넘는지 ② 새 화면 열 때 탭이 좌측서 슬라이드인 ③ 사이드바 그룹 펼침/접힘이 높이 애니로 부드러운지 ④ 메뉴 hover 시 아이콘 살짝 커지는지 ⑤ 탭 닫기/이동/컨텍스트메뉴 회귀0.
+
+---
+
 ## 2026-06-13 · vben UI/UX 이식 — 애니 부드러움 복원(전역 reduced-motion 킬러 제거) (ADR 0079 §5)
 
 - **증상**: vben 원본은 메뉴 클릭·버튼 hover·전환이 부드러운데 metaframe 은 "딱딱 끊김"(즉시 색변경·전환 없음). 품질정렬에서 `transition-colors` 를 붙였는데도 체감 0.

@@ -21,6 +21,7 @@ import {
   DropdownMenuItem,
 } from '@metaframe/web/components/ui/dropdown-menu';
 import { DynamicIcon } from '@metaframe/web/components/ui/dynamic-icon';
+import type SortableLib from 'sortablejs';
 import { useTabs } from '@metaframe/web/lib/tabs';
 import { tabDisableState } from '@metaframe/web/lib/tabs';
 import type { TabItem } from '@metaframe/web/lib/tabs';
@@ -33,7 +34,8 @@ import { cn } from '@metaframe/web/lib/utils';
  *
  * 역할: 헤더 아래 한 줄(38px)에 활성 화면 탭을 그린다. 곡선 코너·겹침(-mr-3)·활성 강조는 vben chrome
  * 동형. 탭 클릭=이동, X=닫기, 우클릭=9 컨텍스트 메뉴(닫기/고정/최대화/새로고침/새창/좌우/기타/전체),
- * 휠=가로 스크롤, 넘치면 좌우 chevron, 드래그=재정렬(고정/비고정 섞임 차단·네이티브 DnD). 우측 툴바에
+ * 휠=가로 스크롤, 넘치면 좌우 chevron, 드래그=재정렬(SortableJS 라이브 프리뷰·끄는 동안 형제 탭이 비켜남·
+ * 고정/비고정 섞임 차단). 우측 툴바에
  * 전체 탭 드롭다운·새로고침·최대화. 상태는 useTabs(탭 스토어)가 단일 출처다(死메타0 실동작).
  * 운영: AppShell 이 TabsProvider 안에서 헤더 아래 한 번 마운트한다(full-content 모드 제외).
  */
@@ -44,9 +46,12 @@ export function TabBar() {
   const tabs = useTabs();
   const { setLayout } = useLayout();
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const listRef = React.useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = React.useState(false);
   const [menu, setMenu] = React.useState<{ x: number; y: number; key: string } | null>(null);
-  const dragIndex = React.useRef<number | null>(null);
+  // 최신 sortTabs 를 effect 안에서 참조하기 위한 ref(드래그 인스턴스는 마운트 시 한 번만 만든다).
+  const sortTabsRef = React.useRef(tabs.sortTabs);
+  sortTabsRef.current = tabs.sortTabs;
 
   const ordered = tabs.ordered;
 
@@ -70,16 +75,38 @@ export function TabBar() {
     scrollRef.current?.scrollBy({ left: dir === 'left' ? -150 : 150, behavior: 'smooth' });
   }
 
-  // 드래그 재정렬 — 고정/비고정 섞임 차단(같은 고정 상태끼리만).
-  function onDrop(targetIndex: number) {
-    const from = dragIndex.current;
-    dragIndex.current = null;
-    if (from === null || from === targetIndex) return;
-    const a = ordered[from];
-    const b = ordered[targetIndex];
-    if (!a || !b || a.affixTab !== b.affixTab) return;
-    tabs.sortTabs(from, targetIndex);
-  }
+  // 드래그 재정렬 — SortableJS 로 끄는 동안 형제 탭이 애니로 비켜나는 라이브 프리뷰(vben 동형).
+  // 고정 탭은 드래그 불가(filter)·고정/비고정 영역 경계를 넘지 못한다(onMove). 드래그 라이브러리는
+  // 클라에서만 동적 import 해 초기 번들 밖에 둔다.
+  React.useEffect(() => {
+    if (!listRef.current) return;
+    let sortable: SortableLib | null = null;
+    let cancelled = false;
+    import('sortablejs').then(({ default: Sortable }) => {
+      if (cancelled || !listRef.current) return;
+      sortable = Sortable.create(listRef.current, {
+        animation: 300, // 형제 탭이 자리를 비켜나는 전환 시간(vben 동일)
+        delay: 400, // 의도치 않은 드래그 방지 지연
+        delayOnTouchOnly: true, // 마우스는 즉시 드래그, 터치만 지연(vben 동일)
+        draggable: '.tab-item',
+        filter: '.affix-tab', // 고정 탭은 드래그 시작 불가
+        ghostClass: 'opacity-40', // 드래그 중 원위치 placeholder 를 흐리게
+        onMove: (evt) => !evt.related.classList.contains('affix-tab'), // 고정 영역으로 못 넘어감
+        onEnd: (evt) => {
+          const { oldIndex, newIndex, item, from } = evt;
+          if (oldIndex == null || newIndex == null || oldIndex === newIndex) return;
+          // SortableJS 가 옮긴 DOM 을 원래대로 되돌려 React 가 순서의 단일 출처가 되게 한다.
+          from.removeChild(item);
+          from.insertBefore(item, from.children[oldIndex] ?? null);
+          sortTabsRef.current(oldIndex, newIndex);
+        },
+      });
+    });
+    return () => {
+      cancelled = true;
+      sortable?.destroy();
+    };
+  }, []);
 
   return (
     <div
@@ -100,7 +127,7 @@ export function TabBar() {
 
       {/* 탭 스크롤 영역 */}
       <div ref={scrollRef} onWheel={onWheel} className="flex flex-1 items-stretch overflow-x-auto overflow-y-hidden pt-0.5 [scrollbar-width:none]">
-        <div className="flex h-full w-max items-stretch pr-4">
+        <div ref={listRef} className="flex h-full w-max items-stretch pr-4">
           {ordered.map((tab, i) => (
             <TabItemView
               key={tab.key}
@@ -115,14 +142,6 @@ export function TabBar() {
                 e.preventDefault();
                 setMenu({ x: e.clientX, y: e.clientY, key: tab.key });
               }}
-              draggable={!tab.affixTab}
-              onDragStart={() => (dragIndex.current = i)}
-              onDragOver={(e) => {
-                // 같은 고정 상태끼리만 드롭 허용(섞임 차단).
-                const from = dragIndex.current;
-                if (from !== null && ordered[from]?.affixTab === tab.affixTab) e.preventDefault();
-              }}
-              onDrop={() => onDrop(i)}
             />
           ))}
         </div>
@@ -198,10 +217,6 @@ function TabItemView({
   onClose,
   onUnpin,
   onContextMenu,
-  draggable,
-  onDragStart,
-  onDragOver,
-  onDrop,
 }: {
   tab: TabItem;
   index: number;
@@ -211,25 +226,21 @@ function TabItemView({
   onClose: () => void;
   onUnpin: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
-  draggable: boolean;
-  onDragStart: () => void;
-  onDragOver: (e: React.DragEvent) => void;
-  onDrop: () => void;
 }) {
   // 활성 탭 배경(연한 포인트 틴트)·코너 채움. 비활성은 hover 시 accent.
   const fill = active ? 'fill-primary/15' : 'fill-transparent';
   return (
     <div
       className={cn(
-        'group relative -mr-3 flex h-full select-none items-center',
+        // tab-item/affix-tab = SortableJS 드래그 단위·고정 탭 식별 클래스(드래그 로직이 셀렉터로 쓴다).
+        'tab-item group relative -mr-3 flex h-full select-none items-center',
+        // 새 탭이 열릴 때 왼쪽에서 페이드+슬라이드로 등장(vben slide-left enter 동형).
+        'animate-in fade-in slide-in-from-left-2 duration-300',
+        tab.affixTab && 'affix-tab',
         active ? 'z-[2]' : 'z-[1]',
       )}
       onClick={onClick}
       onContextMenu={onContextMenu}
-      draggable={draggable}
-      onDragStart={onDragStart}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
     >
       <div className="relative size-full px-1">
         {/* 비활성 탭 사이 구분선 — 첫 탭·활성·활성 직후엔 숨김 */}

@@ -128,7 +128,7 @@ function NavLinkItem({
       aria-current={active ? 'page' : undefined}
       title={collapsed ? link.title : undefined}
       className={cn(
-        'flex items-center gap-3 overflow-hidden rounded-md px-3 py-2 text-sm font-medium transition-colors',
+        'group flex items-center gap-3 overflow-hidden rounded-md px-3 py-2 text-sm font-medium transition-colors',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         collapsed && 'justify-center px-0',
         active
@@ -136,7 +136,8 @@ function NavLinkItem({
           : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
       )}
     >
-      <DynamicIcon name={link.icon} className="h-4 w-4 shrink-0" />
+      {/* hover 시 아이콘이 살짝 커진다(vben menu 동형·scale 1.2) — 메뉴 항목에 생기를 준다. */}
+      <DynamicIcon name={link.icon} className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-[1.2]" />
       {/* 폭 전환 중 줄바꿈(세로 쌓임) 방지 — 한 줄 고정, 넘침은 부모 overflow-hidden 이 클리핑 */}
       {!collapsed && <span className="whitespace-nowrap">{link.title}</span>}
     </Link>
@@ -189,12 +190,13 @@ function NavGroupItem({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         className={cn(
-          'flex w-full items-center gap-3 overflow-hidden rounded-md px-3 py-2 text-sm font-medium transition-colors',
+          'group flex w-full items-center gap-3 overflow-hidden rounded-md px-3 py-2 text-sm font-medium transition-colors',
           'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         )}
       >
-        <DynamicIcon name={group.icon} className="h-4 w-4 shrink-0" />
+        {/* hover 시 아이콘이 살짝 커진다(vben menu 동형·scale 1.2). */}
+        <DynamicIcon name={group.icon} className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-[1.2]" />
         {/* 폭 전환 중 줄바꿈 방지 — 한 줄 고정 + 자체 클리핑(flex-1 이라 truncate 로 말줄임) */}
         <span className="flex-1 truncate text-left">{group.title}</span>
         {/* 펼침=아래, 접힘=오른쪽(−90°). 회전만 바꿔 레이아웃 시프트 없음 */}
@@ -203,17 +205,27 @@ function NavGroupItem({
           aria-hidden
         />
       </button>
-      {open && (
-        <div className="ml-3 mt-1 space-y-1 border-l border-sidebar-border pl-3">
-          {group.children.map((child) =>
-            child.kind === 'group' ? (
-              <NavGroupItem key={`group:${child.title}`} group={child} onNavigate={onNavigate} />
-            ) : (
-              <NavLinkItem key={child.href} link={child} onNavigate={onNavigate} />
-            ),
-          )}
+      {/* 서브메뉴 펼침/접힘 — grid-rows 0fr↔1fr 트랜지션으로 높이를 부드럽게 늘렸다 줄인다(vben collapse 0.2s
+          동형). 자식은 항상 렌더해 두고(애니 대상) 닫혔을 때 overflow-hidden 으로 클리핑한다. */}
+      <div
+        className={cn(
+          'grid transition-[grid-template-rows] duration-200 ease-in-out',
+          open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+        )}
+        aria-hidden={!open}
+      >
+        <div className="overflow-hidden">
+          <div className="ml-3 mt-1 space-y-1 border-l border-sidebar-border pl-3">
+            {group.children.map((child) =>
+              child.kind === 'group' ? (
+                <NavGroupItem key={`group:${child.title}`} group={child} onNavigate={onNavigate} />
+              ) : (
+                <NavLinkItem key={child.href} link={child} onNavigate={onNavigate} />
+              ),
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
