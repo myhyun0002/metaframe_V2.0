@@ -79,9 +79,20 @@ function CreateRoleModal({ onClose, onDone }: { onClose: () => void; onDone: () 
       title={adm.createRole}
       description={a.createRoleDesc}
       size="md"
+      footer={
+        <>
+          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+            {a.close}
+          </Button>
+          <Button type="submit" form="role-create-form" size="sm" loading={busy} disabled={!form.name.trim()}>
+            {adm.createRole}
+          </Button>
+        </>
+      }
     >
       <form
-        className="space-y-3 pt-2"
+        id="role-create-form"
+        className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -94,14 +105,6 @@ function CreateRoleModal({ onClose, onDone }: { onClose: () => void; onDone: () 
         <div className="grid gap-1">
           <Label htmlFor="role-desc">{a.permNamePlaceholder}</Label>
           <Input id="role-desc" className="h-9" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            {a.close}
-          </Button>
-          <Button type="submit" size="sm" loading={busy} disabled={!form.name.trim()}>
-            {adm.createRole}
-          </Button>
         </div>
       </form>
     </ActionModal>

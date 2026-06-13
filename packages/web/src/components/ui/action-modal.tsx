@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Loader2 } from 'lucide-react';
+import { cn } from '@metaframe/web/lib/utils';
 import {
   Dialog,
   DialogContent,
@@ -11,15 +12,18 @@ import {
 
 /**
  * 표준 액션 모달 셸 — 공용 Dialog 위에 "헤더(타이틀·보조문구·우측 슬롯) + 본문(로딩/에러/내용 3상태) + 푸터"
- * 레이아웃을 한 번 정의한 래퍼 컴포넌트. 화면마다 Dialog 조각을 직접 조립하던 중복을 없애고, 모든 액션
+ * 세 섹션 레이아웃을 한 번 정의한 래퍼 컴포넌트. 화면마다 Dialog 조각을 직접 조립하던 중복을 없애고, 모든 액션
  * 모달(생성·편집·배정·권한)이 같은 모양·여백·애니로 뜨게 만드는 단일 출처다.
  *
+ * 시각: 본체는 패딩 없는 세로 flex 컨테이너이고, 여백·구분선은 각 섹션이 소유한다 — 헤더(px-5 py-4 + 하단
+ *       구분선)·본문(px-5 py-4 + 세로 스크롤)·푸터(px-5 py-3 + 상단 구분선·우측 정렬). 그래서 콘텐츠가
+ *       모달 가장자리에 붙지 않고, 헤더/본문/푸터가 좌우 같은 px-5 선에 정렬된다.
  * 역할: 소비 화면이 데이터 페칭·제출 로직만 children/footer 로 넘기면, 모달의 시각 골격(중앙 카드·헤더 타이틀
  *       행·설명·닫기 X·푸터 정렬)은 이 컴포넌트가 통일해 그린다. 본문이 비동기면 status 로 로딩/에러를 셸이
- *       대신 그려 3상태(§7.5)를 강제한다 — 빈 본문은 내용 영역(children)이 책임진다.
- * 운영: 열림/닫힘은 부모의 open·onOpenChange 로 제어한다(바깥 클릭·ESC 는 Dialog 가 보장). 폼 모달은 submit
- *       버튼을 form 안에 둬야 하므로 footer 를 비우고 children 에 폼 전체(필드+버튼)를 담는다. 닫기만 있는
- *       배정·권한 모달은 footer 에 버튼을 넘긴다.
+ *       본문 섹션 안에서 대신 그려 3상태(§7.5)를 강제한다 — 빈 본문은 내용 영역(children)이 책임진다.
+ * 운영: 열림/닫힘은 부모의 open·onOpenChange 로 제어한다(바깥 클릭·ESC 는 Dialog 가 보장). 폼 모달은 입력
+ *       필드만 children 에 두고 제출/닫기 버튼은 footer 로 올린다 — footer 의 submit 버튼은 form 속성으로
+ *       children 안 폼에 연결해 폼 밖에서도 제출되게 한다(예: form="account-create-form").
  */
 
 /** 모달 너비 — vben dialog(약 520px=lg)를 기본으로, 내용량에 따라 단계 선택. */
@@ -71,30 +75,39 @@ export function ActionModal({
 }: ActionModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={sizeClass[size]}>
-        {/* 헤더: 타이틀 행(좌) + 우측 슬롯. pr-6 으로 닫기 X 자리를 비운다. */}
-        <div className="flex items-center justify-between gap-3 pr-6">
-          <DialogTitle>
-            {title}
-            {titleNote && <span className="ml-1 text-muted-foreground">{titleNote}</span>}
-          </DialogTitle>
-          {headerSlot}
+      <DialogContent className={cn('flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0', sizeClass[size])}>
+        {/* 헤더 섹션: 타이틀 행 + 설명. 하단 구분선으로 본문과 가른다. pr-8 로 우상단 닫기 X 자리를 비운다. */}
+        <div className="flex flex-col gap-1.5 border-b border-border px-5 py-4">
+          <div className="flex items-center justify-between gap-3 pr-8">
+            <DialogTitle className="text-lg font-semibold">
+              {title}
+              {titleNote && <span className="ml-1 font-normal text-muted-foreground">{titleNote}</span>}
+            </DialogTitle>
+            {headerSlot}
+          </div>
+          {description && (
+            <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
+          )}
         </div>
-        {description && <DialogDescription>{description}</DialogDescription>}
 
-        {/* 비동기 본문은 셸이 로딩/에러를 대신 그린다 — ready 면 화면이 넘긴 내용을 그대로 보인다. */}
-        {status === 'loading' ? (
-          <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {statusText?.loading}
-          </p>
-        ) : status === 'error' ? (
-          <p className="py-6 text-sm text-destructive">{statusText?.error}</p>
-        ) : (
-          children
+        {/* 본문 섹션: 넉넉한 패딩 + 세로 스크롤. 셸 max-h 안에서 헤더/푸터를 뺀 나머지를 차지하며 넘치면 스크롤. */}
+        <div className="min-h-0 overflow-y-auto px-5 py-4">
+          {status === 'loading' ? (
+            <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {statusText?.loading}
+            </p>
+          ) : status === 'error' ? (
+            <p className="py-6 text-sm text-destructive">{statusText?.error}</p>
+          ) : (
+            children
+          )}
+        </div>
+
+        {/* 푸터 섹션: footer 가 있을 때만. 상단 구분선 + 우측 정렬 버튼 행. */}
+        {footer && (
+          <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>
         )}
-
-        {footer && <div className="flex justify-end gap-2 pt-2">{footer}</div>}
       </DialogContent>
     </Dialog>
   );

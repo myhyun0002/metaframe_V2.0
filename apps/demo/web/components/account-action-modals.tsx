@@ -80,9 +80,26 @@ function CreateAccountModal({ onClose, onDone }: { onClose: () => void; onDone: 
   }
 
   return (
-    <ActionModal open onOpenChange={(o) => !o && onClose()} title={a.addTitle} description={a.addDesc} size="md">
+    <ActionModal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={a.addTitle}
+      description={a.addDesc}
+      size="md"
+      footer={
+        <>
+          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+            {a.close}
+          </Button>
+          <Button type="submit" form="account-create-form" size="sm" loading={busy} disabled={!valid}>
+            {a.addTitle}
+          </Button>
+        </>
+      }
+    >
       <form
-        className="space-y-3 pt-2"
+        id="account-create-form"
+        className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -99,14 +116,6 @@ function CreateAccountModal({ onClose, onDone }: { onClose: () => void; onDone: 
         <div className="grid gap-1">
           <Label htmlFor="new-pw">{sup.passwordPlaceholder}</Label>
           <Input id="new-pw" type="password" className="h-9" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        </div>
-        <div className="flex justify-end gap-2 pt-1">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            {a.close}
-          </Button>
-          <Button type="submit" size="sm" loading={busy} disabled={!valid}>
-            {a.addTitle}
-          </Button>
         </div>
       </form>
     </ActionModal>
@@ -140,9 +149,20 @@ function PasswordModal({ account, onClose, onDone }: { account: AccountRef; onCl
       titleNote={`— ${account.loginId}`}
       description={a.passwordDesc}
       size="md"
+      footer={
+        <>
+          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+            {a.close}
+          </Button>
+          <Button type="submit" form="account-password-form" size="sm" loading={busy} disabled={!password}>
+            {a.resetPassword}
+          </Button>
+        </>
+      }
     >
       <form
-        className="space-y-3 pt-2"
+        id="account-password-form"
+        className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -151,14 +171,6 @@ function PasswordModal({ account, onClose, onDone }: { account: AccountRef; onCl
         <div className="grid gap-1">
           <Label htmlFor="reset-pw">{a.newPasswordPlaceholder}</Label>
           <Input id="reset-pw" type="password" className="h-9" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onClose}>
-            {a.close}
-          </Button>
-          <Button type="submit" size="sm" loading={busy} disabled={!password}>
-            {a.resetPassword}
-          </Button>
         </div>
       </form>
     </ActionModal>

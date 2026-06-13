@@ -25,7 +25,17 @@
 - **담당 계정**(role-action-modals): ActionModal + AssignmentList.
 - **역할 부여**(account-action-modals): 칩+Select 폐기 → ActionModal + AssignmentList(담당 계정과 동일 체크리스트·사용자 확정). 로딩/에러 3상태 추가.
 - **권한 설정**(role-permission-modal): ActionModal(size=wide·headerSlot=저장 상태) + 격자 네이티브 체크박스 → 공용 Checkbox.
-- **역할 생성·계정 추가·비밀번호 변경**(폼): ActionModal(footer 비움·form 내 버튼).
+- **역할 생성·계정 추가·비밀번호 변경**(폼): ActionModal(footer 에 제출/닫기 + form 속성 연결).
+
+### 4. 셸 시각 디자인 vben 정합 (헤더/본문/푸터 구분선 + 패딩)
+
+초기 셸은 패딩·구분선 없이 조각만 세로로 쌓아 콘텐츠가 모달 가장자리에 붙고 "간이로 막 만든" 꼴이었다(사용자 스샷). vben Modal(`@core/ui-kit/popup-ui/modal.vue` + shadcn dialog) 실측에 맞춰 셸을 세 섹션으로 재설계한다 — 본체는 패딩 없는 세로 flex(`flex flex-col gap-0 overflow-hidden p-0` + `max-h-[85vh]`)이고 여백·구분선은 각 섹션이 소유한다:
+
+- **헤더**: `px-5 py-4 border-b` · 타이틀 `text-lg font-semibold`(+titleNote muted·headerSlot) · 설명 `text-sm text-muted-foreground` · `pr-8` 로 우상단 닫기 X 자리 확보(X 는 DialogContent 가 absolute 로 그림).
+- **본문**: `px-5 py-4 min-h-0 overflow-y-auto` · 헤더/푸터와 같은 px-5 선에 정렬 · 셸 max-h 안에서 넘치면 본문만 스크롤 · status 로딩/에러도 이 섹션 안에서 같은 패딩으로 그린다.
+- **푸터**: footer prop 있을 때만 `px-5 py-3 border-t justify-end gap-2`.
+
+**폼 모달도 같은 구조로 통일**: 제출/닫기 버튼을 children 인라인 행에서 footer prop 으로 올리고, footer 의 submit 버튼은 `form="{id}-form"` 속성으로 children 안 `<form id>` 에 연결해 폼 밖 버튼에서도 제출되게 한다(account-create-form·account-password-form·role-create-form). children 엔 입력 필드만 남아 본문 패딩 안에 정렬된다. AssignmentList·권한 격자는 본문 섹션 패딩 안에서 좌우 정렬(자체 바깥 마진 없음 — 이중 여백 0). DialogContent(계약)는 불변 — 여백·구분선·타이포는 전부 ActionModal 셸 책임.
 
 ## 기각
 
@@ -40,4 +50,4 @@
 
 ## 검증
 
-게이트 green: build·test 280·test:it 233·depcruise(258+113·0위반)·dist 실재·web .mjs 98·demo:check(next build exit 0·Compiled successfully). **死메타0**: 모달 3종 전부 ActionModal·배정 2종 AssignmentList 채택·직접 Dialog 조립/네이티브 체크박스/칩+Select 잔재 0(grep). **데모 시각(§5.2)**: 담당 계정·역할 부여·권한 설정 팝업이 같은 vben 스타일(중앙 카드·fade+zoom 애니·토큰 체크박스·일관 여백)로 열림·회귀 0 — 사용자 확인 몫.
+게이트 green: build·test 280·test:it 233·depcruise(258+113·0위반)·dist 실재·web .mjs 98·demo:check(next build exit 0·Compiled successfully). **死메타0**: 모달 3종 전부 ActionModal·배정 2종 AssignmentList 채택·직접 Dialog 조립/네이티브 체크박스/칩+Select 잔재 0(grep)·셸 props(헤더 구분선·본문 패딩·footer 구분선·form 연결 submit) 전부 실제 적용. **데모 시각(§5.2)**: 5종 모달(담당 계정·역할 부여·권한 설정·역할 생성·계정 추가·비밀번호)이 같은 vben 셸(중앙 카드·헤더/푸터 구분선·넉넉한 본문 패딩·일관 타이포·토큰 체크박스·fade+zoom 애니)로 열림·콘텐츠가 가장자리에 붙지 않음·회귀 0 — 사용자 확인 몫.
