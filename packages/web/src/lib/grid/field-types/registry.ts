@@ -25,6 +25,7 @@ export interface DisplayCtx {
   mode: 'read' | 'draft';
   format?: string | null; // gridFormat 키(read 포맷 — 예: 'number'=천단위)
   options?: Option[]; // select 류 값→라벨 매핑
+  rowId?: string; // 행 식별자(idField 값) — 버튼 컬럼이 자기 컬럼명과 무관하게 행 동작 대상을 디스패치할 때 쓴다
 }
 
 /** 커밋 후 활성 셀 이동 방향(Enter=아래·Tab=좌우·null=제자리). */

@@ -13,6 +13,8 @@ import {
   ManageDomainsUseCase,
   EntitySeedSpec,
   MenuSpec,
+  RequestTenantContext,
+  TENANT_CONTEXT,
   cleanupRetiredScreens,
   seedAuthAdmin,
   seedCommonCodes,
@@ -118,9 +120,9 @@ const ACCOUNTS_DETAILS: DetailSpec[] = [
   },
 ];
 
-// 역할 관리 — 메타 grid 화면(코드 0): 역할 그리드(/admin/roles/grid)에 버튼 컬럼([담당 계정])을 심는다.
-// [담당 계정]=버튼 필드타입(role-accounts 셀 액션→담당 계정 팝업)·[권한 설정]=그리드 버튼(role-permissions·
-// 선택 역할의 메뉴 권한 모달)·[역할 추가]=그리드 버튼. 데모가 registerCellAction/registerButtonHandler 로 붙인다.
+// 역할 관리 — 메타 grid 화면(코드 0): 역할 그리드(/admin/roles/grid)에 버튼 컬럼 2개([담당 계정]·[권한 설정])를
+// 행마다 심는다. 둘 다 버튼 필드타입(셀 액션→행 역할의 모달)이고 [역할 추가]=그리드 버튼(top-right)이다.
+// 데모가 registerCellAction/registerButtonHandler 로 붙인다.
 const ROLES_MENU: MenuSpec = {
   name: 'roles',
   label: '역할 관리',
@@ -136,17 +138,18 @@ const ROLES_MENU: MenuSpec = {
   visible: true,
 };
 
-// 역할 컬럼 — 이름(검색)·설명 + 버튼 컬럼. 버튼 컬럼은 셀 값=역할 id(idField), gridFormat='액션:라벨'.
+// 역할 컬럼 — 이름(검색)·설명 + 버튼 컬럼 2개. 버튼 컬럼은 행 역할 id(idField=id)를 셀 액션에 싣고(버튼
+// 필드타입이 rowId 로 전달), gridFormat='액션:라벨'. 컬럼명은 데이터 필드가 아니라 동작을 가리킨다(서로 달라야 함).
 const ROLES_COLUMNS: ColumnSpec[] = [
   { name: 'name', label: '역할', colType: 'string', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
   { name: 'description', label: '설명', colType: 'string', gridRank: 2, gridAlign: 'left' },
-  { name: 'id', label: '담당 계정', colType: 'string', gridEditor: 'button', gridFormat: 'role-accounts:담당 계정', gridRank: 3, gridAlign: 'center' },
+  { name: 'managedAccounts', label: '담당 계정', colType: 'string', gridEditor: 'button', gridFormat: 'role-accounts:담당 계정', gridRank: 3, gridAlign: 'center' },
+  { name: 'rolePermissions', label: '권한 설정', colType: 'string', gridEditor: 'button', gridFormat: 'role-permissions:권한 설정', gridRank: 4, gridAlign: 'center' },
 ];
 
-// 역할 버튼 — 역할 추가(좌상)·권한 설정(우하·선택 역할 대상). 동작은 role-* 액션 키로 데모가 붙인다.
+// 역할 버튼 — 역할 추가(좌상)뿐. 권한 설정·담당 계정은 행마다 버튼 컬럼으로 일원화했다(그리드 하단 버튼 폐기).
 const ROLES_BUTTONS: ButtonSpec[] = [
   { name: 'roleCreate', label: '역할 추가', action: 'role-create', position: 'top-right', style: 'primary', icon: 'plus', rank: 1 },
-  { name: 'rolePermissions', label: '권한 설정', action: 'role-permissions', position: 'bottom-right', style: 'default', icon: 'shield', rank: 1 },
 ];
 
 // 폐기 화면 경로 — 통합으로 내린 옛 라우트(super 콘솔·도메인 관리)와 account-admin(→accounts·roles 분리)을
@@ -224,6 +227,24 @@ async function main(): Promise<void> {
       } catch {
         /* 이미 존재 — 멱등 */
       }
+    }
+    // 타 도메인(acme·globex) 계정 — super 로 로그인하면 계정 관리 그리드에 전 도메인 계정이 뜨고(cross-domain),
+    // dadmin(default 운영자)으로 로그인하면 default 계정만 보임을 눈으로 확인하게 한다. 직접 로그인 대상이
+    // 아니라(단일 realm) super 의 전역 보기 표본이다. tenant.run 으로 그 도메인 스코프에서 계정을 만든다(멱등).
+    const tenant = app.get<RequestTenantContext>(TENANT_CONTEXT, { strict: false });
+    const domainIdByName = new Map((await domains.list()).map((d) => [d.name, d.id]));
+    const tenantAccounts = [
+      { domain: 'acme', loginId: 'acme-admin', name: 'acme 운영자', password: 'acme1234', isAdmin: true },
+      { domain: 'acme', loginId: 'acme-user', name: 'acme 사용자', password: 'acme1234' },
+      { domain: 'globex', loginId: 'globex-admin', name: 'globex 운영자', password: 'globex1234', isAdmin: true },
+      { domain: 'globex', loginId: 'globex-user', name: 'globex 사용자', password: 'globex1234' },
+    ];
+    for (const acc of tenantAccounts) {
+      const domainId = domainIdByName.get(acc.domain);
+      if (domainId == null) continue;
+      await tenant.run(domainId, () =>
+        accounts.ensureUser({ loginId: acc.loginId, name: acc.name, password: acc.password, isAdmin: acc.isAdmin }),
+      );
     }
     // 기본 도메인의 운영자(admin) — is_admin + admin 역할(전 권한)이라 위임 경계 안에서 자유롭게 관리한다.
     const dadmin = await accounts.ensureUser({

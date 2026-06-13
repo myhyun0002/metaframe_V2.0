@@ -14,13 +14,11 @@ import {
 } from '@metaframe/web/components/ui/dialog';
 import {
   AccountView,
-  RoleView,
   accountsOfRole,
   assignRole,
   createRole,
   listAccounts,
   listRoles,
-  myAuthority,
   revokeRole,
 } from '@metaframe/web/lib/tenant-admin-client';
 import { RoleModalRequest, setRoleModalListener } from '@/lib/role-actions';
@@ -34,21 +32,15 @@ const adm = messages.b2b.admin;
  * 역할 관리 화면의 모달 호스트 — 그리드 버튼/버튼 컬럼이 이벤트 버스로 보낸 신호를 받아 모달을 띄운다.
  *
  * 역할: layout 에 한 번 마운트되어 role-actions 의 이벤트 버스를 구독한다. 역할 생성·권한 설정(메뉴 권한
- *       모달·s1)·담당 계정(역할↔계정 부여) 모달을 종류별로 렌더한다. 위임 가능 권한 판정(canGrant)은
- *       현재 사용자 권한(myAuthority)으로 만든다 — 서버가 최종 강제이므로 편의 필터다. 변경 후 그리드를
+ *       모달·s1)·담당 계정(역할↔계정 부여) 모달을 종류별로 렌더한다. 변경 후 그리드를
  *       재조회(router.refresh)해 메타 grid 가 새 상태를 보이게 한다.
  */
 export function RoleActionModals() {
   const router = useRouter();
   const [req, setReq] = useState<RoleModalRequest | null>(null);
-  const [auth, setAuth] = useState<{ keys: string[]; full: boolean }>({ keys: [], full: false });
 
   useEffect(() => {
     setRoleModalListener(setReq);
-    // 위임 경계 UI 용 — 현재 사용자가 줄 수 있는 권한(편의·서버 최종 강제).
-    myAuthority()
-      .then((m) => setAuth({ keys: m.keys, full: m.full }))
-      .catch(() => setAuth({ keys: [], full: false }));
     return () => setRoleModalListener(null);
   }, []);
 
@@ -57,12 +49,10 @@ export function RoleActionModals() {
     router.refresh();
     close();
   };
-  const canGrant = (key: string) => auth.full || auth.keys.includes(key);
 
   if (!req) return null;
   if (req.kind === 'create') return <CreateRoleModal onClose={close} onDone={refreshClose} />;
-  if (req.kind === 'permissions')
-    return <RolePermissionModal role={req.role} canGrant={canGrant} onClose={refreshClose} />;
+  if (req.kind === 'permissions') return <RolePermissionModal roleId={req.roleId} onClose={refreshClose} />;
   return <RoleAccountsModal roleId={req.roleId} onClose={close} />;
 }
 
@@ -89,7 +79,7 @@ function CreateRoleModal({ onClose, onDone }: { onClose: () => void; onDone: () 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
         <DialogTitle>{adm.createRole}</DialogTitle>
-        <DialogDescription>{a.rolesCardDesc}</DialogDescription>
+        <DialogDescription>{a.createRoleDesc}</DialogDescription>
         <form
           className="space-y-3 pt-2"
           onSubmit={(e) => {
@@ -109,7 +99,7 @@ function CreateRoleModal({ onClose, onDone }: { onClose: () => void; onDone: () 
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               {a.close}
             </Button>
-            <Button type="submit" size="sm" disabled={busy || !form.name.trim()}>
+            <Button type="submit" size="sm" loading={busy} disabled={!form.name.trim()}>
               {adm.createRole}
             </Button>
           </div>
@@ -172,12 +162,12 @@ function RoleAccountsModal({ roleId, onClose }: { roleId: string; onClose: () =>
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg">
         <DialogTitle>
           {a.assignRole}
           {roleName && <span className="ml-1 text-muted-foreground">— {roleName}</span>}
         </DialogTitle>
-        <DialogDescription>{a.rolesCardDesc}</DialogDescription>
+        <DialogDescription>{a.roleAccountsDesc}</DialogDescription>
         {loading ? (
           <p className="py-8 text-sm text-muted-foreground">{messages.b2b.loading}</p>
         ) : error ? (
@@ -185,24 +175,29 @@ function RoleAccountsModal({ roleId, onClose }: { roleId: string; onClose: () =>
         ) : accounts.length === 0 ? (
           <p className="py-6 text-sm text-muted-foreground">{adm.empty}</p>
         ) : (
-          <ul className="max-h-[60vh] divide-y overflow-auto rounded-md border border-border">
-            {accounts.map((acc) => {
-              const on = held.has(acc.id);
-              return (
-                <li key={acc.id} className="flex items-center gap-2 px-3 py-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    disabled={busy}
-                    onChange={() => void toggle(acc.id, on)}
-                    aria-label={`${acc.loginId} ${a.assignRole}`}
-                  />
-                  <span className="font-medium">{acc.loginId}</span>
-                  <span className="text-muted-foreground">{acc.name}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="overflow-hidden rounded-md border border-border">
+            <div className="border-b bg-muted/30 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+              {a.accountsTitle} ({accounts.length})
+            </div>
+            <ul className="max-h-[60vh] divide-y overflow-auto">
+              {accounts.map((acc) => {
+                const on = held.has(acc.id);
+                return (
+                  <li key={acc.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      disabled={busy}
+                      onChange={() => void toggle(acc.id, on)}
+                      aria-label={`${acc.loginId} ${a.assignRole}`}
+                    />
+                    <span className="font-medium">{acc.loginId}</span>
+                    <span className="text-muted-foreground">{acc.name}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
         <div className="flex justify-end pt-2">
           <Button variant="outline" size="sm" onClick={onClose}>

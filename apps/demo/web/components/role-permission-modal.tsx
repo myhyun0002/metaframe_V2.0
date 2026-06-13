@@ -16,6 +16,7 @@ import {
   addMenuAuthority,
   getMenuTreeClient,
   grantPermission,
+  listRoles,
   removeMenuAuthority,
   revokePermission,
   rolePermissions,
@@ -36,8 +37,7 @@ const ACTIONS = ['read', 'create', 'update', 'delete'] as const;
 type Action = (typeof ACTIONS)[number];
 
 interface Props {
-  role: RoleView;
-  canGrant: (key: string) => boolean;
+  roleId: string;
   onClose: () => void;
 }
 
@@ -119,7 +119,9 @@ function SaveStatus({ busy, saved }: { busy: boolean; saved: boolean }) {
  *       死메타 0). 헤더에 "저장 중…/저장됨"으로 피드백을 보이고, 실패하면 낙관적 변경을 되돌리고 토스트로
  *       사유를 알린다(서버가 @admin·위임 경계·테넌트를 최종 강제).
  */
-export function RolePermissionModal({ role, canGrant, onClose }: Props) {
+export function RolePermissionModal({ roleId, onClose }: Props) {
+  // 셀 액션은 역할 id 만 싣고 오므로, 이름·설명은 역할 목록에서 받아 맞춘다(담당 계정 모달과 동형).
+  const [role, setRole] = useState<RoleView | null>(null);
   const [tree, setTree] = useState<MenuNode[] | null>(null);
   const [rolePerms, setRolePerms] = useState<Set<string>>(new Set());
   // 이 역할에게 가시(authority 에 역할명 포함)한 메뉴 id 집합 — 조회 컬럼의 체크 상태.
@@ -130,10 +132,10 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  // 트리에서 이 역할에 가시(authority 포함)인 SCREEN 메뉴 id 집합을 푼다 — 조회 칸 초기/재조회 상태.
-  function readMenuIdsFrom(menus: MenuNode[]): Set<string> {
+  // 트리에서 이 역할(이름 기준)에 가시(authority 포함)인 SCREEN 메뉴 id 집합을 푼다 — 조회 칸 초기/재조회 상태.
+  function readMenuIdsFrom(menus: MenuNode[], roleName: string): Set<string> {
     const ids = collectPermissionScreens(menus)
-      .filter((s) => (s.authority ?? []).includes(role.name))
+      .filter((s) => (s.authority ?? []).includes(roleName))
       .map((s) => s.id);
     return new Set(ids);
   }
@@ -144,11 +146,21 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
       setLoading(true);
       setError(false);
       try {
-        const [menus, keys] = await Promise.all([getMenuTreeClient(), rolePermissions(role.id)]);
+        const [menus, keys, roles] = await Promise.all([
+          getMenuTreeClient(),
+          rolePermissions(roleId),
+          listRoles(),
+        ]);
         if (!alive) return;
+        const found = roles.find((r) => r.id === roleId);
+        if (!found) {
+          setError(true);
+          return;
+        }
+        setRole(found);
         setTree(menus);
         setRolePerms(new Set(keys));
-        setReadMenus(readMenuIdsFrom(menus));
+        setReadMenus(readMenuIdsFrom(menus, found.name));
         setSelectedId(menus[0]?.id ?? null);
       } catch {
         if (alive) setError(true);
@@ -159,23 +171,23 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
     return () => {
       alive = false;
     };
-  }, [role.id, role.name]);
+  }, [roleId]);
 
   /** 서버에서 역할 권한 키를 재조회해 CUD 체크 상태를 서버 실제값과 맞춘다(死메타 0). */
   async function reconcilePerms() {
-    setRolePerms(new Set(await rolePermissions(role.id)));
+    setRolePerms(new Set(await rolePermissions(roleId)));
   }
 
   /** 서버에서 메뉴 트리를 재조회해 조회(가시성) 체크 상태를 서버 실제값과 맞춘다(死메타 0). */
   async function reconcileTree() {
     const menus = await getMenuTreeClient();
     setTree(menus);
-    setReadMenus(readMenuIdsFrom(menus));
+    if (role) setReadMenus(readMenuIdsFrom(menus, role.name));
   }
 
   /** 조회(가시성) 토글 — authority 부여/회수(+데이터 화면은 `{base}:read` 동반). 낙관적·성공 시 재조회·실패 롤백. */
   async function toggleRead(menuId: string, base: string, isData: boolean, currentlyOn: boolean) {
-    if (busy) return;
+    if (busy || !role) return;
     const prevReads = readMenus;
     const prevPerms = rolePerms;
     const nextReads = new Set(prevReads);
@@ -195,10 +207,10 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
     try {
       if (currentlyOn) {
         await removeMenuAuthority(menuId, role.name);
-        if (isData) await revokePermission(role.id, readKey);
+        if (isData) await revokePermission(roleId, readKey);
       } else {
         await addMenuAuthority(menuId, role.name);
-        if (isData) await grantPermission(role.id, readKey);
+        if (isData) await grantPermission(roleId, readKey);
       }
       await Promise.all([reconcileTree(), reconcilePerms()]);
       setSaved(true);
@@ -222,8 +234,8 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
     setBusy(true);
     setSaved(false);
     try {
-      if (currentlyHas) await revokePermission(role.id, key);
-      else await grantPermission(role.id, key);
+      if (currentlyHas) await revokePermission(roleId, key);
+      else await grantPermission(roleId, key);
       await reconcilePerms();
       setSaved(true);
     } catch (err) {
@@ -243,7 +255,8 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
       <DialogContent className="max-w-5xl">
         <div className="flex items-center justify-between gap-3 pr-6">
           <DialogTitle>
-            {mx.title} — {role.name}
+            {mx.title}
+            {role && <span className="ml-1 text-muted-foreground">— {role.name}</span>}
           </DialogTitle>
           <SaveStatus busy={busy} saved={saved} />
         </div>
@@ -310,11 +323,7 @@ export function RolePermissionModal({ role, canGrant, onClose }: Props) {
                               );
                             }
                             const key = menuCrudKey(screen.base, ac as Action);
-                            const cell = cudCellState({
-                              has: rolePerms.has(key),
-                              busy,
-                              canGrant: canGrant(key),
-                            });
+                            const cell = cudCellState({ has: rolePerms.has(key), busy });
                             return (
                               <td key={ac} className="py-1 text-center">
                                 <input

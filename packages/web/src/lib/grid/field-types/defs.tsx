@@ -732,16 +732,18 @@ registerFieldType({
   paste: (c) => c,
 });
 
-// 버튼 셀 — 행 단위 동작 버튼을 그린다(표시 전용·잠금). gridFormat='action:label' 이 동작 키와 버튼 문구를,
-// 셀 값이 행 식별자(예: 역할 id)를 싣는다. 클릭하면 등록된 셀 액션(registerCellAction)을 값과 함께 부른다.
-// 동작이 등록 안 된 액션이면 버튼을 비활성으로 그려(死버튼 0) 무엇을 붙여야 하는지 드러낸다.
+// 버튼 셀 — 행 단위 동작 버튼을 그린다(표시 전용·잠금). gridFormat='action:label' 이 동작 키와 버튼 문구를
+// 싣는다. 클릭하면 등록된 셀 액션(registerCellAction)을 행 식별자(idField 값=ctx.rowId)와 함께 부른다 —
+// 컬럼 자체는 데이터 필드에 묶이지 않아 한 그리드에 버튼 컬럼을 여러 개 둘 수 있다(컬럼명만 서로 다르면 된다).
+// rowId 가 없으면(편집 그리드 등) 셀 값을 폴백으로 쓴다. 동작이 등록 안 된 액션이면 버튼을 비활성으로
+// 그려(死버튼 0) 무엇을 붙여야 하는지 드러낸다.
 registerFieldType({
   key: 'button',
   lock: 'always',
   display: (v, ctx) => {
     const { action, label } = parseButtonFormat(ctx.format);
     if (!action) return null;
-    const value = String(v ?? '');
+    const value = ctx.rowId ?? String(v ?? '');
     const enabled = hasCellAction(action);
     return (
       <Button

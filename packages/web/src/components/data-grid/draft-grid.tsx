@@ -1107,7 +1107,12 @@ export function DraftGrid({
           // 참조 컬럼(행에 __display 동반 키)은 표시명 우선·미매칭은 원본 폴백, 원본 식별자는 툴팁으로.
           if (displayMode === 'read' && !ft.edit?.modeless && !isEditing) {
             const display = refDisplay(row.values, def.key);
-            const node = ft.display(display.value, { mode: 'read', format: def.format, options: cellOptions(def, row.values) });
+            const node = ft.display(display.value, {
+              mode: 'read',
+              format: def.format,
+              options: cellOptions(def, row.values),
+              rowId: row.serverId,
+            });
             const content = display.title === undefined ? node : <span title={display.title}>{node}</span>;
             return col.width != null ? <div className="truncate px-4">{content}</div> : content;
           }

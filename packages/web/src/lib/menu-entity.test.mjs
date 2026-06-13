@@ -101,19 +101,12 @@ test('collectPermissionScreens 는 모든 SCREEN(데이터·시스템) 을 평�
   assert.deepEqual(screens[0].authority, ['viewer']);
 });
 
-test('cudCellState 는 조회와 독립 — 조회를 꺼둬도 CUD 를 켤 수 있다', () => {
-  // 위임 가능·진행 중 아님이면 조회 상태와 무관하게 활성(독립 게이팅).
-  assert.deepEqual(cudCellState({ has: false, busy: false, canGrant: true }), {
-    checked: false,
-    disabled: false,
-  });
-  // 위임 불가면 잠긴다(서버가 최종 강제·UI 는 미리 못 줄 칸을 가린다).
-  assert.deepEqual(cudCellState({ has: true, busy: false, canGrant: false }), {
-    checked: true,
-    disabled: true,
-  });
+test('cudCellState 는 조회·위임과 독립 — 진행 중이 아니면 항상 켤 수 있다', () => {
+  // 위임 가능 여부를 보지 않는다 — 체크는 늘 열려 있고(서버가 최종 강제) 진행 중일 때만 잠긴다.
+  assert.deepEqual(cudCellState({ has: false, busy: false }), { checked: false, disabled: false });
+  assert.deepEqual(cudCellState({ has: true, busy: false }), { checked: true, disabled: false });
   // 진행 중이면 잠긴다(중복 토글 방지).
-  assert.equal(cudCellState({ has: false, busy: true, canGrant: true }).disabled, true);
+  assert.equal(cudCellState({ has: false, busy: true }).disabled, true);
 });
 
 test('readCellState 는 가시성 멤버십을 그대로 비추고 진행 중일 때만 잠근다', () => {

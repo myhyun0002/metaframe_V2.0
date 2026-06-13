@@ -51,6 +51,10 @@ export const messages = {
       accountsTitle: '계정',
       accountsDesc: '아이디·이름으로 찾고, 행을 눌러 운영하세요.',
       addTitle: '새 계정',
+      addDesc: '아이디·이름·비밀번호로 새 계정을 만들어요.', // 계정 추가 모달 한 줄 설명
+      passwordDesc: '새 비밀번호를 입력하면 바로 적용돼요.', // 비밀번호 변경 모달 한 줄 설명
+      createRoleDesc: '이름·설명으로 새 역할을 만들어요.', // 역할 추가 모달 한 줄 설명
+      roleAccountsDesc: '이 역할을 가질 계정을 골라요.', // 담당 계정 모달 한 줄 설명
       panelTitle: '계정 운영',
       panelDesc: '선택한 계정의 레벨·상태·비밀번호·역할을 운영해요.',
       rolesCardDesc: '역할마다 화면(CRUD)·버튼 권한을 설정해요.',

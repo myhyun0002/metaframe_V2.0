@@ -93,7 +93,7 @@ function CreateAccountModal({ onClose, onDone }: { onClose: () => void; onDone: 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
         <DialogTitle>{a.addTitle}</DialogTitle>
-        <DialogDescription>{a.accountsDesc}</DialogDescription>
+        <DialogDescription>{a.addDesc}</DialogDescription>
         <form
           className="space-y-3 pt-2"
           onSubmit={(e) => {
@@ -117,7 +117,7 @@ function CreateAccountModal({ onClose, onDone }: { onClose: () => void; onDone: 
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               {a.close}
             </Button>
-            <Button type="submit" size="sm" disabled={busy || !valid}>
+            <Button type="submit" size="sm" loading={busy} disabled={!valid}>
               {a.addTitle}
             </Button>
           </div>
@@ -152,7 +152,7 @@ function PasswordModal({ account, onClose, onDone }: { account: AccountRef; onCl
         <DialogTitle>
           {a.resetPassword} — {account.loginId}
         </DialogTitle>
-        <DialogDescription>{a.newPasswordPlaceholder}</DialogDescription>
+        <DialogDescription>{a.passwordDesc}</DialogDescription>
         <form
           className="space-y-3 pt-2"
           onSubmit={(e) => {
@@ -160,12 +160,15 @@ function PasswordModal({ account, onClose, onDone }: { account: AccountRef; onCl
             void submit();
           }}
         >
-          <Input type="password" className="h-9" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <div className="grid gap-1">
+            <Label htmlFor="reset-pw">{a.newPasswordPlaceholder}</Label>
+            <Input id="reset-pw" type="password" className="h-9" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               {a.close}
             </Button>
-            <Button type="submit" size="sm" disabled={busy || !password}>
+            <Button type="submit" size="sm" loading={busy} disabled={!password}>
               {a.resetPassword}
             </Button>
           </div>

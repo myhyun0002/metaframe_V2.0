@@ -4,6 +4,13 @@
 
 ---
 
+## 2026-06-13 · 계정·역할·권한 화면 결함 수정 + UI/UX (ADR 0086·0087·0088)
+
+- **무엇을**: 메타 전환된 계정·역할 화면(0082~0085) 위 4가지 결함·UX 를 한 번에. **① 권한 모달 CUD 항상 활성(0086)**: `cudCellState({has,busy})` 로 `canGrant` 게이트 제거 — 조회·생성·수정·삭제 체크는 위임 여부와 무관하게 늘 켤 수 있다(서버 403 롤백이 최종 강제). 위임 게이팅 클라 헬퍼 `myAuthority`(실측 버그: `me.isSuper` 평면을 읽어 super 도 항상 false — 실제는 `me.principal.isSuper`)·`myPermissionKeys`(소비처 0) 제거. **② 모달 UI 통일(순수 UI)**: 계정/역할 6 모달에 Button `loading` 스피너(§7.5)·PasswordModal Label+Input 쌍·일관된 한 줄 설명(messages.ts 단일출처에 addDesc/passwordDesc/createRoleDesc/roleAccountsDesc 추가)·담당 계정 모달 넓힘(max-w-lg)+sticky 헤더+건수. **③ 역할 그리드 [권한 설정] 버튼 컬럼(0087)**: `DisplayCtx.rowId`(idField 값) additive 추가→버튼 필드타입이 컬럼명과 무관하게 행 id 디스패치(`(menu_id,name)` 유일과 양립)→[담당 계정]·[권한 설정] 두 버튼 컬럼 나란히·그리드 하단 [권한 설정] 폐기·`role-permissions` 그리드 버튼→셀 액션 전환·`RolePermissionModal` 이 roleId 로 역할 해석(담당 계정 모달 동형). **④ 계정 그리드 도메인 스코프 가시화(0088)**: 백엔드(0083 super=cross-domain·admin=자기 도메인) 보존·확인 + `TENANT_CONTEXT`/`RequestTenantContext` backend 루트 export(additive)→데모 시드가 `tenant.run(domainId,…)` 로 acme/globex 에 계정 생성(super 전역 보기 표본).
+- **검증결과**: build ✓ · test **280** ✓ · test:it **230**(+1: 계정 그리드 super cross-domain·admin 자기 도메인 스코프 강제) ✓ · depcruise ✓(256+95mod·위반0) · dist ✓ · **demo:check(next build) ✓** · web .mjs **70**(cudCellState canGrant 제거 반영). **死메타0**: 권한 모달 토글 후 서버 재조회 경로 불변·계정 그리드 스코프 it·버튼 컬럼 미등록 비활성. **화면 미확인**(§5.2 — fresh seed 후 사용자 일괄). demo:check 경고는 기존 I-52(pretendard @import)뿐.
+- **계약(§8.3)**: 호환 불가 — `cudCellState` 시그니처(canGrant 제거)·`myAuthority`/`myPermissionKeys` export 제거(0086). additive — `DisplayCtx.rowId`(0087)·`TENANT_CONTEXT`/`TenantContext`/`RequestTenantContext` export(0088). 백엔드 권한 경로·시드 형상 불변. L2 통보 묶음(0052~0088) 합류.
+- **데모 시각 스모크(사용자·fresh seed 필요·I-46)**: ① 권한 모달(super/admin) 조회·생성·수정·삭제 체크 전부 활성·토글 후 "저장됨" ② 6 모달 저장 중 스피너·비번 Label·담당 계정 sticky 헤더 ③ /roles 각 행 [담당 계정]·[권한 설정] 두 버튼 → 각 모달 ④ super 로그인=계정 그리드에 acme/globex/default 전부·dadmin 로그인=default 만.
+
 ## 2026-06-13 · 계정·역할 화면 메타화 s1 — 권한 모달 독립 게이팅 + 즉시반영 재조회 확인 (ADR 0082)
 
 - **무엇을**: 작동 불능이던 역할 권한 모달(`roles/role-permission-modal.tsx`)을 재작성. **① 독립 게이팅**: 생성·수정·삭제 체크박스의 `!readOn`(조회 선행) 게이트 제거 — 조회를 꺼둔 채로도 CUD 를 켤 수 있다(백엔드 `grantPermissionToRole` 은 read 선행을 요구하지 않음을 실측). `canGrant`(위임)만 유지. **② 토글 후 서버 재조회**: 각 토글 성공 시 `rolePermissions`/메뉴 트리 authority 를 재조회해 화면을 서버 truth 로 맞춘다(설정이 진짜 반영됐는지 매 토글 확인 = 死메타 0 증거). **③ 즉시반영 피드백**: 헤더에 "저장 중…/저장됨"(스피너/체크). 별도 저장 버튼 없음(앱 낙관적 토글 패턴 일관). **④ 게이팅 셀 상태 = L1 순수 함수**: `cudCellState`(read 인자 없음=독립 게이팅을 타입으로 못박음)·`readCellState` 를 `menu-entity.ts` 에 추가·`.mjs` 가 "조회 꺼둬도 CUD 활성"을 핀(회귀 방지).
