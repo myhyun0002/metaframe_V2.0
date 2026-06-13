@@ -5,7 +5,10 @@ import { ChevronsLeft, ChevronsRight, Menu, Pin, PinOff } from 'lucide-react';
 import { SidebarNav } from '@metaframe/web/components/layout/sidebar-nav';
 import { HeaderMenu, MixedIconColumn, entryContainsActive } from '@metaframe/web/components/layout/shell-menu';
 import { usePathname } from 'next/navigation';
+import { Minimize2 } from 'lucide-react';
 import { useSidebarDrag } from '@metaframe/web/components/layout/use-sidebar-drag';
+import { TabBar } from '@metaframe/web/components/layout/tab-bar';
+import { TabsProvider, useTabs } from '@metaframe/web/lib/tabs';
 import { useLayout } from '@metaframe/web/lib/layout';
 import {
   CONTENT_COMPACT_WIDTH,
@@ -18,7 +21,7 @@ import {
   Z_INDEX_BASE,
 } from '@metaframe/web/lib/layout';
 import type { HeaderMode, LayoutMode } from '@metaframe/web/lib/layout';
-import type { NavEntry } from '@metaframe/web/lib/nav';
+import type { NavEntry, NavItem } from '@metaframe/web/lib/nav';
 import { messages } from '@metaframe/web/lib/messages';
 import { cn } from '@metaframe/web/lib/utils';
 
@@ -35,6 +38,8 @@ import { cn } from '@metaframe/web/lib/utils';
  */
 export function AppShell({
   navTree,
+  navItems,
+  affixPaths,
   logo,
   breadcrumb,
   headerActions,
@@ -42,6 +47,10 @@ export function AppShell({
 }: {
   // 사이드바·헤더·믹스드 메뉴가 공통으로 쓰는 그룹 트리(DB 메뉴).
   navTree: NavEntry[];
+  // 평면 화면 목록 — 탭 라벨·아이콘 해석에 쓴다(DB 메뉴).
+  navItems: NavItem[];
+  // 항상 열려 있는 고정 탭 경로(보통 홈 /dashboard) — 없으면 빈 배열.
+  affixPaths?: string[];
   // 브랜드 마크(로고+상호명) — 모드에 따라 사이드바 상단 또는 헤더 좌측에 놓인다.
   logo: React.ReactNode;
   // 현재 위치 표시(평면 화면 목록 기반) — 사이드바형 모드의 헤더 좌측.
@@ -50,31 +59,70 @@ export function AppShell({
   headerActions: React.ReactNode;
   children: React.ReactNode;
 }) {
+  // 탭 스토어를 셸 전체에 깔아 탭바·콘텐츠 새로고침 key 가 같은 출처를 본다.
+  return (
+    <TabsProvider navItems={navItems} affixPaths={affixPaths}>
+      <AppShellBody navTree={navTree} logo={logo} breadcrumb={breadcrumb} headerActions={headerActions}>
+        {children}
+      </AppShellBody>
+    </TabsProvider>
+  );
+}
+
+function AppShellBody({
+  navTree,
+  logo,
+  breadcrumb,
+  headerActions,
+  children,
+}: {
+  navTree: NavEntry[];
+  logo: React.ReactNode;
+  breadcrumb: React.ReactNode;
+  headerActions: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const { preferences, isMobile, setLayout } = useLayout();
+  const { refreshKey } = useTabs();
   // 모바일은 vben 동형으로 항상 sidebar-nav 로 강제한다(드로어 동작).
   const mode: LayoutMode = isMobile ? 'sidebar-nav' : preferences.layout;
 
   const scrollRef = React.useRef<HTMLElement>(null);
   const headerHidden = useHeaderAutoHide(preferences.headerMode, scrollRef);
+  // 최대화(full-content) 해제 시 돌아갈 직전 모드를 기억한다.
+  const lastNonFull = React.useRef<LayoutMode>('sidebar-nav');
 
   const isFullContent = mode === 'full-content';
   const isHeaderNav = mode === 'header-nav';
   const isMixedNav = mode === 'mixed-nav';
   const isHeaderMixedNav = mode === 'header-mixed-nav';
+  if (!isFullContent) lastNonFull.current = mode;
   // 사이드바를 가진 모드(헤더 전용·풀콘텐츠 제외).
   const hasSidebar = !isFullContent && !isHeaderNav;
   // 헤더가 위에 가로로 걸치는 모드(헤더 메뉴/믹스드) — 구조 분기.
   const headerOnTop = isHeaderNav || isMixedNav;
 
+  // 새로고침 시 화면 컴포넌트를 재마운트(재요청)하려고 본문을 refreshKey 로 감싼다(keep-alive=상태 외부화·ADR 0077).
+  const keyedChildren = <React.Fragment key={refreshKey}>{children}</React.Fragment>;
+
   if (isFullContent) {
     return (
-      <main ref={scrollRef} className="h-dvh overflow-auto bg-background-deep">
-        {children}
+      <main ref={scrollRef} className="relative h-dvh overflow-auto bg-background-deep">
+        {keyedChildren}
+        {/* 최대화 해제 — 셸이 숨었으니 떠 있는 버튼으로 직전 모드로 돌아간다. */}
+        <button
+          type="button"
+          onClick={() => setLayout({ layout: lastNonFull.current })}
+          aria-label={messages.tabbar.restore}
+          className="fixed right-4 top-4 z-[300] flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground shadow-md transition-colors hover:bg-muted"
+        >
+          <Minimize2 className="h-4 w-4" />
+        </button>
       </main>
     );
   }
 
-  const content = <ShellContent scrollRef={scrollRef} contentCompact={preferences.contentCompact}>{children}</ShellContent>;
+  const content = <ShellContent scrollRef={scrollRef} contentCompact={preferences.contentCompact}>{keyedChildren}</ShellContent>;
 
   return (
     <div className="relative flex h-dvh w-full overflow-hidden">
@@ -93,6 +141,8 @@ export function AppShell({
           navTree={navTree}
           actions={headerActions}
         />
+        {/* 탭바 — 헤더 아래 한 줄(열린 화면 다중 탭). 헤더와 함께 자동 숨김 영역 밖이라 항상 보인다. */}
+        <TabBar />
 
         {/* 헤더가 위에 걸치는 모드: 헤더 아래 [사이드바][콘텐츠] 행 */}
         {headerOnTop ? (

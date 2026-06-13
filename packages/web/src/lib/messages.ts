@@ -589,6 +589,22 @@ export const messages = {
     sidebar: '사이드바',
     sidebarExpandOnHover: 'hover 펼침 고정', // 켜면 항상 펼침, 끄면 hover 시에만 펼침
   },
+  // 탭바(다중 탭) — 탭 컨텍스트 메뉴·툴바·접근명. 한 곳에서 일관된 톤.
+  tabbar: {
+    close: '닫기',
+    pin: '고정',
+    unpin: '고정 해제',
+    maximize: '최대화',
+    restore: '최대화 해제',
+    reload: '새로고침',
+    closeLeft: '왼쪽 탭 닫기',
+    closeRight: '오른쪽 탭 닫기',
+    closeOther: '다른 탭 닫기',
+    closeAll: '모든 탭 닫기',
+    more: '전체 탭',
+    scrollLeft: '왼쪽으로 스크롤',
+    scrollRight: '오른쪽으로 스크롤',
+  },
   // B2B 멀티테넌트 운영 영역(super 콘솔·도메인 선택기·admin 관리) 문구 — 한 곳에서 일관된 톤.
   tenant: {
     switcher: '활성 도메인',

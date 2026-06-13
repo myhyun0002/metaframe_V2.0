@@ -38,6 +38,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <RoleActionModals />
       <AppShell
         navTree={navTree}
+        navItems={navItems}
+        affixPaths={['/dashboard']}
         logo={
           // 상호명(로고) 클릭 = 기본 화면(/dashboard)으로 — 어드민 관례의 "홈" 도착지.
           <Link
