@@ -6,5 +6,5 @@ import type { ScreenComponent } from '@metaframe/web/components/grid/grid-screen
 export type ScreenModule = { default: ScreenComponent };
 
 export const screenMap: Record<string, () => Promise<ScreenModule>> = {
-  'home': () => import('@/screens/home'),
+  'dashboard': () => import('@/screens/dashboard'),
 };

@@ -52,15 +52,15 @@ const DEMO_CODE_GROUPS: CodeGroupSpec[] = [
   },
 ];
 
-// 데모 홈 — 내장 템플릿이 아닌 커스텀 화면(web/screens/home.tsx)을 pageMap 으로 렌더한다.
+// 데모 홈(대시보드) — 내장 템플릿이 아닌 커스텀 화면(web/screens/dashboard.tsx)을 pageMap 으로 렌더한다.
 // template 값이 화면 파일 상대경로라는 커스텀 화면 규약 자체가 스모크 검증 대상이다.
 const HOME_MENU: MenuSpec = {
   name: 'dashboard',
-  label: '홈',
+  label: '대시보드',
   path: '/dashboard',
   menuType: 'SCREEN',
-  icon: 'home',
-  template: 'home',
+  icon: 'layout-dashboard',
+  template: 'dashboard',
   rank: 0,
   visible: true,
 };
