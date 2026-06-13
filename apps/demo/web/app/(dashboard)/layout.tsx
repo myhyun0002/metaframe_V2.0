@@ -1,6 +1,9 @@
+import Link from 'next/link';
+import { Boxes } from 'lucide-react';
 import { CommandPaletteProvider } from '@metaframe/web/components/layout/command-palette';
-import { AppTopbar } from '@metaframe/web/components/layout/app-topbar';
-import { DesktopSidebar } from '@metaframe/web/components/layout/desktop-sidebar';
+import { AppShell } from '@metaframe/web/components/layout/app-shell';
+import { Breadcrumb } from '@metaframe/web/components/layout/breadcrumb';
+import { HeaderActions } from '@metaframe/web/components/layout/header-actions';
 import { getMenuTree, getMe } from '@metaframe/web/lib/api';
 import { toNavItems, toNavTree } from '@metaframe/web/lib/nav';
 import { DemoOptionSources } from '@/lib/demo-option-sources';
@@ -9,12 +12,13 @@ import { RoleActionModals } from '@/components/role-action-modals';
 import { messages } from '@/lib/messages';
 
 /**
- * 어드민 앱 셸 레이아웃 — 사이드바 + 상단바 + 본문의 3구획(§7.0 A).
+ * 어드민 앱 셸 레이아웃 — vben 7 레이아웃 모드 셸(AppShell) 위에 데모 화면을 얹는다(§7.0 A).
  *
  * 역할: 모든 대시보드 화면이 공유하는 셸. 서버에서 메뉴 트리(GET /menus)를 받아 두 형태로 만든다 —
- * 사이드바·모바일 시트는 그룹 트리(상위 MENU 접기/펼치기), ⌘K·브레드크럼은 평면 화면 목록. 메뉴는
- * 코드가 아니라 DB 메타가 출처다. 데모 브랜딩("metaframe demo")은 셸 컴포넌트 props 로 주입한다 —
- * 프레임워크 기본값+재정의(§8.4) 배선의 표본. 각 페이지는 본문(children, 캐치올 엔진)에만 들어온다.
+ * 사이드바·헤더·믹스드 메뉴는 그룹 트리, 브레드크럼은 평면 화면 목록. 메뉴는 코드가 아니라 DB 메타가
+ * 출처다. 셸의 껍데기(레이아웃·트랜지션)는 vben 이지만 알맹이(메뉴 네비·헤더 위젯·본문 그리드)는 그대로
+ * 동작한다. 데모 브랜딩("metaframe demo")은 로고·HeaderActions props 로 주입한다(프레임워크 기본값+재정의
+ * §8.4). 각 페이지는 본문(children, 캐치올 엔진)에만 들어온다.
  * 운영: 메뉴 fetch 가 실패해도 셸은 빈 네비로 살아남고(getMenuTree 가 []로 떨어뜨림), 본문의 화면이
  * 연결 실패를 error 경계로 안내한다.
  */
@@ -22,7 +26,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // 메뉴 트리와 현재 사용자(인증 호스트면 principal, 아니면 null)를 함께 받는다.
   const [tree, me] = await Promise.all([getMenuTree(), getMe()]);
   const navItems = toNavItems(tree); // 평면(⌘K·브레드크럼)
-  const navTree = toNavTree(tree); // 그룹 트리(사이드바·모바일 시트)
+  const navTree = toNavTree(tree); // 그룹 트리(사이드바·헤더·믹스드 메뉴)
 
   return (
     <CommandPaletteProvider items={navItems}>
@@ -32,24 +36,29 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <AccountActionModals />
       {/* 역할 관리 그리드 버튼/버튼 컬럼(role-*) 동작 등록 + 모달 호스트(생성·권한·담당 계정) */}
       <RoleActionModals />
-      {/* 고정 뷰포트 셸: 바깥 스크롤 0 — 본문(그리드)만 내부 스크롤한다 */}
-      <div className="flex h-dvh overflow-hidden">
-        {/* 데스크톱 고정 사이드바(접기/펼치기) — 좁은 화면에선 숨고 상단바 햄버거(모바일 시트)로 대체 */}
-        <DesktopSidebar items={navTree} brandName={messages.app.name} />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <AppTopbar
-            navItems={navItems}
-            navTree={navTree}
-            brandName={messages.app.name}
-            brandTagline={messages.app.tagline}
+      <AppShell
+        navTree={navTree}
+        logo={
+          // 상호명(로고) 클릭 = 기본 화면(/dashboard)으로 — 어드민 관례의 "홈" 도착지.
+          <Link
+            href="/dashboard"
+            className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Boxes className="h-5 w-5 shrink-0 text-primary" />
+            <span className="truncate text-sm font-semibold">{messages.app.name}</span>
+          </Link>
+        }
+        breadcrumb={<Breadcrumb items={navItems} />}
+        headerActions={
+          <HeaderActions
             account={me ? { name: me.name, loginId: me.loginId } : null}
             isSuper={me?.isSuper ?? false}
             isAdmin={me?.isAdmin ?? false}
           />
-          {/* 본문은 남은 높이를 채우고(flex-1 min-h-0) 넘치면 자식이 안에서 스크롤한다 */}
-          <main className="flex min-h-0 flex-1 flex-col overflow-hidden p-6">{children}</main>
-        </div>
-      </div>
+        }
+      >
+        {children}
+      </AppShell>
     </CommandPaletteProvider>
   );
 }

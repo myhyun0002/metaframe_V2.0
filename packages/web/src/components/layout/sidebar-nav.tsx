@@ -30,6 +30,7 @@ export function SidebarNav({
   onNavigate,
   collapsed = false,
   onToggle,
+  showBrand = true,
 }: {
   items: NavEntry[];
   // 셸 상단 상호명 — 서비스(L2)가 자기 브랜딩을 주입한다(프레임워크는 서비스 이름을 모른다).
@@ -37,10 +38,13 @@ export function SidebarNav({
   onNavigate?: () => void;
   collapsed?: boolean;
   onToggle?: () => void;
+  // false 면 자체 브랜드 라인을 그리지 않는다 — 새 셸은 로고·토글을 셸이 직접 배치한다.
+  showBrand?: boolean;
 }) {
   return (
     <div className="flex h-full flex-col">
       {/* 브랜드 라인 — 좌측 브랜드 마크 + 우측 접기/펼치기 토글(데스크톱만). 접히면 토글만 남아 펼치기 가능 */}
+      {showBrand && (
       <div
         className={cn(
           'flex h-14 items-center overflow-hidden border-b border-sidebar-border',
@@ -76,6 +80,7 @@ export function SidebarNav({
           </button>
         )}
       </div>
+      )}
 
       {/* 메뉴 트리 — 폭 전환 중 nowrap 라벨이 가로로 넘치지 않게 클리핑 */}
       <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden p-2">

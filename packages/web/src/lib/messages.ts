@@ -153,6 +153,9 @@ export const messages = {
     home: '홈',
     collapse: '사이드바 접기',
     expand: '사이드바 펼치기',
+    toggle: '사이드바 토글', // 헤더 햄버거 버튼 접근명(접기/펼치기·모바일 드로어)
+    pin: '사이드바 고정', // hover 펼침을 끄고 항상 펼침 고정으로
+    unpin: '사이드바 고정 해제', // hover 시에만 펼치고 평소엔 접힘
     breadcrumb: '브레드크럼', // 현재 위치 경로 nav 의 접근명(스크린리더가 영역 성격을 알게)
     openMenu: '메뉴 열기', // 모바일 햄버거 버튼 접근명(아이콘만 보임)
     // 메뉴를 못 받았을 때(백엔드 미실행 등) — 침묵하지 않고 원인을 짚는다
@@ -558,6 +561,33 @@ export const messages = {
     radius: '둥근 정도',
     fontSize: '글자 크기',
     reset: '기본값으로',
+  },
+  // 레이아웃 설정(테마 드로어 레이아웃 구획) — 셸 배치를 바꾸는 컨트롤 문구. 한 곳에서 일관된 톤.
+  layout: {
+    section: '레이아웃',
+    mode: '레이아웃 모드',
+    // 7 레이아웃 모드 라벨(LayoutMode 키와 1:1)
+    modes: {
+      'sidebar-nav': '사이드바',
+      'header-nav': '헤더',
+      'mixed-nav': '헤더+사이드바',
+      'sidebar-mixed-nav': '2단 사이드바',
+      'header-mixed-nav': '헤더 혼합',
+      'full-content': '전체 화면',
+    },
+    headerMode: '헤더 동작',
+    // 헤더 동작 라벨(HeaderMode 키와 1:1)
+    headerModes: {
+      fixed: '고정',
+      static: '정적',
+      auto: '자동 숨김',
+      'auto-scroll': '스크롤 숨김',
+    },
+    contentWidth: '콘텐츠 폭',
+    contentWide: '전폭',
+    contentCompact: '고정폭',
+    sidebar: '사이드바',
+    sidebarExpandOnHover: 'hover 펼침 고정', // 켜면 항상 펼침, 끄면 hover 시에만 펼침
   },
   // B2B 멀티테넌트 운영 영역(super 콘솔·도메인 선택기·admin 관리) 문구 — 한 곳에서 일관된 톤.
   tenant: {

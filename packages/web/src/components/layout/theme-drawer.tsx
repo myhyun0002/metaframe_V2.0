@@ -14,6 +14,8 @@ import { BUILTIN_THEME_PRESETS } from '@metaframe/web/lib/theme/presets';
 import { RADIUS_OPTIONS, FONT_SIZE_MIN, FONT_SIZE_MAX } from '@metaframe/web/lib/theme/preferences';
 import type { ThemeMode } from '@metaframe/web/lib/theme/preferences';
 import type { BuiltinThemeType } from '@metaframe/web/lib/theme/presets';
+import { useLayout, LAYOUT_MODES, HEADER_MODES } from '@metaframe/web/lib/layout';
+import type { LayoutMode, HeaderMode } from '@metaframe/web/lib/layout';
 import { cn } from '@metaframe/web/lib/utils';
 import { messages } from '@metaframe/web/lib/messages';
 
@@ -61,6 +63,7 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 
 export function ThemeDrawer() {
   const { preferences, setTheme, resetTheme } = useTheme();
+  const { preferences: layout, setLayout, resetLayout } = useLayout();
   // 커스텀 입력값 — 커스텀이 활성이면 저장된 색(hex), 아니면 기본 hex 로 출발한다.
   const customValue =
     preferences.builtinType === 'custom' && preferences.colorPrimary.startsWith('#')
@@ -173,13 +176,88 @@ export function ThemeDrawer() {
               aria-label={messages.theme.fontSize}
             />
           </Section>
+
+          {/* 구분선 — 외관(위)과 레이아웃(아래)을 가른다 */}
+          <div className="border-t" />
+
+          {/* 레이아웃 모드 — 7 모드. 누르면 셸 배치가 즉시 바뀐다(死메타0). */}
+          <Section label={messages.layout.mode}>
+            <div className="grid grid-cols-2 gap-2">
+              {LAYOUT_MODES.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={toggleClass(layout.layout === value)}
+                  onClick={() => setLayout({ layout: value as LayoutMode })}
+                  aria-pressed={layout.layout === value}
+                >
+                  {messages.layout.modes[value]}
+                </button>
+              ))}
+            </div>
+          </Section>
+
+          {/* 헤더 동작 — 고정/정적/자동 숨김/스크롤 숨김 */}
+          <Section label={messages.layout.headerMode}>
+            <div className="grid grid-cols-2 gap-2">
+              {HEADER_MODES.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={toggleClass(layout.headerMode === value)}
+                  onClick={() => setLayout({ headerMode: value as HeaderMode })}
+                  aria-pressed={layout.headerMode === value}
+                >
+                  {messages.layout.headerModes[value]}
+                </button>
+              ))}
+            </div>
+          </Section>
+
+          {/* 콘텐츠 폭 — 전폭 또는 중앙 고정폭 */}
+          <Section label={messages.layout.contentWidth}>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={toggleClass(layout.contentCompact === 'wide')}
+                onClick={() => setLayout({ contentCompact: 'wide' })}
+                aria-pressed={layout.contentCompact === 'wide'}
+              >
+                {messages.layout.contentWide}
+              </button>
+              <button
+                type="button"
+                className={toggleClass(layout.contentCompact === 'compact')}
+                onClick={() => setLayout({ contentCompact: 'compact' })}
+                aria-pressed={layout.contentCompact === 'compact'}
+              >
+                {messages.layout.contentCompact}
+              </button>
+            </div>
+          </Section>
+
+          {/* 사이드바 세부 — hover 펼침 고정 토글 */}
+          <Section label={messages.layout.sidebar}>
+            <label className={toggleClass(layout.sidebarExpandOnHover) + ' w-full cursor-pointer justify-between'}>
+              {messages.layout.sidebarExpandOnHover}
+              <input
+                type="checkbox"
+                checked={layout.sidebarExpandOnHover}
+                onChange={(e) => setLayout({ sidebarExpandOnHover: e.target.checked })}
+                className="h-4 w-4 accent-primary"
+              />
+            </label>
+          </Section>
         </div>
 
         {/* 푸터 — 기본값 초기화 */}
         <div className="border-t px-5 py-4">
           <button
             type="button"
-            onClick={resetTheme}
+            onClick={() => {
+              resetTheme();
+              resetLayout();
+            }}
             className="inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted"
           >
             <RotateCcw className="h-4 w-4" />

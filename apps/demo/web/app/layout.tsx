@@ -4,6 +4,7 @@ import './globals.css';
 import { Toaster } from '@metaframe/web/components/ui/sonner';
 import { ThemeProvider } from '@metaframe/web/lib/theme/theme-provider';
 import { ThemeScript } from '@metaframe/web/lib/theme/theme-script';
+import { LayoutProvider } from '@metaframe/web/lib/layout';
 import { messages } from '@/lib/messages';
 
 /**
@@ -34,8 +35,10 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-background text-foreground">
         <ThemeProvider>
-          <NuqsAdapter>{children}</NuqsAdapter>
-          <Toaster />
+          <LayoutProvider>
+            <NuqsAdapter>{children}</NuqsAdapter>
+            <Toaster />
+          </LayoutProvider>
         </ThemeProvider>
       </body>
     </html>

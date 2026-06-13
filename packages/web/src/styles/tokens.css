@@ -38,7 +38,14 @@
   --color-muted-foreground: hsl(var(--muted-foreground));
   --color-accent: hsl(var(--accent));
   --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-accent-hover: hsl(var(--accent-hover));
   --color-cell-select: hsl(var(--cell-select));
+
+  /* 어드민 셸 표면 — 콘텐츠 바닥(deep)·헤더·믹스드 사이드바·모바일 오버레이 마스크 */
+  --color-background-deep: hsl(var(--background-deep));
+  --color-header: hsl(var(--header));
+  --color-sidebar-deep: hsl(var(--sidebar-deep));
+  --color-overlay: hsl(var(--overlay));
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
@@ -82,6 +89,7 @@
   --muted-foreground: 240 3.8% 46.1%; /* 보조 텍스트(라벨·설명) */
   --accent: 240 4.8% 95.9%; /* hover·선택 강조 배경(메뉴·커맨드 항목) */
   --accent-foreground: 240 5.9% 10%; /* 강조 배경 위 텍스트 */
+  --accent-hover: 200 10% 90%; /* 셸 위젯(접기·고정 버튼) hover 시 더 진한 강조 배경 */
   --cell-select: 210 40% 96.1%; /* 그리드 셀 범위선택/클릭 틴트 — 연블루 dirty(수정) 틴트와 또렷이 구분되는 선택 전용 색 */
 
   --border: 240 5.9% 90%; /* 구분선·테두리 */
@@ -98,6 +106,11 @@
   --sidebar-accent: 240 4.8% 94%; /* 사이드바 메뉴 hover 배경 */
   --sidebar-accent-foreground: 240 5.9% 10%; /* 사이드바 메뉴 hover 텍스트 */
   --sidebar-border: 240 5.9% 90%; /* 사이드바 우측 구분선 */
+  --sidebar-deep: 0 0% 98%; /* 믹스드 레이아웃 1단(아이콘 컬럼) 배경 */
+
+  --background-deep: 216 20% 95%; /* 콘텐츠 바닥 — 사이드바·헤더보다 살짝 가라앉혀 카드가 떠 보이게 */
+  --header: 0 0% 100%; /* 셸 상단 헤더 배경(본문 흰색과 같게·아래 구분선으로 가름) */
+  --overlay: 0 0% 0% / 45%; /* 모바일 사이드바 드로어 뒤 어둠막(반투명) */
 }
 
 .dark {
@@ -118,6 +131,7 @@
   --muted-foreground: 240 5% 64.9%; /* 보조 텍스트 */
   --accent: 240 3.7% 16%; /* hover·선택 강조 배경 */
   --accent-foreground: 0 0% 98%; /* 강조 배경 위 텍스트 */
+  --accent-hover: 240 3.7% 24%; /* 셸 위젯 hover 시 더 진한 강조 배경(다크) */
   --cell-select: 217 33% 17%; /* 그리드 선택 틴트(다크) — dirty 틴트와 구분되는 선택 전용 */
 
   --border: 240 3.7% 22%; /* 구분선·테두리 */
@@ -134,6 +148,11 @@
   --sidebar-accent: 240 3.7% 16%; /* 사이드바 메뉴 hover 배경 */
   --sidebar-accent-foreground: 0 0% 98%; /* 사이드바 메뉴 hover 텍스트 */
   --sidebar-border: 240 3.7% 22%; /* 사이드바 우측 구분선 */
+  --sidebar-deep: 240 6% 6%; /* 믹스드 레이아웃 1단 배경(다크) — 사이드바보다 더 가라앉힘 */
+
+  --background-deep: 240 10% 4%; /* 콘텐츠 바닥(다크) — 본문 배경과 같게 */
+  --header: 240 6% 10%; /* 셸 상단 헤더 배경(다크) — 카드처럼 살짝 떠 보이게 */
+  --overlay: 0 0% 0% / 40%; /* 모바일 드로어 뒤 어둠막(다크·살짝 옅게) */
 }
 
 @layer base {
