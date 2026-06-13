@@ -91,7 +91,7 @@ export function TabBar() {
         <button
           type="button"
           onClick={() => scrollBy('left')}
-          className="flex w-8 shrink-0 items-center justify-center border-r border-border text-muted-foreground hover:bg-muted"
+          className="flex w-8 shrink-0 items-center justify-center border-r border-border text-muted-foreground transition-colors hover:bg-muted"
           aria-label={messages.tabbar.scrollLeft}
         >
           <ChevronsLeft className="size-4" />
@@ -133,7 +133,7 @@ export function TabBar() {
         <button
           type="button"
           onClick={() => scrollBy('right')}
-          className="flex w-8 shrink-0 items-center justify-center border-l border-border text-muted-foreground hover:bg-muted"
+          className="flex w-8 shrink-0 items-center justify-center border-l border-border text-muted-foreground transition-colors hover:bg-muted"
           aria-label={messages.tabbar.scrollRight}
         >
           <ChevronsRight className="size-4" />
@@ -144,7 +144,7 @@ export function TabBar() {
       <div className="flex shrink-0 items-stretch">
         <DropdownMenu>
           <DropdownMenuTrigger
-            className="flex w-9 items-center justify-center border-l border-border text-muted-foreground hover:bg-muted"
+            className="flex w-9 items-center justify-center border-l border-border text-muted-foreground transition-colors hover:bg-muted"
             aria-label={messages.tabbar.more}
           >
             <ChevronDown className="size-4" />
@@ -161,7 +161,7 @@ export function TabBar() {
         <button
           type="button"
           onClick={() => tabs.refresh(tabs.activeKey)}
-          className="flex w-9 items-center justify-center border-l border-border text-muted-foreground hover:bg-muted"
+          className="flex w-9 items-center justify-center border-l border-border text-muted-foreground transition-colors hover:bg-muted"
           aria-label={messages.tabbar.reload}
         >
           <RotateCw className="size-4" />
@@ -169,7 +169,7 @@ export function TabBar() {
         <button
           type="button"
           onClick={() => setLayout({ layout: 'full-content' })}
-          className="flex w-9 items-center justify-center border-l border-border text-muted-foreground hover:bg-muted"
+          className="flex w-9 items-center justify-center border-l border-border text-muted-foreground transition-colors hover:bg-muted"
           aria-label={messages.tabbar.maximize}
         >
           <Maximize2 className="size-4" />

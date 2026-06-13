@@ -13,9 +13,10 @@ export function Toaster() {
       position="top-right"
       toastOptions={{
         style: {
-          background: 'var(--popover)',
-          color: 'var(--popover-foreground)',
-          border: '1px solid var(--border)',
+          // 색 토큰은 HSL 채널(`H S% L%`)이라 hsl() 로 감싸야 한다(감싸지 않으면 무효값이라 토스트 색이 깨진다).
+          background: 'hsl(var(--popover))',
+          color: 'hsl(var(--popover-foreground))',
+          border: '1px solid hsl(var(--border))',
           borderRadius: 'var(--radius)',
           fontFamily: 'var(--font-sans)',
         },

@@ -24,7 +24,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       className={cn(
-        'fixed inset-0 z-50 bg-foreground/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
+        'fixed inset-0 z-50 bg-overlay data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
         className,
       )}
       {...props}
@@ -46,20 +46,22 @@ function DialogContent({
   showClose?: boolean;
   side?: 'left' | 'right';
 }) {
+  // 측면 시트: vben sheet 와 동형 — side 별 slide·열림 500ms/닫힘 300ms·ease-in-out.
   const sidePositions = {
-    left: 'inset-y-0 left-0 h-full w-72 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+    left: 'inset-y-0 left-0 h-full w-72 border-r ease-in-out data-[state=open]:duration-500 data-[state=closed]:duration-300 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
     right:
-      'inset-y-0 right-0 h-full w-80 border-l sm:w-96 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+      'inset-y-0 right-0 h-full w-80 border-l sm:w-96 ease-in-out data-[state=open]:duration-500 data-[state=closed]:duration-300 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
   };
+  // 가운데 모달: vben dialog 와 동형 — fade+zoom95+위에서 살짝 내려오는 slide·300ms.
   const positionClass = side
     ? sidePositions[side]
-    : 'left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border';
+    : 'left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border duration-300 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-top-[48%]';
   return (
     <DialogPortal>
       <DialogOverlay />
       <DialogPrimitive.Content
         className={cn(
-          'fixed z-50 bg-background shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out',
+          'fixed z-50 bg-background shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0',
           positionClass,
           className,
         )}

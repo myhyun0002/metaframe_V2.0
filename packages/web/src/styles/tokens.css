@@ -171,3 +171,17 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* 모션 최소화 선호 존중 — 운영체제에서 "동작 줄이기"를 켠 사용자에겐 모든 애니메이션·트랜지션을
+   사실상 즉시 끝낸다(어지럼·전정 장애 배려). 모달·드로어·팝오버 enter/exit, 셀 hover 전환 등이 대상.
+   기능은 그대로 동작하고 부드러운 전환 효과만 사라진다. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
