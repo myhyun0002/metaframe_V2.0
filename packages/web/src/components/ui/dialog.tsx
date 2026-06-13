@@ -44,12 +44,16 @@ function DialogContent({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showClose?: boolean;
-  side?: 'left';
+  side?: 'left' | 'right';
 }) {
-  const positionClass =
-    side === 'left'
-      ? 'inset-y-0 left-0 h-full w-72 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left'
-      : 'left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border';
+  const sidePositions = {
+    left: 'inset-y-0 left-0 h-full w-72 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+    right:
+      'inset-y-0 right-0 h-full w-80 border-l sm:w-96 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+  };
+  const positionClass = side
+    ? sidePositions[side]
+    : 'left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border';
   return (
     <DialogPortal>
       <DialogOverlay />

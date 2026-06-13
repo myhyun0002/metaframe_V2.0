@@ -1,6 +1,8 @@
 # 0076 — 동적 테마 엔진 + HSL 토큰 전환 + 다크모드 (디자인 시스템 v2)
 
-> 상태: 채택 · **s1(토큰 HSL+다크)·s2(동적 테마 엔진) 구현 완료(2026-06-13·demo:check green·백엔드 파리티 280/230·web .mjs 86)** · 드로어(s3) 후속 · 날짜: 2026-06-13 · 스펙: [2026-06-13 vben UI/UX 이식](../specs/2026-06-13-vben-uiux-port.md) §1.1·§3(s1~s3)
+> 상태: 채택 · **s1(토큰 HSL+다크)·s2(동적 테마 엔진)·s3(테마 설정 드로어) 구현 완료(2026-06-13·demo:check green·백엔드 파리티 280/230·web .mjs 86)** · 레이아웃(s4~) 후속 · 날짜: 2026-06-13 · 스펙: [2026-06-13 vben UI/UX 이식](../specs/2026-06-13-vben-uiux-port.md) §1.1·§3(s1~s3)
+>
+> **s3 드로어**: 상단바 진입 버튼(팔레트 아이콘)→우측 Sheet(기존 `DialogContent side='right'` 재사용·신규 Sheet 컴포넌트 0). 외관 탭=테마 모드 3(라이트/다크/시스템)·14 프리셋 스와치 그리드+커스텀 컬러피커(`<input type=color>`·hex 저장·deriveScale 가 hex 직접 파싱)·radius toggle(0~1·5단)·글자 크기 슬라이더(15~22). 모든 컨트롤이 `useTheme().setTheme` 으로 s2 엔진 실구동(死메타0=누르면 전 화면 반영·localStorage 저장·새로고침 유지). 컴포넌트는 `@metaframe/web` 셸 자산(`ThemeDrawer`·app-topbar 마운트).
 >
 > **s2 실측 고정(theme-colors 파생 스파이크 2026-06-13)**: `getColors(hex)`→11단계(`50·100·…·950`)·**500=입력색 그대로(무손실)**·600=한 단계 진하게(212 100% 45%→212 100% 41%)·반올림 `Math.round(h)/round(s·100)%/round(l·100)%`. vben 과 동일 라이브러리(theme-colors `0.1.0`·@ctrl/tinycolor `4.2.0`·정확 핀)·동일 로직이라 출력 일치 보장. 엔진은 화면이 실제 소비하는 토큰만 주입한다: `--primary`(500)·`--primary-hover`(600·버튼 hover 소비)·`--ring`(500)·`--radius`(rem)·`--font-size-base`(px·`html` 소비 규칙 additive 추가). 死메타0=주입 토큰 전부 소비처 있음 + 입력값(파생·프리셋 해석)을 leaf 단위 테스트로 고정.
 > 관련: [0017 프론트엔드 도입·토큰](0017-frontend-introduction-tokens-wiring.md)·[0018 어드민 파운데이션](0018-admin-foundation-adoption.md) · CLAUDE.md §7.1(다크모드 YAGNI 보류 — 이 ADR이 해제)

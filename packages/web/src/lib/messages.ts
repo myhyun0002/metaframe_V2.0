@@ -544,6 +544,21 @@ export const messages = {
       member: '일반',
     },
   },
+  // 테마 설정 드로어(외관) 문구 — 색·모드·둥근 정도·글자 크기. 한 곳에서 일관된 톤.
+  theme: {
+    open: '테마 설정', // 상단바 진입 버튼의 접근명
+    title: '테마 설정',
+    description: '색·모드·둥근 정도·글자 크기를 바꿔요. 바뀐 설정은 이 브라우저에 저장돼요.',
+    mode: '테마 모드',
+    modeLight: '라이트',
+    modeDark: '다크',
+    modeAuto: '시스템',
+    color: '테마 색',
+    custom: '커스텀',
+    radius: '둥근 정도',
+    fontSize: '글자 크기',
+    reset: '기본값으로',
+  },
   // B2B 멀티테넌트 운영 영역(super 콘솔·도메인 선택기·admin 관리) 문구 — 한 곳에서 일관된 톤.
   tenant: {
     switcher: '활성 도메인',

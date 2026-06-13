@@ -14,6 +14,7 @@ import {
 import { MobileNav } from '@metaframe/web/components/layout/mobile-nav';
 import { Breadcrumb } from '@metaframe/web/components/layout/breadcrumb';
 import { CommandMenuButton } from '@metaframe/web/components/layout/command-palette';
+import { ThemeDrawer } from '@metaframe/web/components/layout/theme-drawer';
 import { TenantSwitcher } from '@metaframe/web/components/layout/tenant-switcher';
 import type { NavEntry, NavItem } from '@metaframe/web/lib/nav';
 import { messages } from '@metaframe/web/lib/messages';
@@ -77,6 +78,8 @@ export function AppTopbar({
         {/* 플랫폼 운영자만 보이는 활성 도메인 선택기 — 데이터를 볼 테넌트를 고른다. */}
         {isSuper && <TenantSwitcher />}
         <CommandMenuButton />
+        {/* 테마 설정 진입 — 우측 시트로 색·모드·둥근 정도·글자 크기를 바꾼다. */}
+        <ThemeDrawer />
         <DropdownMenu>
           {/* 계정 이름 + 역할 배지를 상시 보인다(클릭 전에도) — 클릭하면 로그아웃 메뉴가 열린다. */}
           <DropdownMenuTrigger
