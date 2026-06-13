@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import './globals.css';
 import { Toaster } from '@metaframe/web/components/ui/sonner';
+import { ThemeProvider } from '@metaframe/web/lib/theme/theme-provider';
+import { ThemeScript } from '@metaframe/web/lib/theme/theme-script';
 import { messages } from '@/lib/messages';
 
 /**
@@ -9,8 +11,10 @@ import { messages } from '@/lib/messages';
  *
  * 역할: <html>/<body> 골격·전역 스타일(globals.css 토큰)·메타데이터(제목·favicon·lang=ko)를 한 곳에서
  * 입히고, 토스트 컨테이너(Toaster)를 한 번만 마운트한다(어디서든 toast 호출 가능). 폰트(Pretendard)는
- * globals.css 의 토큰 단일 출처를 따른다.
- * 운영: 앱의 모든 페이지(셸·404 포함)가 이 레이아웃 안에서 렌더된다.
+ * globals.css 의 토큰 단일 출처를 따른다. 동적 테마는 ThemeProvider(런타임 CSS 변수 주입)로 전 화면을
+ * 감싸고, ThemeScript 가 하이드레이션 전에 저장된 다크/둥근/폰트를 박아 깜빡임을 막는다.
+ * 운영: 앱의 모든 페이지(셸·404 포함)가 이 레이아웃 안에서 렌더된다. 테마는 localStorage 단일 출처라
+ * 새로고침해도 유지된다.
  */
 export const metadata: Metadata = {
   title: { default: messages.app.name, template: `%s · ${messages.app.name}` },
@@ -23,9 +27,14 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ko">
+      <head>
+        <ThemeScript />
+      </head>
       <body className="min-h-screen bg-background text-foreground">
-        <NuqsAdapter>{children}</NuqsAdapter>
-        <Toaster />
+        <ThemeProvider>
+          <NuqsAdapter>{children}</NuqsAdapter>
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

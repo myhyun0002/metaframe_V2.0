@@ -140,6 +140,11 @@
   * {
     border-color: var(--color-border); /* 기본 테두리색을 토큰으로 통일 */
   }
+  html {
+    /* 루트 폰트 크기 — 테마 엔진이 주입하는 --font-size-base 를 따른다. 미설정 기본 16px(=브라우저 기본,
+       무변경). rem 단위가 비례 확대돼 폰트 크기 설정이 전 화면에 먹는다. */
+    font-size: var(--font-size-base, 16px);
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
