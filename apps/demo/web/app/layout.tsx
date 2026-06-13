@@ -26,7 +26,9 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ko">
+    {/* suppressHydrationWarning — ThemeScript 가 하이드레이션 전에 <html> 의 data-theme·style(둥근/폰트)을
+        박으므로 서버 HTML 과 속성이 달라진다(의도된 FOUC 방지). 이 노드의 속성 불일치 경고만 끈다(자식 영향 0). */}
+    <html lang="ko" suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>
