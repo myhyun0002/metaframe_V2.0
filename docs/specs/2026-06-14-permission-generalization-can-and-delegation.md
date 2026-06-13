@@ -172,6 +172,7 @@ can() 은 **클라 가시성/UX** 전용이다. 서버가 최종 강제한다 �
 ### 데모 시각 (§5.2 — 사용자)
 - admin 에게 두 화면(예: 역할 관리·계정 관리) CRUD 만 부여한 역할 → admin 로그인 시 역할 관리 모달에 그 두 화면만 보이고 그것만 부여 가능(나머지 숨김). super 로그인은 전체.
 - 일반 viewer 로그인 → 부여된 화면만·can() 분기 효과 시각 확인. fresh seed 필요(I-46).
+- **★admin 깡통 0**: admin 우회 제거로 grant 없는 admin 은 빈 화면이 된다(死메타 주의). 데모의 **모든 admin 계정**(dadmin·acme-admin·globex-admin 등)이 s4 시드에서 **자기 도메인 운영 역할(필요한 화면 CRUD)을 부여**받아, admin 로그인이 깡통이 아님을 시각 확인한다.
 
 ## 7. 리스크
 
@@ -185,4 +186,4 @@ can() 은 **클라 가시성/UX** 전용이다. 서버가 최종 강제한다 �
 - **s1** 백엔드 의미 재정의: `grants.ts` 우회 super 전용화 + grant lazy ensure + `provisionForBase` + it(terms read 흡수·admin 보유분만·escalation 0[grant·assignRole]·파리티 갱신). → `/next`
 - **s2** can() L1 표면: `canFor` 코어 + `PermissionProvider` + `ScreenPermissionScope`(화면 엔진 주입) + `useCan` + .mjs.
 - **s3** 위임 경계 표시: `grantableScreens`/`grantableActions` + 역할 목록 `grantable` 필드 + 모달/배정 목록 소비(비-super 한정) + 데모 시나리오 시드 + it(표시 매트릭스).
-- **s4** 데모 시드/리셋: admin=두 화면 역할·viewer 일반·fresh seed·시각 검증(사용자).
+- **s4** 데모 시드/리셋: **모든 admin 계정(dadmin·acme-admin·globex-admin 등)에 자기 도메인 운영 역할(필요 화면 CRUD) 부여 — admin 깡통 0(우회 제거 死메타 주의)**·위임 시나리오용 부분권한 역할·viewer 일반·fresh seed·시각 검증(사용자·admin 깡통 0 포함).
