@@ -24,14 +24,19 @@ export class AuthCrudPermissionProvisioner implements CrudPermissionProvisioner 
     private readonly accounts: ManageAuthAccountsUseCase,
   ) {}
 
-  async provisionForEntity(entityName: string): Promise<void> {
+  provisionForEntity(entityName: string): Promise<void> {
+    // 동적 엔티티 생성 경로 — 베이스=엔티티명으로 4키 시드(provisionForBase 단일 구현 재사용).
+    return this.provisionForBase(entityName);
+  }
+
+  async provisionForBase(base: string): Promise<void> {
     // 동작마다 권한 1행을 멱등 시드 — 이미 있으면 ensurePermission 이 무변경으로 돌려준다.
     for (const action of CRUD_ACTIONS) {
       await this.accounts.ensurePermission({
-        key: crudPermissionKey(entityName, action),
-        name: crudPermissionName(entityName, action),
+        key: crudPermissionKey(base, action),
+        name: crudPermissionName(base, action),
       });
     }
-    this.logger.log(`CRUD 권한 자동 시드 (entity=${entityName}, ${CRUD_ACTIONS.length}종)`);
+    this.logger.log(`CRUD 권한 시드 (base=${base}, ${CRUD_ACTIONS.length}종)`);
   }
 }

@@ -36,6 +36,22 @@ export function crudPermissionName(entity: string, action: CrudAction): string {
   return `${entity} ${ACTION_LABEL[action]}`;
 }
 
+/** 한 동작이 CRUD 4종인지 — 키 파싱 시 동작 분기를 데이터 주도로 평탄하게 만든다. */
+function isCrudAction(action: string): action is CrudAction {
+  return (CRUD_ACTIONS as readonly string[]).includes(action);
+}
+
+/**
+ * 권한 키 한 개의 표시 이름을 만든다 — `{base}:{action}`(action 이 CRUD 4종)이면 `{base} 읽기/...`,
+ * 그 외(범용 키)는 키 문자열 그대로. 부여 경로의 lazy 권한 생성이 키만 받아 사람이 읽는 이름을 붙이는 단일 출처.
+ */
+export function permissionNameForKey(key: string): string {
+  const idx = key.lastIndexOf(':');
+  if (idx <= 0 || idx === key.length - 1) return key;
+  const action = key.slice(idx + 1);
+  return isCrudAction(action) ? crudPermissionName(key.slice(0, idx), action) : key;
+}
+
 /** bulk 본문에서 실제로 담긴 동작만 골라낸다 — 빈 목록인 동작은 요구하지 않는다. */
 function bulkActions(body: unknown): CrudAction[] {
   const b = (body ?? {}) as { created?: unknown; updated?: unknown; deleted?: unknown };

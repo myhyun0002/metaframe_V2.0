@@ -4,6 +4,7 @@ import {
   crudPermissionKeys,
   crudPermissionName,
   crudRequirementsFor,
+  permissionNameForKey,
 } from './crud-permission';
 
 describe('crudPermissionKey/Keys — 권한 키 명명', () => {
@@ -71,5 +72,18 @@ describe('crudRequirementsFor — /data 요청 → 요구 권한 키', () => {
   it('빈 op 목록은 그 동작을 요구하지 않는다', () => {
     expect(crudRequirementsFor('POST', '/data/orders/bulk', { created: [], updated: [] })).toBeNull();
     expect(crudRequirementsFor('POST', '/data/orders/bulk', {})).toBeNull();
+  });
+});
+
+describe('permissionNameForKey — 키→표시 이름(lazy 권한 생성 단일 출처)', () => {
+  it('CRUD 키는 `{base} 동작이름` 으로 환원한다', () => {
+    expect(permissionNameForKey('terms:read')).toBe('terms 읽기');
+    expect(permissionNameForKey('menus:delete')).toBe('menus 삭제');
+  });
+
+  it('CRUD 4종이 아닌 동작이나 콜론 없는 키는 키 문자열 그대로 둔다(범용 키)', () => {
+    expect(permissionNameForKey('btn:secured')).toBe('btn:secured');
+    expect(permissionNameForKey('cache:clear')).toBe('cache:clear');
+    expect(permissionNameForKey('standalone')).toBe('standalone');
   });
 });

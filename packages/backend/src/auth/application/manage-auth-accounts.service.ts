@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { AUTH_CONFIG, AuthConfig } from '../auth-config';
+import { permissionNameForKey } from '../domain/model/crud-permission';
 import { passwordPolicyError } from '../domain/model/password-policy';
 import { Permission, Role, UserAccount } from '../domain/model/user-account';
 import {
@@ -88,12 +89,12 @@ export class ManageAuthAccountsService implements ManageAuthAccountsUseCase {
   }
 
   async grantPermissionToRole(roleId: string, permissionKey: string): Promise<void> {
-    const permission = await this.store.findPermissionByKey(permissionKey);
-    if (!permission) {
-      throw new BadRequestException(
-        `'${permissionKey}' 권한이 없어요. ensurePermission 으로 권한을 먼저 만들어 주세요.`,
-      );
-    }
+    // 권한 행을 lazy 보장한다 — 사전 시드 안 된 화면 키(시스템 화면 `{menu.name}:{action}` 등)도
+    // 첫 부여 시 생성·링크된다. 멱등(이미 있으면 무변경)이라 모든 화면의 4키가 부여 가능해진다.
+    const permission = await this.ensurePermission({
+      key: permissionKey,
+      name: permissionNameForKey(permissionKey),
+    });
     const added = await this.store.addRolePermissions(roleId, [permission.id]);
     if (added > 0) await this.cache.invalidateAll();
   }

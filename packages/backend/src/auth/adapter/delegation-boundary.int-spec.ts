@@ -22,11 +22,12 @@ import {
 import { AuthModule } from './auth.module';
 
 /**
- * 위임 경계 — super/admin(플래그)은 자기 도메인 전 권한이라 위임 면제, 일반(비플래그) 위임자는 가진 권한만
- * 위임할 수 있음을 use case 레벨로 실측. 핵심: 플래그 위임자는 자기가 못 가진 권한·초과 역할도 부여 가능(면제),
- * 일반 위임자는 그러면 403, 가진 범위면 허용, 타 도메인 역할 대상이면 둘 다 404(격리 불변). 검사는 요청 principal grants 기준.
+ * 위임 경계 — super(플래그)만 자기 도메인 전 권한이라 위임 면제, 비-super 위임자(admin·일반)는 가진 권한만
+ * 위임할 수 있음을 use case 레벨로 실측한다. ★escalation 0: admin 도 자기 보유분을 넘는 권한·역할은 부여하지 못한다
+ * (권한 토글·역할 배정 양 경로). 핵심: super 는 자기가 못 가진 권한·초과 역할도 부여 가능(면제), admin·일반은 그러면
+ * 403, 가진 범위면 허용, 타 도메인 역할 대상이면 모두 404(격리 불변). 검사는 요청 principal grants 기준.
  */
-describe('위임 경계 — 플래그(super/admin)는 면제, 일반 위임자는 가진 권한만, 타 도메인은 비노출', () => {
+describe('위임 경계 — super 만 면제, 비-super(admin·일반)는 가진 권한만(escalation 0), 타 도메인은 비노출', () => {
   let app: INestApplication;
   let dataSource: DataSource;
   let tenant: RequestTenantContext;
@@ -36,7 +37,8 @@ describe('위임 경계 — 플래그(super/admin)는 면제, 일반 위임자�
   let authorization: Authorization;
   let domainA: number;
   let domainB: number;
-  let adminPrincipal: AuthPrincipal;
+  let superPrincipal: AuthPrincipal; // super 위임자 — 권한 없이도 전부 위임(면제)
+  let adminPrincipal: AuthPrincipal; // admin 위임자(p1 만 보유) — 우회 없이 경계 적용(escalation 0)
   let plainPrincipal: AuthPrincipal; // 비플래그 위임자(p1 만 보유) — 경계가 그대로 적용됨
   let targetRoleId: string; // 권한을 달 빈 역할(자기 도메인)
   let fullRoleId: string; // p1+p2 둘 다 가진 역할(admin 은 p2 가 없어 부여 불가)
@@ -114,7 +116,17 @@ describe('위임 경계 — 플래그(super/admin)는 면제, 일반 위임자�
       });
       await accounts.assignRole(plain.id, plainRole.id);
 
-      // admin·일반 위임자의 principal 을 스냅샷으로 만든다(grants=p1) — 바인딩에 쓴다.
+      // super 위임자 — 어떤 역할·권한도 없이 isSuper 플래그만 갖는다(면제 검증).
+      const sup = await accounts.ensureUser({
+        loginId: 'superdelegator',
+        name: 'super 위임자',
+        password: 'super-pass-1234',
+        isSuper: true,
+      });
+
+      // super·admin·일반 위임자의 principal 을 스냅샷으로 만든다 — 바인딩에 쓴다.
+      const superSnapshot = await authorization.snapshotOf(sup.id);
+      superPrincipal = superSnapshot!.principal;
       const snapshot = await authorization.snapshotOf(admin.id);
       adminPrincipal = snapshot!.principal;
       const plainSnapshot = await authorization.snapshotOf(plain.id);
@@ -136,10 +148,29 @@ describe('위임 경계 — 플래그(super/admin)는 면제, 일반 위임자�
   function asPrincipal<T>(principal: AuthPrincipal, fn: () => Promise<T>): Promise<T> {
     return tenant.run(domainA, () => principals.bind({ principal, rowScope: {} }, fn));
   }
+  const asSuper = <T>(fn: () => Promise<T>) => asPrincipal(superPrincipal, fn);
   const asAdmin = <T>(fn: () => Promise<T>) => asPrincipal(adminPrincipal, fn);
   const asPlain = <T>(fn: () => Promise<T>) => asPrincipal(plainPrincipal, fn);
 
-  it('admin(플래그) 은 가진 권한(p1)을 역할에 부여할 수 있다', async () => {
+  it('super(플래그) 은 자기가 못 가진 권한(p2)도 역할에 부여할 수 있다(전 권한 면제·200)', async () => {
+    await asSuper(() => domainAccounts.grantPermissionToRole(targetRoleId, P2));
+    const keys = await dataSource.query(
+      `SELECT p.key FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = $1`,
+      [targetRoleId],
+    );
+    expect(keys.map((r: { key: string }) => r.key)).toContain(P2);
+  });
+
+  it('super(플래그) 은 초과 역할(full=p1+p2)도 사용자에게 부여할 수 있다(면제·200)', async () => {
+    await asSuper(() => domainAccounts.assignRole(memberUserId, fullRoleId));
+    const [row] = await dataSource.query(
+      `SELECT count(*)::int AS n FROM user_roles WHERE user_id = $1 AND role_id = $2`,
+      [memberUserId, fullRoleId],
+    );
+    expect(row.n).toBe(1);
+  });
+
+  it('admin(비-super) 은 가진 권한(p1)만 역할에 부여할 수 있다', async () => {
     await asAdmin(() => domainAccounts.grantPermissionToRole(targetRoleId, P1));
     const keys = await dataSource.query(
       `SELECT p.key FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = $1`,
@@ -148,22 +179,16 @@ describe('위임 경계 — 플래그(super/admin)는 면제, 일반 위임자�
     expect(keys.map((r: { key: string }) => r.key)).toContain(P1);
   });
 
-  it('admin(플래그) 은 자기가 못 가진 권한(p2)도 부여할 수 있다(전 권한 면제·200)', async () => {
-    await asAdmin(() => domainAccounts.grantPermissionToRole(targetRoleId, P2));
-    const keys = await dataSource.query(
-      `SELECT p.key FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = $1`,
-      [targetRoleId],
+  it('★admin(비-super) 은 자기가 못 가진 권한(p2)은 부여하지 못한다(403·escalation 0·경계가 변이 전에 막음)', async () => {
+    await expect(asAdmin(() => domainAccounts.grantPermissionToRole(targetRoleId, P2))).rejects.toBeInstanceOf(
+      ForbiddenException,
     );
-    expect(keys.map((r: { key: string }) => r.key)).toContain(P2);
   });
 
-  it('admin(플래그) 은 자기 권한을 넘는 역할(full=p1+p2)도 사용자에게 부여할 수 있다(면제·200)', async () => {
-    await asAdmin(() => domainAccounts.assignRole(memberUserId, fullRoleId));
-    const [row] = await dataSource.query(
-      `SELECT count(*)::int AS n FROM user_roles WHERE user_id = $1 AND role_id = $2`,
-      [memberUserId, fullRoleId],
+  it('★admin(비-super) 은 자기 권한을 넘는 역할(full=p1+p2)을 계정에 부여하지 못한다(403·역할 묶음 escalation 0)', async () => {
+    await expect(asAdmin(() => domainAccounts.assignRole(memberUserId, fullRoleId))).rejects.toBeInstanceOf(
+      ForbiddenException,
     );
-    expect(row.n).toBe(1);
   });
 
   it('일반(비플래그) 위임자는 가진 권한(p1)만 역할에 부여할 수 있다', async () => {

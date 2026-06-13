@@ -144,6 +144,23 @@ describe('CRUD 권한 가드 — opt-in 동작 게이트·동작별·플래그 �
     expect(after).toBe(4);
   });
 
+  it('provisionForBase — 임의 화면 베이스의 CRUD 4키를 명시 선언(멱등)한다', async () => {
+    const keys = crudPermissionKeys('sysscreen');
+    const [{ n: before }] = await dataSource.query(
+      `SELECT count(*)::int AS n FROM permissions WHERE domain_id = $1 AND key = ANY($2)`,
+      [tenant.domainId(), keys],
+    );
+    expect(before).toBe(0);
+
+    await provisionerRegistry.provisionForBase('sysscreen');
+    await provisionerRegistry.provisionForBase('sysscreen'); // 멱등 — 두 번 불러도 늘지 않는다.
+    const [{ n: after }] = await dataSource.query(
+      `SELECT count(*)::int AS n FROM permissions WHERE domain_id = $1 AND key = ANY($2)`,
+      [tenant.domainId(), keys],
+    );
+    expect(after).toBe(4);
+  });
+
   it('opt-in 파리티 — 권한 미정의 엔티티는 무가드(권한 0 일반 역할도 GET 200)', async () => {
     // it_open 의 자동 시드 권한을 지워 "미시드/레거시" 상태를 만든다 → 정의 키 0 → 무가드.
     await dataSource.query(`DELETE FROM permissions WHERE domain_id = $1 AND key = ANY($2)`, [

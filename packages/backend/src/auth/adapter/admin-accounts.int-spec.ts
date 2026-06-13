@@ -17,10 +17,9 @@ import { AuthModule } from './auth.module';
 
 /**
  * admin 영역 HTTP(계정/역할/권한 CRUD·역할 부여/회수)를 실측(HTTP 라운드트립).
- * 핵심: is_admin 만 진입(아니면 403)·계정/역할/권한을 자기 도메인에서 읽고 만들며·admin 은 자기 도메인 전 권한이라
- *       자기가 못 가진 권한·초과 역할도 부여할 수 있고(위임 면제·격리는 불변)·회수가 라운드트립한다.
- *       자격 해시는 응답에 절대 담기지 않는다. (일반 비플래그 위임자의 경계는 use case 레벨 it 이 증명한다 —
- *       /admin 은 is_admin 게이트라 비플래그는 HTTP 로 진입하지 못한다.)
+ * 핵심: is_admin 만 진입(아니면 403)·계정/역할/권한을 자기 도메인에서 읽고 만들며·★admin 은 우회 없는 위임자라
+ *       자기가 가진 권한·역할만 부여하고(보유분 초과는 403·escalation 0·격리는 불변)·회수가 라운드트립한다.
+ *       자격 해시는 응답에 절대 담기지 않는다. (super 면제는 위임 경계 use case it 이 증명한다.)
  */
 describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·회수', () => {
   let app: INestApplication;
@@ -116,26 +115,26 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
     expect(created.body.loginId).toBe('newbie');
   });
 
-  it('admin 은 자기 도메인 전 권한이라 가진 권한도 못 가진 권한도 역할에 부여할 수 있다(면제·200)', async () => {
+  it('★admin 은 가진 권한(p1)만 역할에 부여하고 못 가진 권한(p2)은 403 이다(escalation 0)', async () => {
     const ok = await call(base, 'POST', `/admin/roles/${targetRoleId}/permissions`, {
       session: adminSession,
       body: { permissionKey: P1 },
     });
     expect(ok.status).toBe(200);
 
-    const exempt = await call(base, 'POST', `/admin/roles/${targetRoleId}/permissions`, {
+    const beyond = await call(base, 'POST', `/admin/roles/${targetRoleId}/permissions`, {
       session: adminSession,
       body: { permissionKey: P2 },
     });
-    expect(exempt.status).toBe(200);
+    expect(beyond.status).toBe(403);
   });
 
-  it('admin 은 초과 역할도 사용자에게 부여할 수 있고(면제·200), 부여·회수가 라운드트립한다', async () => {
-    const exempt = await call(base, 'POST', `/admin/accounts/${memberId}/roles`, {
+  it('★admin 은 초과 역할(full=p1+p2)은 403, 권한 범위 역할(limited=p1)은 부여·회수가 라운드트립한다', async () => {
+    const beyond = await call(base, 'POST', `/admin/accounts/${memberId}/roles`, {
       session: adminSession,
       body: { roleId: fullRoleId },
     });
-    expect(exempt.status).toBe(200);
+    expect(beyond.status).toBe(403);
 
     const granted = await call(base, 'POST', `/admin/accounts/${memberId}/roles`, {
       session: adminSession,

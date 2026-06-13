@@ -38,12 +38,14 @@ describe('메뉴 단위 권한 — 가시성 토글 + 버튼 action 서버 필�
   let domainB: number;
 
   let adminSession: HttpSession;
+  let superSession: HttpSession;
   let viewerSession: HttpSession;
   let viewerRoleId: string;
   let toggleMenuId: string;
   let bMenuId: string;
 
   const ADMIN_PASSWORD = 'admin-pass-1234';
+  const SUPER_PASSWORD = 'super-pass-1234';
   const VIEWER_PASSWORD = 'viewer-pass-1234';
 
   beforeAll(async () => {
@@ -72,6 +74,7 @@ describe('메뉴 단위 권한 — 가시성 토글 + 버튼 action 서버 필�
     );
 
     await manageAccounts.ensureUser({ loginId: 'permadmin', name: '운영자', password: ADMIN_PASSWORD, isAdmin: true });
+    await manageAccounts.ensureUser({ loginId: 'permsuper', name: '플랫폼 운영자', password: SUPER_PASSWORD, isSuper: true });
     const viewer = await manageAccounts.ensureUser({ loginId: 'permviewer', name: '뷰어', password: VIEWER_PASSWORD });
     const viewerRole = await manageAccounts.ensureRole('viewer', '제한 역할');
     await manageAccounts.assignRole(viewer.id, viewerRole.id);
@@ -106,7 +109,7 @@ describe('메뉴 단위 권한 — 가시성 토글 + 버튼 action 서버 필�
       action: 'export',
       position: 'top-right',
     });
-    await manageAccounts.ensurePermission({ key: 'sysbtn:update', name: 'sysbtn 수정' });
+    // sysbtn:update 는 사전 시드하지 않는다 — 시스템 화면 키가 첫 부여 시 lazy 로 생기는지(terms read 흡수) 검증한다.
 
     // 데이터 화면 — permissionAction='update' 가 {entity}:update 로 환원돼 가려지는지(0065 키와 동일).
     const dataScreen = await managePlatform.createMenu({
@@ -133,6 +136,7 @@ describe('메뉴 단위 권한 — 가시성 토글 + 버튼 action 서버 필�
 
     base = await listen(app);
     adminSession = await login(base, 'permadmin', ADMIN_PASSWORD);
+    superSession = await login(base, 'permsuper', SUPER_PASSWORD);
     viewerSession = await login(base, 'permviewer', VIEWER_PASSWORD);
   });
 
@@ -185,12 +189,20 @@ describe('메뉴 단위 권한 — 가시성 토글 + 버튼 action 서버 필�
     expect(res.status).toBe(404);
   });
 
-  it('시스템 화면 CUD 실강제 — permissionAction 버튼은 권한 없으면 메타에서 제거된다', async () => {
+  it('시스템 화면 CUD 실강제 + 4키 lazy 보장 — 사전 시드 없는 키도 첫 부여 시 생성·링크된다', async () => {
     // viewer 는 sysbtn:update 가 없어 editBtn 이 빠진다(openBtn 은 permissionAction 없음 → 항상 노출).
     expect(await buttonNames(viewerSession, '/sysbtn')).toEqual(['openBtn']);
 
-    // 권한을 역할에 다는 즉시(재로그인 없이) editBtn 이 나타난다 — grants 캐시 무효화 실측.
+    // 부여 전에는 sysbtn:update 권한 행이 아예 없다(사전 시드 안 함).
+    const before = await dataSource.query(`SELECT count(*)::int AS n FROM permissions WHERE key = 'sysbtn:update'`);
+    expect(before[0].n).toBe(0);
+
+    // 부여하면 lazy 로 권한 행이 생기고 역할에 링크된다 — 시스템 화면 키도 부여 가능(terms read 버그 해소).
     await manageAccounts.grantPermissionToRole(viewerRoleId, 'sysbtn:update');
+    const after = await dataSource.query(`SELECT count(*)::int AS n FROM permissions WHERE key = 'sysbtn:update'`);
+    expect(after[0].n).toBe(1);
+
+    // 부여 즉시(재로그인 없이) editBtn 이 나타난다 — grants 캐시 무효화 실측.
     expect(await buttonNames(viewerSession, '/sysbtn')).toEqual(['editBtn', 'openBtn']);
   });
 
@@ -199,9 +211,11 @@ describe('메뉴 단위 권한 — 가시성 토글 + 버튼 action 서버 필�
     expect(await buttonNames(viewerSession, '/dataperm')).toEqual([]);
   });
 
-  it('super/admin 플래그는 전부 단락 — 권한 키 없이도 모든 버튼을 본다(escalation 0)', async () => {
-    // admin 은 sysbtn:update·itperm:update 를 안 가져도 플래그로 모든 버튼을 본다.
-    expect(await buttonNames(adminSession, '/sysbtn')).toEqual(['editBtn', 'openBtn']);
-    expect(await buttonNames(adminSession, '/dataperm')).toEqual(['saveBtn']);
+  it('super 플래그만 전부 단락 — 권한 키 없이 모든 버튼을 본다. admin 은 화면 접근부터 게이팅(우회 없음)', async () => {
+    // super 는 sysbtn:update·itperm:update 없이도 플래그로 모든 버튼을 본다.
+    expect(await buttonNames(superSession, '/sysbtn')).toEqual(['editBtn', 'openBtn']);
+    expect(await buttonNames(superSession, '/dataperm')).toEqual(['saveBtn']);
+    // admin 은 viewer 역할이 없어 화면 접근(authority)부터 막힌다 — 우회 없음(버튼 이전 단계에서 403).
+    expect((await call(base, 'GET', '/menus/screen?path=/sysbtn', { session: adminSession })).status).toBe(403);
   });
 });

@@ -48,10 +48,10 @@ describe('hasRole — 메뉴/화면 허용 판정', () => {
     expect(hasRole(none, ['@admin'], PLAIN)).toBe(false);
   });
 
-  it('super·admin 플래그는 일반 역할 항목을 역할 없이도 전부 통과한다(전 권한 단락)', () => {
+  it('super 플래그만 일반 역할 항목을 역할 없이 통과한다(전 권한 단락). admin·일반은 우회 없음', () => {
     const none = grants({ roles: [] });
     expect(hasRole(none, ['ops'], SUPER)).toBe(true);
-    expect(hasRole(none, ['ops'], ADMIN)).toBe(true);
+    expect(hasRole(none, ['ops'], ADMIN)).toBe(false);
     expect(hasRole(none, ['ops'], PLAIN)).toBe(false);
   });
 
@@ -74,10 +74,10 @@ describe('hasPermission — 버튼/액션 허용 판정', () => {
     expect(hasPermission(g, 'cache:clear')).toBe(false);
   });
 
-  it('super·admin 플래그는 못 가진 권한 키도 통과한다(전 권한 단락), 일반은 불변', () => {
+  it('super 플래그만 못 가진 권한 키를 통과한다(전 권한 단락). admin·일반은 보유 키만', () => {
     const g = grants({ permissions: {} });
     expect(hasPermission(g, 'cache:clear', SUPER)).toBe(true);
-    expect(hasPermission(g, 'cache:clear', ADMIN)).toBe(true);
+    expect(hasPermission(g, 'cache:clear', ADMIN)).toBe(false);
     expect(hasPermission(g, 'cache:clear', PLAIN)).toBe(false);
   });
 
@@ -107,10 +107,10 @@ describe('permissionsBeyondGrants — 위임 경계(가진 것만 위임)', () =
     expect(permissionsBeyondGrants(grants({ permissions: {} }), [])).toEqual([]);
   });
 
-  it('super·admin 플래그는 못 가진 권한도 초과분이 없다(전 권한 위임 면제), 일반·미전달은 불변', () => {
+  it('super 플래그만 못 가진 권한도 초과분이 없다(전 권한 위임 면제). admin·일반·미전달은 보유분 한정', () => {
     const g = grants({ permissions: { p1: null } });
     expect(permissionsBeyondGrants(g, ['p1', 'p2'], SUPER)).toEqual([]);
-    expect(permissionsBeyondGrants(g, ['p1', 'p2'], ADMIN)).toEqual([]);
+    expect(permissionsBeyondGrants(g, ['p1', 'p2'], ADMIN)).toEqual(['p2']);
     expect(permissionsBeyondGrants(g, ['p1', 'p2'], PLAIN)).toEqual(['p2']);
     expect(permissionsBeyondGrants(g, ['p1', 'p2'])).toEqual(['p2']);
   });
@@ -187,10 +187,10 @@ describe('filterTreeByAuthority — 메뉴 트리 거름', () => {
     expect(namesFor(PLAIN)).toEqual(['open']);
   });
 
-  it('super·admin 은 일반 역할 메뉴도 역할 없이 전부 본다(전 권한 단락)', () => {
+  it('super 만 일반 역할 메뉴를 역할 없이 본다(전 권한 단락). admin·일반은 보유 역할만', () => {
     const tree = [node('opsScreen', ['ops'])];
     expect(filterTreeByAuthority(tree, grants({ roles: [] }), SUPER).map((n) => n.name)).toEqual(['opsScreen']);
-    expect(filterTreeByAuthority(tree, grants({ roles: [] }), ADMIN).map((n) => n.name)).toEqual(['opsScreen']);
+    expect(filterTreeByAuthority(tree, grants({ roles: [] }), ADMIN)).toEqual([]);
     expect(filterTreeByAuthority(tree, grants({ roles: [] }), PLAIN)).toEqual([]);
   });
 });

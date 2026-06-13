@@ -20,7 +20,10 @@ function setup(all: EntityDef[]) {
     applyEntityChanges: jest.fn().mockResolvedValue(undefined),
     applyColumnChanges: jest.fn().mockResolvedValue(undefined),
   } as unknown as EntityDefRepository;
-  const crudPermissions: CrudPermissionProvisioner = { provisionForEntity: jest.fn().mockResolvedValue(undefined) };
+  const crudPermissions: CrudPermissionProvisioner = {
+    provisionForEntity: jest.fn().mockResolvedValue(undefined),
+    provisionForBase: jest.fn().mockResolvedValue(undefined),
+  };
   return { defs, crudPermissions, service: new ManageEntityDefsService(defs, crudPermissions) };
 }
 

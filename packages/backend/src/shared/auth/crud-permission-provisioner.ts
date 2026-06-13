@@ -9,9 +9,14 @@
  *       권한 없이 등록되고 CRUD 가드는 무가드(파리티).
  */
 
-/** CRUD 권한 프로비저너 — 엔티티 이름을 받아 그 엔티티의 동작 권한 4종을 멱등 시드한다(현재 테넌트 스코프). */
+/**
+ * CRUD 권한 프로비저너 — 권한 베이스(엔티티명 또는 화면명)를 받아 그 베이스의 동작 권한 4종을 멱등 시드한다(현재 테넌트 스코프).
+ *  - `provisionForEntity`: 동적 엔티티 생성 경로가 부른다(기존 계약·base=엔티티명).
+ *  - `provisionForBase`: 시드/코드가 임의 화면 키를 카탈로그에 미리 올리고 싶을 때 명시 호출한다(범용 권한 선언).
+ */
 export interface CrudPermissionProvisioner {
   provisionForEntity(entityName: string): Promise<void>;
+  provisionForBase(base: string): Promise<void>;
 }
 
 /** dynamic-entity 가 주입받는 프로비저너 토큰 — PlatformModule 이 레지스트리를 이 토큰으로 노출한다. */
@@ -34,5 +39,10 @@ export class CrudPermissionProvisionerRegistry implements CrudPermissionProvisio
   async provisionForEntity(entityName: string): Promise<void> {
     // 미등록(인증 미도입)이면 no-op — 엔티티는 권한 없이 등록되고 가드는 무가드(파리티).
     await this.impl?.provisionForEntity(entityName);
+  }
+
+  async provisionForBase(base: string): Promise<void> {
+    // 미등록이면 no-op(파리티) — 등록된 구현이 있으면 그 베이스의 4키를 멱등 시드한다.
+    await this.impl?.provisionForBase(base);
   }
 }

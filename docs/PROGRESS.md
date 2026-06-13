@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-06-14 · 권한 시스템 일반화 s1 — 우회 super 전용화 + 4키 lazy 보장 + escalation 0 (ADR 0092·0094)
+
+- **무엇을**:
+  - `grants.ts` — 권한 우회를 **super 전용**으로 좁힘(`bypassesPermission=isSuper`·`isAdminOrSuper` 분리). admin 은 우회 없는 "플래그 달린 일반 사용자"가 됨(`@super`/`@admin` 토큰·`@RequireAdmin` 진입·`can('admin')` 식별은 유지). `hasPermission`·`hasRole`·`permissionsBeyondGrants` 모두 super 만 단락(0064/0060 개정). 데이터 격리 불변.
+  - 권한 부여 경로 **lazy `ensurePermission`** — `ManageAuthAccounts.grantPermissionToRole` 이 링크 전 권한 행을 멱등 생성(사전 시드 없는 시스템 화면 `{menu.name}:{action}` 도 첫 부여 시 생성). **진행 중이던 terms read 버그 흡수**. 키→이름 환원 순수 헬퍼 `permissionNameForKey`(crud-permission).
+  - `CrudPermissionProvisioner` 에 **`provisionForBase`** 추가(범용 권한 선언·명시 opt-in·자동 시드 아님). `provisionForEntity` 는 위임.
+  - it 갱신(admin 우회 제거의 동작-변경 churn): grants.spec·flag-authority·menu-permission·delegation-boundary·admin-accounts 를 새 의미로 고정. **★escalation 0**: admin 이 보유분 초과 권한/역할을 부여 시도→403(역할 권한 토글·assignRole 양 경로)·super 면제 200. provisionForBase·lazy ensure 死메타0 it.
+- **검증결과**: build green · test **283** · test:it **242** · depcruise 0(114모듈) · dist 실재. 전 게이트 통과.
+- **계약**: admin 권한 의미 동작 변경(미발송 인증 묶음 0052~0094 합류·라이브 L2 파괴 0)·`provisionForBase`/`permissionNameForKey`/grant lazy ensure 는 순수 추가·더 허용적. web 표면 무변경(s2).
+- **다음 할 일**: s2 — can() L1 표면(`canFor` 코어 + `PermissionProvider` + `ScreenPermissionScope` + `useCan` 훅 + .mjs).
+
 ## 2026-06-13 · 공용 팝업 컴포넌트 통일 — 셀 액션 팝업 vben UI/UX (ADR 0090)
 
 - **계기**: 역할/계정 관리 팝업이 제각각이라는 사용자 피드백("셀 아래 앵커 흰 박스·옛 디자인"). **진단(코드·추측 0)**: 셀 앵커 팝업 잔재는 없음 — 담당 계정·역할 부여·권한 설정 셋 다 이미 중앙 Dialog(vben dialog 동형·애니 있음). vben 실측도 셀 앵커 없음·중앙 Modal+체크리스트가 표준 → 중앙 Dialog 유지가 vben 정합. **진짜 불일치**: ①공용 모달 셸 없음(모달 6종이 Dialog 조각 인라인 조립·중복) ②공용 Checkbox 있는데 모달은 네이티브 `<input checkbox>`(각짐·옛 디자인의 정체) ③같은 부여/회수인데 담당 계정=체크리스트·역할 부여=칩+Select 로 UX 갈림.
