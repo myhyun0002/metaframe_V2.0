@@ -1,7 +1,30 @@
+import { AccountLevel } from '../../../domain/model/account-level';
 import { Permission, Role } from '../../../domain/model/user-account';
 import { NewPermission } from '../../../domain/port/out/auth-account-store';
+import { GridPage } from '../../../../shared/query/grid-query';
 
 export const MANAGE_DOMAIN_ACCOUNTS_USE_CASE = Symbol('MANAGE_DOMAIN_ACCOUNTS_USE_CASE');
+
+/**
+ * 계정 그리드 한 행 — 계정 관리 화면(메타 master-detail)의 마스터 그리드가 쓰는 표 형태.
+ * 자격 해시는 절대 담지 않는다. domain 은 소속 도메인 이름(표시), domainId 는 자식(소속 도메인) 조회 키.
+ */
+export interface AccountGridRow {
+  id: string;
+  loginId: string;
+  name: string;
+  status: string;
+  level: AccountLevel;
+  domainId: number;
+  domain: string;
+}
+
+/** 소속 도메인 한 행 — 계정 관리 master-detail 의 자식(선택 계정의 소속 도메인) 응답. */
+export interface AccountDomainRow {
+  id: number;
+  name: string;
+  description: string | null;
+}
 
 /** 계정 한 건의 표현 — admin 영역 목록/상세가 쓰는 형태(자격 해시는 절대 담지 않는다). */
 export interface AccountView {
@@ -37,6 +60,14 @@ export interface AccountPatch {
 export interface ManageDomainAccountsUseCase {
   // 읽기 — 전부 현재 테넌트 스코프.
   listAccounts(): Promise<AccountView[]>;
+  /**
+   * 계정 그리드 한 페이지 — 계정 관리 화면(메타 master-detail)의 마스터 그리드 소스(grid-query).
+   * admin 은 자기 도메인 계정(super 계정 숨김), super 는 전 도메인 계정을 본다. 검색·정렬·페이징은
+   * 화이트리스트로 인메모리 적용한다(목록이 도메인당 소규모).
+   */
+  accountsGrid(raw: Record<string, string | undefined>): Promise<GridPage<AccountGridRow>>;
+  /** 선택 계정의 소속 도메인(자식 1줄) — admin 은 자기 도메인, super 는 그 계정이 속한 도메인. 없으면 빈 배열. */
+  accountDomain(accountId: string): Promise<AccountDomainRow[]>;
   accountRoles(userId: string): Promise<Role[]>;
   listRoles(): Promise<Role[]>;
   listPermissions(): Promise<Permission[]>;

@@ -9,9 +9,13 @@ import {
   Param,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
+import { GridPage } from '../../../../shared/query/grid-query';
 import { Permission, Role } from '../../../domain/model/user-account';
 import {
+  AccountDomainRow,
+  AccountGridRow,
   AccountView,
   MANAGE_DOMAIN_ACCOUNTS_USE_CASE,
   ManageDomainAccountsUseCase,
@@ -82,6 +86,18 @@ export class AdminController {
   @Get('accounts')
   listAccounts(): Promise<AccountView[]> {
     return this.accounts.listAccounts();
+  }
+
+  // 계정 관리 화면(메타 master-detail)의 마스터 그리드 소스 — q/sort/dir/page/size 로 한 페이지를 돌려준다.
+  @Get('accounts/grid')
+  accountsGrid(@Query() raw: Record<string, string>): Promise<GridPage<AccountGridRow>> {
+    return this.accounts.accountsGrid(raw);
+  }
+
+  // 계정 관리 화면의 자식 — 선택 계정의 소속 도메인 1줄(master-detail 의 :id 바인딩 대상).
+  @Get('accounts/:id/domain')
+  accountDomain(@Param('id') id: string): Promise<AccountDomainRow[]> {
+    return this.accounts.accountDomain(id);
   }
 
   @Post('accounts')

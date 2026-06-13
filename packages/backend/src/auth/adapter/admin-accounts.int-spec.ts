@@ -154,8 +154,46 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
     expect(after.body.map((r: { name: string }) => r.name)).not.toContain('limited');
   });
 
-  it('일반 사용자는 admin 영역 전체가 403 이다', async () => {
+  it('admin 계정 그리드(grid-query)는 자기 도메인 계정을 한 페이지로 돌려준다(레벨·도메인 동반·해시 비노출)', async () => {
+    const page = await call(base, 'GET', '/admin/accounts/grid', { session: adminSession });
+    expect(page.status).toBe(200);
+    expect(typeof page.body.total).toBe('number');
+    const logins = page.body.items.map((r: { loginId: string }) => r.loginId);
+    expect(logins).toContain('dadmin');
+    expect(logins).toContain('member');
+    const dadminRow = page.body.items.find((r: { loginId: string }) => r.loginId === 'dadmin');
+    expect(dadminRow.level).toBe('admin'); // is_admin → 레벨 admin 으로 환원
+    expect(dadminRow.domain).toBe(DEFAULT_DOMAIN_NAME); // 소속 도메인 이름 동반
+    // 자격 해시가 그리드 응답에 새지 않는다.
+    expect(page.body.items.every((r: Record<string, unknown>) => !('passwordHash' in r))).toBe(true);
+  });
+
+  it('admin 계정 그리드는 검색(loginId)·정렬·페이징을 적용한다', async () => {
+    const filtered = await call(base, 'GET', '/admin/accounts/grid?loginId=member', {
+      session: adminSession,
+    });
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.items.every((r: { loginId: string }) => r.loginId.includes('member'))).toBe(true);
+
+    const paged = await call(base, 'GET', '/admin/accounts/grid?size=1&page=1&sort=loginId&dir=asc', {
+      session: adminSession,
+    });
+    expect(paged.body.items.length).toBe(1);
+    expect(paged.body.total).toBeGreaterThan(1); // total 은 페이지 전 전체 건수
+  });
+
+  it('admin 계정 자식 조회는 선택 계정의 소속 도메인 1줄을 돌려준다', async () => {
+    const domain = await call(base, 'GET', `/admin/accounts/${memberId}/domain`, {
+      session: adminSession,
+    });
+    expect(domain.status).toBe(200);
+    expect(domain.body.length).toBe(1);
+    expect(domain.body[0].name).toBe(DEFAULT_DOMAIN_NAME);
+  });
+
+  it('일반 사용자는 admin 영역 전체가 403 이다(그리드·자식 포함)', async () => {
     expect((await call(base, 'GET', '/admin/accounts', { session: plainSession })).status).toBe(403);
+    expect((await call(base, 'GET', '/admin/accounts/grid', { session: plainSession })).status).toBe(403);
     expect((await call(base, 'GET', '/admin/roles', { session: plainSession })).status).toBe(403);
     expect(
       (await call(base, 'POST', '/admin/roles', { session: plainSession, body: { name: 'x' } })).status,

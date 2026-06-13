@@ -7,7 +7,21 @@ import {
 } from '@nestjs/common';
 import { CURRENT_PRINCIPAL, CurrentPrincipal } from '../../shared/auth/current-principal';
 import { AuthPrincipal } from '../../shared/auth/auth-principal';
+import { TENANT_CONTEXT, TenantContext } from '../../shared/tenant/tenant-context';
+import {
+  GridPage,
+  GridQuery,
+  GridQueryOptions,
+  applyGridQuery,
+  parseGridFilters,
+  parsePositiveInt,
+} from '../../shared/query/grid-query';
+import {
+  MANAGE_DOMAINS_USE_CASE,
+  ManageDomainsUseCase,
+} from '../../platform/application/port/in/manage-domains.use-case';
 import { AUTH_CONFIG, AuthConfig } from '../auth-config';
+import { levelOf } from '../domain/model/account-level';
 import { passwordPolicyError } from '../domain/model/password-policy';
 import { Grants, hasPermission, permissionsBeyondGrants } from '../domain/model/grants';
 import { Permission, Role, UserAccount } from '../domain/model/user-account';
@@ -23,11 +37,49 @@ import {
   ManageAuthAccountsUseCase,
 } from './port/in/manage-auth-accounts.use-case';
 import {
+  MANAGE_SUPER_ACCOUNTS_USE_CASE,
+  ManageSuperAccountsUseCase,
+} from './port/in/manage-super-accounts.use-case';
+import {
+  AccountDomainRow,
+  AccountGridRow,
   AccountPatch,
   AccountView,
   ManageDomainAccountsUseCase,
   NewAccountInput,
 } from './port/in/manage-domain-accounts.use-case';
+
+/** 계정 그리드의 검색·정렬 화이트리스트 — 클라가 보낸 필드/op 를 신뢰하지 않는 단일 출처. */
+const ACCOUNT_GRID_OPTIONS: GridQueryOptions<AccountGridRow> = {
+  filterable: {
+    loginId: { op: 'like', extract: (r) => r.loginId },
+    name: { op: 'like', extract: (r) => r.name },
+    status: { op: 'eq', extract: (r) => r.status },
+    level: { op: 'eq', extract: (r) => r.level },
+    domain: { op: 'like', extract: (r) => r.domain },
+  },
+  sortKeys: {
+    loginId: (r) => r.loginId,
+    name: (r) => r.name,
+    status: (r) => r.status,
+    level: (r) => r.level,
+    domain: (r) => r.domain,
+  },
+  defaultSort: 'loginId',
+  defaultDir: 'asc',
+  defaultSize: 20,
+};
+
+/** URL 쿼리스트링(컬럼별 키 + sort/dir/page/size)을 계정 그리드 쿼리로 — 화이트리스트로 필터를 거른다. */
+function toAccountGridQuery(raw: Record<string, string | undefined>): GridQuery {
+  return {
+    filters: parseGridFilters(raw, ACCOUNT_GRID_OPTIONS.filterable),
+    sort: raw.sort,
+    dir: raw.dir === 'asc' || raw.dir === 'desc' ? raw.dir : undefined,
+    page: parsePositiveInt(raw.page),
+    size: parsePositiveInt(raw.size),
+  };
+}
 
 /** 계정 → 표현 — 자격 해시는 절대 내보내지 않는다(목록/상세 응답 안전 형태). */
 function toAccountView(account: UserAccount): AccountView {
@@ -56,6 +108,9 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
     @Inject(CURRENT_PRINCIPAL) private readonly principals: CurrentPrincipal,
     @Inject(AUTH_ACCOUNT_STORE) private readonly store: AuthAccountStore,
     @Inject(MANAGE_AUTH_ACCOUNTS_USE_CASE) private readonly accounts: ManageAuthAccountsUseCase,
+    @Inject(MANAGE_SUPER_ACCOUNTS_USE_CASE) private readonly superAccounts: ManageSuperAccountsUseCase,
+    @Inject(MANAGE_DOMAINS_USE_CASE) private readonly domains: ManageDomainsUseCase,
+    @Inject(TENANT_CONTEXT) private readonly tenant: TenantContext,
     @Inject(PASSWORD_HASHER) private readonly hasher: PasswordHasher,
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig,
   ) {}
@@ -65,6 +120,58 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
     return (await this.store.findAllUsers())
       .filter((account) => !account.isSuper)
       .map(toAccountView);
+  }
+
+  async accountsGrid(raw: Record<string, string | undefined>): Promise<GridPage<AccountGridRow>> {
+    const isSuper = this.principals.get()?.isSuper === true;
+    // 소속 도메인 이름 표시용 — id→이름 맵(도메인은 cross-domain 레지스트리).
+    const nameById = new Map((await this.domains.list()).map((d) => [d.id, d.name]));
+    const domainName = (id: number) => nameById.get(id) ?? String(id);
+    let rows: AccountGridRow[];
+    if (isSuper) {
+      // super 는 전 도메인 계정을 본다(각 행에 소속 도메인 동반).
+      const all = await this.superAccounts.listAllAccounts();
+      rows = all.map((a) => ({
+        id: a.id,
+        loginId: a.loginId,
+        name: a.name,
+        status: a.status,
+        level: a.level,
+        domainId: a.domainId,
+        domain: domainName(a.domainId),
+      }));
+    } else {
+      // admin 은 자기 도메인 계정만(super 계정 숨김 — escalation 차단). 전부 활성 도메인 소속.
+      const domainId = this.tenant.domainId();
+      rows = (await this.store.findAllUsers())
+        .filter((account) => !account.isSuper)
+        .map((account) => ({
+          id: account.id,
+          loginId: account.loginId,
+          name: account.name,
+          status: account.status,
+          level: levelOf(account),
+          domainId,
+          domain: domainName(domainId),
+        }));
+    }
+    return applyGridQuery(rows, toAccountGridQuery(raw), ACCOUNT_GRID_OPTIONS);
+  }
+
+  async accountDomain(accountId: string): Promise<AccountDomainRow[]> {
+    const isSuper = this.principals.get()?.isSuper === true;
+    // 대상 계정의 소속 도메인 id 를 정한다 — admin 은 자기 도메인, super 는 그 계정이 속한 도메인.
+    let domainId: number | null;
+    if (isSuper) {
+      const account = (await this.superAccounts.listAllAccounts()).find((a) => a.id === accountId);
+      domainId = account ? account.domainId : null;
+    } else {
+      const exists = await this.store.findUserById(accountId);
+      domainId = exists ? this.tenant.domainId() : null;
+    }
+    if (domainId === null) return [];
+    const domain = (await this.domains.list()).find((d) => d.id === domainId);
+    return domain ? [{ id: domain.id, name: domain.name, description: domain.description }] : [];
   }
 
   accountRoles(userId: string): Promise<Role[]> {
