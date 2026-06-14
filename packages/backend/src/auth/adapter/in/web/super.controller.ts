@@ -16,6 +16,11 @@ import {
   ManageDomainsUseCase,
 } from '../../../../platform/application/port/in/manage-domains.use-case';
 import { GridPage } from '../../../../shared/query/grid-query';
+import {
+  DomainGridEnvelope,
+  SAVE_DOMAIN_GRID_USE_CASE,
+  SaveDomainGridUseCase,
+} from '../../../application/port/in/save-domain-grid.use-case';
 import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
 import { isAccountLevel } from '../../../domain/model/account-level';
 import {
@@ -33,6 +38,22 @@ import { AuthRequest } from './auth-session';
 /** POST /super/active-domain 본문 — 전환할 활성 테넌트 id(도메인 목록에서 고른 값). */
 interface SetActiveDomainBody {
   domainId?: unknown;
+}
+
+/** 그리드 bulk 저장 와이어 본문 — 표준 {created, updated, deleted}(행값은 자유 객체·행 id 배열). */
+interface BulkBody {
+  created?: Record<string, unknown>[];
+  updated?: Record<string, unknown>[];
+  deleted?: string[];
+}
+
+/** 와이어 본문을 도메인 저장 엔벨로프로 정규화한다 — 누락 필드는 빈 배열(부분 본문 안전). */
+function toDomainEnvelope(body: BulkBody): DomainGridEnvelope {
+  return {
+    created: body?.created ?? [],
+    updated: body?.updated ?? [],
+    deleted: body?.deleted ?? [],
+  };
 }
 
 /** POST /super/domains 본문 — 새 도메인의 이름과 설명(선택). */
@@ -79,6 +100,8 @@ export class SuperController {
     @Inject(MANAGE_AUTH_ACCOUNTS_USE_CASE) private readonly accounts: ManageAuthAccountsUseCase,
     @Inject(MANAGE_SUPER_ACCOUNTS_USE_CASE)
     private readonly superAccounts: ManageSuperAccountsUseCase,
+    @Inject(SAVE_DOMAIN_GRID_USE_CASE)
+    private readonly saveDomainGrid: SaveDomainGridUseCase,
   ) {}
 
   @Get('domains')
@@ -97,6 +120,15 @@ export class SuperController {
     const name = typeof body?.name === 'string' ? body.name : '';
     const description = typeof body?.description === 'string' ? body.description : null;
     return this.domains.create({ name, description });
+  }
+
+  // 도메인 관리 화면의 전용 저장 — 표준 bulk 엔벨로프를 받아 생성/수정/삭제로 팬아웃한다(삭제는 빈 도메인만).
+  // 라우트는 @RequireSuper 로 가두고, 서비스가 op 별 super 단언을 다시 한다(escalation 0·이중).
+  @Post('domains/save')
+  @HttpCode(200)
+  async saveDomains(@Body() body: BulkBody): Promise<{ ok: true }> {
+    await this.saveDomainGrid.saveDomains(toDomainEnvelope(body));
+    return { ok: true };
   }
 
   @Get('active-domain')

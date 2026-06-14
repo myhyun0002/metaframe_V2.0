@@ -99,6 +99,15 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
     return rows.map((row) => ({ ...toUserAccount(row), domainId: row.domainId }));
   }
 
+  countUsersByDomain(domainId: number): Promise<number> {
+    // cross-domain 카운트 — 지정 도메인을 직접 센다(활성 테넌트 무관). 빈 도메인 삭제 정책 전용.
+    return this.users.count({ where: { domainId } });
+  }
+
+  countRolesByDomain(domainId: number): Promise<number> {
+    return this.roles.count({ where: { domainId } });
+  }
+
   async insertUser(input: NewUserAccount): Promise<UserAccount> {
     const saved = await this.users.save({
       ...this.newRowBase(),

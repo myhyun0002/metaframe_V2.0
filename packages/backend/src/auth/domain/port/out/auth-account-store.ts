@@ -57,6 +57,15 @@ export interface AuthAccountStore {
   findAllUsers(): Promise<UserAccount[]>;
   /** 모든 도메인의 모든 계정(소속 domainId 동반) — super 전역 목록 전용. 테넌트 스코프를 벗는 유일 읽기. */
   findAllUsersAcrossDomains(): Promise<UserAccountWithDomain[]>;
+  /**
+   * 한 도메인에 속한 계정 수 — cross-domain(활성 테넌트와 무관하게 지정 도메인을 센다). "빈 도메인만 삭제"
+   * 정책이 임의 도메인의 계정 잔여를 확인할 때 쓴다(super 영역 전용).
+   */
+  countUsersByDomain(domainId: number): Promise<number>;
+  /**
+   * 한 도메인에 속한 역할 수 — cross-domain. "빈 도메인만 삭제" 정책이 임의 도메인의 역할 잔여를 확인할 때 쓴다.
+   */
+  countRolesByDomain(domainId: number): Promise<number>;
   insertUser(input: NewUserAccount): Promise<UserAccount>;
   /** 로그인 시도에 따른 상태(실패 카운트·잠금·최근 로그인)만 갱신한다. */
   updateLoginState(id: string, patch: LoginStatePatch): Promise<void>;

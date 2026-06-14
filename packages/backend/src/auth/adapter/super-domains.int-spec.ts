@@ -160,4 +160,97 @@ describe('S4a super 영역 도메인 HTTP — 목록/생성·전환 검증·운�
       })).status,
     ).toBe(403);
   });
+
+  describe('도메인 관리 화면 전용 저장(POST /super/domains/save) — bulk 팬아웃·빈 도메인만 삭제·escalation 0', () => {
+    it('created→생성, updated→수정 — 생성한 도메인은 곧 목록(선택기 소스)에도 뜬다(死메타0)', async () => {
+      // created: 새 도메인 → 같은 cross-domain 소스(/super/domains)와 그리드(/super/domains/grid)에 반영.
+      const save = await call(base, 'POST', '/super/domains/save', {
+        session: superSession,
+        body: { created: [{ name: 'save-new', description: '신규' }], updated: [], deleted: [] },
+      });
+      expect(save.status).toBe(200);
+
+      const list = await call(base, 'GET', '/super/domains', { session: superSession });
+      const created = list.body.find((d: { name: string }) => d.name === 'save-new');
+      expect(created).toBeDefined();
+
+      const grid = await call(base, 'GET', '/super/domains/grid?name=save-new', { session: superSession });
+      expect(grid.status).toBe(200);
+      expect(grid.body.items.map((d: { name: string }) => d.name)).toContain('save-new');
+
+      // updated: 같은 도메인 이름·설명 수정.
+      const upd = await call(base, 'POST', '/super/domains/save', {
+        session: superSession,
+        body: { created: [], updated: [{ id: created.id, name: 'save-new2', description: '수정' }], deleted: [] },
+      });
+      expect(upd.status).toBe(200);
+      const after = await call(base, 'GET', '/super/domains', { session: superSession });
+      expect(after.body.find((d: { id: number }) => d.id === created.id).name).toBe('save-new2');
+    });
+
+    it('deleted — 빈 도메인은 삭제(200), 계정이 남은 도메인은 400', async () => {
+      // 빈 도메인 생성 → 삭제 200.
+      const empty = (
+        await call(base, 'POST', '/super/domains', { session: superSession, body: { name: 'to-delete-empty' } })
+      ).body;
+      const del = await call(base, 'POST', '/super/domains/save', {
+        session: superSession,
+        body: { created: [], updated: [], deleted: [String(empty.id)] },
+      });
+      expect(del.status).toBe(200);
+      expect(
+        (await call(base, 'GET', '/super/domains', { session: superSession })).body.some(
+          (d: { id: number }) => d.id === empty.id,
+        ),
+      ).toBe(false);
+
+      // 계정이 있는 도메인 → 삭제 400(빈 도메인만 허용).
+      const withUser = (
+        await call(base, 'POST', '/super/domains', { session: superSession, body: { name: 'to-delete-busy' } })
+      ).body;
+      await tenant.run(withUser.id, () =>
+        accounts.ensureUser({ loginId: 'tenant-user', name: '테넌트 사용자', password: 'tenant-pass-1234' }),
+      );
+      const blocked = await call(base, 'POST', '/super/domains/save', {
+        session: superSession,
+        body: { created: [], updated: [], deleted: [String(withUser.id)] },
+      });
+      expect(blocked.status).toBe(400);
+      expect(blocked.body.message).toContain('계정');
+      // 막혔으니 도메인은 그대로 남아 있다.
+      expect(
+        (await call(base, 'GET', '/super/domains', { session: superSession })).body.some(
+          (d: { id: number }) => d.id === withUser.id,
+        ),
+      ).toBe(true);
+    });
+
+    it('deleted — 역할만 남은 도메인도 400(계정 0·역할 1)', async () => {
+      const withRole = (
+        await call(base, 'POST', '/super/domains', { session: superSession, body: { name: 'to-delete-role' } })
+      ).body;
+      // 계정 없이 역할만 만든다 — 빈 도메인이 아니므로 삭제가 막혀야 한다.
+      await tenant.run(withRole.id, () => accounts.ensureRole('lonely-role', '계정 없는 역할'));
+      const blocked = await call(base, 'POST', '/super/domains/save', {
+        session: superSession,
+        body: { created: [], updated: [], deleted: [String(withRole.id)] },
+      });
+      expect(blocked.status).toBe(400);
+      expect(blocked.body.message).toContain('역할');
+    });
+
+    it('비-super 는 도메인 저장이 막힌다 — 라우트 403(@RequireSuper·application 단언 이중)', async () => {
+      const denied = await call(base, 'POST', '/super/domains/save', {
+        session: plainSession,
+        body: { created: [{ name: 'sneak' }], updated: [], deleted: [] },
+      });
+      expect(denied.status).toBe(403);
+      // 막혔으니 도메인은 안 생겼다(서버 최종 강제).
+      expect(
+        (await call(base, 'GET', '/super/domains', { session: superSession })).body.some(
+          (d: { name: string }) => d.name === 'sneak',
+        ),
+      ).toBe(false);
+    });
+  });
 });
