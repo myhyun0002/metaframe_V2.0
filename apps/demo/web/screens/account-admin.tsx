@@ -7,8 +7,8 @@ import { messages } from '@/lib/messages';
  *
  * 역할: 화면 메타(resourceUrl=/admin/accounts/grid)로 좌측 서버 그리드 한 페이지를 fetch 해 props 한 벌을
  *       만들고(grid 템플릿과 같은 buildServerGridProps 공유), 그 props 와 함께 클라이언트 합성
- *       AccountAdminScreen 을 렌더한다. 우측 편집 패널은 좌측에서 고른 행의 레벨·소속 도메인·활성 상태를
- *       바꾼다(레벨·도메인은 super 독점·활성은 accounts:update — 서버가 최종 강제).
+ *       AccountAdminScreen 을 렌더한다. 좌측 '관리자' 체크박스 컬럼은 백엔드가 보내는 level 에서 파생한 행 값
+ *       (isAdmin)을 쓰고, 우측 도메인 배정 그리드는 고른 행의 소속을 바꾼다(둘 다 super 독점·서버 최종 강제).
  * 운영: 메타에 resourceUrl 이 없으면(오설정) 친절 실패를 보인다. 그리드 fetch 실패는 throw 되어 상위 error
  *       경계가 연결 실패를 안내한다(grid 템플릿과 동일).
  */
@@ -24,5 +24,9 @@ export default async function AccountAdmin({ meta, searchParams }: TemplateProps
     );
   }
 
-  return <AccountAdminScreen master={master} />;
+  // '관리자'(is_admin) 체크 표시값을 행에 주입한다 — 백엔드 그리드 행은 level('normal'|'admin'|'super')만
+  // 보내므로 level≠normal 로 파생한다(super 도 관리자 포함 = 체크). 백엔드 변경 0.
+  const rows = master.rows.map((r) => ({ ...r, isAdmin: r.level === 'admin' || r.level === 'super' }));
+
+  return <AccountAdminScreen master={{ ...master, rows }} />;
 }

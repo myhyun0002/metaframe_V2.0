@@ -76,10 +76,10 @@ const WORKSPACE_MENU: MenuSpec = {
   visible: true,
 };
 
-// 계정 관리 — 커스텀 화면(account-admin·코드는 데모 screens): 좌 계정 그리드(/admin/accounts/grid)·우 편집 패널.
-// 우측 패널이 선택 계정의 권한레벨(super 독점)·소속 도메인(super 독점)·활성(accounts:update)을 한 폼에서 바꾼다 —
-// 도메인 배정·활성/비활성은 우측 패널이 흡수해 하단 버튼에서 뺀다. 남는 그리드 버튼(추가·비번·역할·잠금)은
-// account-* 액션 키로 데모가 registerButtonHandler 로 붙인다(입력 없는 건 즉시·입력 필요한 건 모달).
+// 계정 관리 — 커스텀 화면(account-admin·코드는 데모 screens): 좌 계정 그리드(/admin/accounts/grid)·우 도메인 배정 그리드.
+// 좌측은 '관리자'(is_admin) 체크박스 컬럼을 토글해 [저장]하면 전용 use-case setAccountLevel 로 라우팅하고(super 독점·
+// 서버 최종 강제), 행을 고르면 우측 도메인 배정 그리드가 그 계정의 소속을 바꾼다(moveAccountToDomain·super 독점).
+// 남는 그리드 버튼(추가·비번·역할·잠금)은 account-* 액션 키로 데모가 registerButtonHandler 로 붙인다.
 const ACCOUNTS_MENU: MenuSpec = {
   name: 'accounts',
   label: '계정 관리',
@@ -97,20 +97,23 @@ const ACCOUNTS_MENU: MenuSpec = {
   visible: true,
 };
 
-// 좌측 그리드(계정) 컬럼 — 아이디·이름은 검색 가능, 권한레벨·상태는 표시. 소속 도메인은 우측 패널이 보이고
-// 바꾸므로 그리드 컬럼에서 뺀다. 읽기 전용(gridSaveUrl 없음·운영은 버튼·우측 패널). domainId·level 은 행에
-// 함께 실려 우측 패널의 현재 소속·레벨 초기값이 된다(컬럼으로 표시하지 않아도 행 값에 있다).
+// 좌측 그리드(계정) 컬럼 — 아이디·이름은 검색 가능(읽기 표시 readonly), '관리자'(is_admin)는 편집 가능한 체크박스,
+// 상태는 표시. 소속 도메인·권한레벨 컬럼은 빼고 우측 도메인 배정 그리드와 좌측 관리자 토글이 맡는다. domainId·level 은
+// 행에 함께 실려(컬럼으로 표시 안 해도) 관리자 토글의 초기 체크·우측 배정의 현재 소속이 된다. isAdmin 표시값은
+// 화면 RSC 가 level('normal'|'admin'|'super')에서 파생해 행에 주입한다(백엔드는 level 만 보냄·동작 변경 0).
 const ACCOUNTS_COLUMNS: ColumnSpec[] = [
-  { name: 'loginId', label: '아이디', colType: 'string', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
-  { name: 'name', label: '이름', colType: 'string', gridRank: 2, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
-  { name: 'level', label: '권한레벨', colType: 'string', gridRank: 3, gridAlign: 'center' },
-  { name: 'status', label: '상태', colType: 'string', gridRank: 4, gridAlign: 'center' },
+  { name: 'loginId', label: '아이디', colType: 'string', gridEditor: 'readonly', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
+  { name: 'name', label: '이름', colType: 'string', gridEditor: 'readonly', gridRank: 2, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
+  { name: 'isAdmin', label: '관리자', colType: 'boolean', gridEditor: 'boolean', gridRank: 3, gridAlign: 'center' },
+  { name: 'status', label: '상태', colType: 'string', gridEditor: 'readonly', gridRank: 4, gridAlign: 'center' },
 ];
 
-// 좌측 그리드 버튼 — 계정 추가(좌상)·선택 계정 운영(우하·잠금/비번/역할). 활성/비활성·도메인 배정은 우측
-// 편집 패널이 흡수했다. 동작은 account-* 액션 키로 데모가 registerButtonHandler 로 붙인다.
+// 좌측 그리드 버튼 — 계정 추가(좌상)·관리자 토글 저장(우상·내장 save 액션, 서버 그리드에 주입한 writeContractOverride 가
+// setAccountLevel 로 라우팅)·선택 계정 운영(우하·잠금/비번/역할). 활성/비활성·도메인 배정은 우측 도메인 배정 그리드가
+// 맡는다. save 외 동작은 account-* 액션 키로 데모가 registerButtonHandler 로 붙인다.
 const ACCOUNTS_BUTTONS: ButtonSpec[] = [
-  { name: 'accountCreate', label: '계정 추가', action: 'account-create', position: 'top-right', style: 'primary', icon: 'user-plus', rank: 1 },
+  { name: 'accountCreate', label: '계정 추가', action: 'account-create', position: 'top-left', style: 'primary', icon: 'user-plus', rank: 1 },
+  { name: 'accountSave', label: '저장', action: 'save', position: 'top-right', style: 'primary', icon: 'save', rank: 1 },
   { name: 'accountUnlock', label: '잠금 해제', action: 'account-unlock', position: 'bottom-right', style: 'default', icon: 'lock-open', rank: 1 },
   { name: 'accountPassword', label: '비밀번호 변경', action: 'account-password', position: 'bottom-right', style: 'default', icon: 'key-round', rank: 2 },
   { name: 'accountRoles', label: '역할 설정', action: 'account-roles', position: 'bottom-right', style: 'default', icon: 'shield', rank: 3 },

@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-06-14 · 계정 관리 좌/우 grid 체크 패턴 — 커스텀 편집 폼 폐기·관리자 토글 + 도메인 배정 grid (ADR 0096)
+
+- **무엇을**:
+  - 직전(우측 편집 라디오 폼) 접근을 되돌리고 **좌/우 grid + 체크박스 패턴**으로 재설계. `account-edit-panel.tsx`(라디오 폼) 폐기.
+  - 좌측: 메타 서버 그리드 유지(검색·정렬·페이징·버튼). 컬럼=아이디·이름(읽기 `readonly`)·**관리자(boolean 체크·편집)**·상태(`readonly`). 권한레벨·소속 도메인 컬럼 제거. `isAdmin` 표시값은 RSC 가 `level≠normal` 로 파생 주입(백엔드 동작 0). [저장]=전용 use-case `setAccountLevel('admin'/'normal')` 직통(서버 그리드에 `writeContractOverride` 주입). 권한레벨 super 독점은 '관리자' 컬럼 `validate` 검증가드로(비-super 변경·super 행 변경 = 셀 에러+저장 차단·서버 최종 강제).
+  - 우측(`account-domain-grid.tsx`): draft 그리드(도메인 배정) — 전체 도메인 행(체크·도메인명·설명 `readonly`), 현재 소속만 체크, 단일선택 `validate`(한 행만). [저장]=`moveAccountToDomain` 직통(super 독점·이전 도메인 역할 끊김)·성공 후 좌측 재조회. 비-super 는 현재 소속만 읽기.
+  - L1(additive): `ServerGridControls` 에 `writeContractOverride` prop — 서버 그리드의 [저장]을 전용 use-case 로 라우팅(미지정=기존 saveEntities 경로·불변). `readonly` 필드타입(L1 기존) 재사용.
+  - per-row 동작(super 행 비활성·라디오)은 L1 그리드 계약을 안 늘리려 **클라 검증가드로 근사**(행 단위 lock/단일선택 컬럼 추가 기각). 비번·역할·잠금·계정 추가 버튼 유지.
+- **검증결과**: 게이트 전부 green — build·test **285**·test:it **244**·depcruise(L2 0·261+123)·dist 실재·demo:check(next build·경고는 기존 Pretendard @import뿐). 死메타0 grep: `account-edit-panel`/`AccountEditPanel` 잔재 0. **데모 시각 검증은 사용자 몫(§5.2·미수행)** — super 계정으로 관리자 토글→저장→반영, 도메인 체크→저장→소속 이동, super 행·비-super 변경 저장 차단(셀 에러) 확인.
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: 권한 일반화 s3 — 위임 경계 표시(`grantableScreens`/`grantableActions`·역할 목록 `grantable`·모달/배정 목록 비-super 한정·데모 시나리오 it).
+
+---
+
 ## 2026-06-14 · 계정 관리 우측 편집 패널 — 도메인 배정 모달(0091) 흡수·레벨/도메인/활성 통합 (ADR 0096)
 
 - **무엇을**:

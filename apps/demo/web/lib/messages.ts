@@ -71,6 +71,15 @@ export const messages = {
       domainAssignDesc: '이 계정의 소속 도메인을 고르세요. 옮기면 이전 도메인의 역할은 모두 해제돼요.',
       domainAssignCaption: '소속 도메인 (하나만 고름)',
       domainAssign: '배정',
+      // 좌측 그리드 관리자(is_admin) 토글 컬럼 — 헤더는 메타 라벨('관리자'), 아래는 저장 차단 안내.
+      adminCol: '관리자',
+      colDesc: '설명',
+      // 권한레벨 변경은 super 독점 — 비-super 가 관리자 토글을 저장하려 하면 그 셀을 막고 알린다.
+      adminColSuperOnly: '권한레벨 변경은 플랫폼 운영자(super)만 할 수 있어요.',
+      // super 계정은 관리자 토글로 바꿀 수 없다(super ⊃ admin) — 그 행을 저장에서 막는다.
+      adminColSuperRow: 'super 계정은 여기서 바꿀 수 없어요.',
+      // 우측 도메인 배정 그리드 — 계정은 도메인 하나에만 속하므로 한 행만 체크해야 저장된다.
+      domainOne: '소속 도메인은 하나만 선택해 주세요.',
       otherDomainHint: '다른 도메인 계정이에요 — 운영하려면 아래 도메인 구역에서 그 도메인으로 전환하세요.',
       selfLevelHint: '본인 권한레벨은 바꿀 수 없어요.',
       domainsTitle: '도메인 (플랫폼 운영)',
