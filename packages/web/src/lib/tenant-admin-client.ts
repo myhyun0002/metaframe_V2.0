@@ -44,6 +44,14 @@ export interface RoleView {
   description: string | null;
 }
 
+/**
+ * 역할 목록 한 건 — listRoles 응답. grantable 은 요청 부여자 기준 위임 가능 여부(super 는 전부 true).
+ * 역할→계정 배정 모달이 비-super 에게 부여 불가 역할을 숨길 때 읽는다(서버 단일 출처·assignRole 이 최종 강제).
+ */
+export interface RoleListView extends RoleView {
+  grantable: boolean;
+}
+
 /** 권한 한 건. */
 export interface PermissionView {
   id: string;
@@ -202,7 +210,7 @@ export function revokeRole(accountId: string, roleId: string): Promise<void> {
   return request(`/api/admin/accounts/${accountId}/roles/${roleId}`, { method: 'DELETE' });
 }
 
-export function listRoles(): Promise<RoleView[]> {
+export function listRoles(): Promise<RoleListView[]> {
   return request('/api/admin/roles');
 }
 

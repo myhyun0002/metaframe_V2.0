@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canFor, toPermissionPrincipal } from './can.ts';
+import { canFor, grantableActions, grantableScreens, toPermissionPrincipal } from './can.ts';
 
 // can() 범용 게이팅의 순수 코어 — base 자동 결합·플래그 질의·리터럴 키·super 우회.
 // 실행: web/ 에서  node --experimental-strip-types --test lib/auth/can.test.mjs
@@ -59,6 +59,32 @@ test("canFor: 비-super 는 보유 키만 true(admin 도 우회 없음)", () => 
 test("canFor: 알 수 없는 토큰(CRUD·리터럴·플래그 아님)은 false", () => {
   assert.equal(canFor(ctx({ base: 'widget' }), 'wibble'), false);
   assert.equal(canFor(ctx({ isSuper: true, base: 'widget' }), 'wibble'), false); // super 라도 의미 없는 토큰은 false
+});
+
+test("grantableActions: 비-super 는 보유 `{base}:{action}` 동작만(순서 보존)", () => {
+  const p = ctx({ isAdmin: true, keys: ['widget:read', 'widget:update'] });
+  assert.deepEqual(grantableActions('widget', p), ['read', 'update']);
+  assert.deepEqual(grantableActions('other', p), []); // 다른 base 키 없음
+});
+
+test("grantableActions: super 는 전 동작(키 없어도 전체)", () => {
+  assert.deepEqual(grantableActions('widget', ctx({ isSuper: true })), [
+    'read',
+    'create',
+    'update',
+    'delete',
+  ]);
+});
+
+test("grantableScreens: 비-super 는 부여 가능한 동작이 있는 화면만(보유 칸 0 숨김)", () => {
+  const p = ctx({ isAdmin: true, keys: ['a:read', 'b:delete'] });
+  const screens = [{ base: 'a' }, { base: 'b' }, { base: 'c' }];
+  assert.deepEqual(grantableScreens(screens, p), [{ base: 'a' }, { base: 'b' }]); // c 는 숨김
+});
+
+test("grantableScreens: super 는 전체 화면", () => {
+  const screens = [{ base: 'a' }, { base: 'b' }];
+  assert.deepEqual(grantableScreens(screens, ctx({ isSuper: true })), screens);
 });
 
 test("toPermissionPrincipal: null(미인증/미도입)이면 빈 권한·우회 없음", () => {

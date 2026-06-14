@@ -221,6 +221,22 @@ describe('위임 경계 — super 만 면제, 비-super(admin·일반)는 가진
     );
   });
 
+  it('표시 경계 — listRoles.grantable: super 는 전부 true(초과 역할도 부여 가능)', async () => {
+    const roles = await asSuper(() => domainAccounts.listRoles());
+    const byId = new Map(roles.map((r) => [r.id, r.grantable]));
+    expect(byId.get(fullRoleId)).toBe(true); // p1+p2 도 super 면 부여 가능(면제)
+    expect(byId.get(limitedRoleId)).toBe(true);
+  });
+
+  it('★표시 경계 — listRoles.grantable: 비-super 는 보유분 안 역할만 true(초과 역할 false)', async () => {
+    for (const asActor of [asAdmin, asPlain]) {
+      const roles = await asActor(() => domainAccounts.listRoles());
+      const byId = new Map(roles.map((r) => [r.id, r.grantable]));
+      expect(byId.get(limitedRoleId)).toBe(true); // p1 = 보유분 안 → 부여 가능
+      expect(byId.get(fullRoleId)).toBe(false); // p1+p2 = p2 초과 → 부여 불가
+    }
+  });
+
   it('타 도메인(B)의 역할은 admin·일반 모두 404(보이지 않음·격리 불변)', async () => {
     await expect(asAdmin(() => domainAccounts.grantPermissionToRole(foreignRoleId, P1))).rejects.toBeInstanceOf(
       NotFoundException,

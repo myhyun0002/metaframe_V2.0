@@ -196,6 +196,24 @@ export class TypeOrmAuthAccountStore implements AuthAccountStore {
     return rows.map((row) => row.key);
   }
 
+  async permissionKeysByRole(roleIds: string[]): Promise<Map<string, string[]>> {
+    const domainId = this.tenant.domainId();
+    // 키 없는 역할도 빈 배열로 들어가게 모든 역할 id 를 먼저 깔아 둔다.
+    const result = new Map<string, string[]>(roleIds.map((id) => [id, []]));
+    if (roleIds.length === 0) return result;
+    // 두 쿼리(역할-권한 링크 batch in → 권한 키 batch in)로 N+1 을 피한다. 타 테넌트 행은 스코프에서 빠진다.
+    const links = await this.rolePermissions.find({ where: { roleId: In(roleIds), domainId } });
+    const permIds = [...new Set(links.map((link) => link.permissionId))];
+    if (permIds.length === 0) return result;
+    const rows = await this.permissions.find({ where: { id: In(permIds), domainId } });
+    const keyById = new Map(rows.map((row) => [row.id, row.key]));
+    for (const link of links) {
+      const key = keyById.get(link.permissionId);
+      if (key) result.get(link.roleId)?.push(key);
+    }
+    return result;
+  }
+
   async findAllRoles(): Promise<Role[]> {
     const rows = await this.roles.find({
       where: { domainId: this.tenant.domainId() },

@@ -20,6 +20,7 @@ import {
   MANAGE_DOMAIN_ACCOUNTS_USE_CASE,
   ManageDomainAccountsUseCase,
   RoleGridRow,
+  RoleListItem,
 } from '../../../application/port/in/manage-domain-accounts.use-case';
 import { RequirePermission } from './account-flags.decorator';
 
@@ -178,7 +179,7 @@ export class AdminController {
 
   @RequirePermission('roles', 'read')
   @Get('roles')
-  listRoles(): Promise<Role[]> {
+  listRoles(): Promise<RoleListItem[]> {
     return this.accounts.listRoles();
   }
 

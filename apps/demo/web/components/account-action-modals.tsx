@@ -9,7 +9,7 @@ import { Label } from '@metaframe/web/components/ui/label';
 import { ActionModal } from '@metaframe/web/components/ui/action-modal';
 import { AssignmentList } from '@metaframe/web/components/ui/assignment-list';
 import {
-  RoleView,
+  RoleListView,
   accountRoles,
   assignRole,
   createAccount,
@@ -179,7 +179,7 @@ function PasswordModal({ account, onClose, onDone }: { account: AccountRef; onCl
 
 /** 역할 설정 모달 — 선택 계정의 역할을 체크로 부여/회수한다. 열릴 때 전체 역할·보유 역할을 받아 그린다. */
 function RolesModal({ account, onClose, onDone }: { account: AccountRef; onClose: () => void; onDone: () => void }) {
-  const [roles, setRoles] = useState<RoleView[]>([]);
+  const [roles, setRoles] = useState<RoleListView[]>([]);
   const [held, setHeld] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -232,6 +232,10 @@ function RolesModal({ account, onClose, onDone }: { account: AccountRef; onClose
   // 변경이 있었으면 닫을 때 그리드를 재조회한다(없으면 그냥 닫는다).
   const finish = () => (changed ? onDone() : onClose());
 
+  // 위임 경계 표시 — 부여 가능한(grantable) 역할만 보인다(super 는 전부). 이미 가진 역할은 회수(de-escalation)를
+  // 막지 않으려 부여 불가여도 보인다. 서버 assignRole 이 최종 강제하므로 표시는 escalation 시도 감소용이다.
+  const visibleRoles = roles.filter((r) => r.grantable || held.has(r.id));
+
   return (
     <ActionModal
       open
@@ -249,11 +253,11 @@ function RolesModal({ account, onClose, onDone }: { account: AccountRef; onClose
       }
     >
       <AssignmentList
-        items={roles.map((r) => ({ id: r.id, primary: r.name, secondary: r.description }))}
+        items={visibleRoles.map((r) => ({ id: r.id, primary: r.name, secondary: r.description }))}
         checked={held}
         onToggle={toggle}
         busy={busy}
-        caption={`${a.rolesTitle} (${roles.length})`}
+        caption={`${a.rolesTitle} (${visibleRoles.length})`}
         emptyText={messages.b2b.admin.empty}
         itemAriaLabel={(item) => `${item.primary} ${a.assignRole}`}
       />

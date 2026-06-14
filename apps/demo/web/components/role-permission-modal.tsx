@@ -23,6 +23,8 @@ import {
   menuCrudKey,
   readCellState,
 } from '@metaframe/web/lib/menu-entity';
+import { grantableActions, grantableScreens } from '@metaframe/web/lib/auth/can';
+import { usePermissionPrincipal } from '@metaframe/web/lib/auth/permission-provider';
 import { messages } from '@/lib/messages';
 
 const mx = messages.b2b.admin.matrix;
@@ -117,6 +119,8 @@ function SaveStatus({ busy, saved }: { busy: boolean; saved: boolean }) {
  *       사유를 알린다(서버가 @admin·위임 경계·테넌트를 최종 강제).
  */
 export function RolePermissionModal({ roleId, onClose }: Props) {
+  // 현재 계정의 위임 경계 — super 는 전 화면·전 동작, 비-super 는 보유 `{base}:{action}` 칸만 부여 가능.
+  const principal = usePermissionPrincipal();
   // 셀 액션은 역할 id 만 싣고 오므로, 이름·설명은 역할 목록에서 받아 맞춘다(담당 계정 모달과 동형).
   const [role, setRole] = useState<RoleView | null>(null);
   const [tree, setTree] = useState<MenuNode[] | null>(null);
@@ -244,8 +248,11 @@ export function RolePermissionModal({ roleId, onClose }: Props) {
   }
 
   // 선택 노드 서브트리의 모든 SCREEN 메뉴(자신+하위) — 데이터·시스템·커스텀 전부.
+  // 비-super 는 부여 가능한 동작이 하나라도 있는 화면만 본다(보유 칸 0 화면은 숨김·super 는 전체).
   const selectedNode = tree && selectedId ? findNode(tree, selectedId) : null;
-  const screens = selectedNode ? collectPermissionScreens([selectedNode]) : [];
+  const screens = selectedNode
+    ? grantableScreens(collectPermissionScreens([selectedNode]), principal)
+    : [];
 
   return (
     <ActionModal
@@ -295,6 +302,8 @@ export function RolePermissionModal({ roleId, onClose }: Props) {
               <tbody>
                 {screens.map((screen) => {
                   const readOn = readMenus.has(screen.id);
+                  // 이 화면에서 부여 가능한 동작 — 비-super 는 보유 칸만, 그 외 칸은 비활성(서버 최종 강제).
+                  const allowed = new Set(grantableActions(screen.base, principal));
                   return (
                     <tr key={screen.id} className="border-b last:border-0">
                       <td className="py-1 pr-4" style={{ paddingLeft: screen.depth * 10 }}>
@@ -302,13 +311,14 @@ export function RolePermissionModal({ roleId, onClose }: Props) {
                         <span className="ml-1 font-mono text-[10px] text-muted-foreground">{screen.base}</span>
                       </td>
                       {ACTIONS.map((ac) => {
+                        const grantable = allowed.has(ac);
                         if (ac === 'read') {
                           const cell = readCellState({ on: readOn, busy });
                           return (
                             <td key={ac} className="py-1 text-center">
                               <Checkbox
                                 checked={cell.checked}
-                                disabled={cell.disabled}
+                                disabled={cell.disabled || !grantable}
                                 onCheckedChange={() => void toggleRead(screen.id, screen.base, screen.isData, readOn)}
                                 aria-label={`${screen.base}:read`}
                                 className="mx-auto"
@@ -322,7 +332,7 @@ export function RolePermissionModal({ roleId, onClose }: Props) {
                           <td key={ac} className="py-1 text-center">
                             <Checkbox
                               checked={cell.checked}
-                              disabled={cell.disabled}
+                              disabled={cell.disabled || !grantable}
                               onCheckedChange={() => void toggleCud(key, cell.checked)}
                               aria-label={key}
                               className="mx-auto"

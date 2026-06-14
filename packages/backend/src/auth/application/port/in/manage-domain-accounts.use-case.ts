@@ -33,6 +33,15 @@ export interface RoleGridRow {
   description: string;
 }
 
+/**
+ * 역할 목록 한 건 — 역할→계정 배정 모달이 쓰는 형태. grantable 은 **요청 부여자 기준** 위임 가능 여부:
+ * 그 역할의 권한 전부가 부여자 보유분 안이면 true(super 는 전부 true). 클라는 이 플래그만 읽어 비-super 에게
+ * 부여 불가 역할을 숨긴다(표시 경계). 서버 assignRole 이 최종 재강제하므로 표시는 UX·escalation 시도 감소용.
+ */
+export interface RoleListItem extends Role {
+  grantable: boolean;
+}
+
 /** 계정 한 건의 표현 — admin 영역 목록/상세가 쓰는 형태(자격 해시는 절대 담지 않는다). */
 export interface AccountView {
   id: string;
@@ -76,7 +85,8 @@ export interface ManageDomainAccountsUseCase {
   /** 선택 계정의 소속 도메인(자식 1줄) — admin 은 자기 도메인, super 는 그 계정이 속한 도메인. 없으면 빈 배열. */
   accountDomain(accountId: string): Promise<AccountDomainRow[]>;
   accountRoles(userId: string): Promise<Role[]>;
-  listRoles(): Promise<Role[]>;
+  /** 역할 목록 — 역할→계정 배정 모달의 소스. grantable(요청 부여자 기준 위임 가능)을 동반한다. */
+  listRoles(): Promise<RoleListItem[]>;
   /** 역할 그리드 한 페이지 — 역할 관리 화면(메타 grid)의 소스(grid-query: 이름 검색·정렬·페이징). */
   rolesGrid(raw: Record<string, string | undefined>): Promise<GridPage<RoleGridRow>>;
   /** 한 역할을 담당(보유)한 계정 목록 — [담당 계정] 팝업의 초기 체크 상태(자기 도메인·super 계정 제외). */

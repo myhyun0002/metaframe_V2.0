@@ -50,6 +50,14 @@ export function ScreenPermissionScope({
 }
 
 /**
+ * 화면 무관 권한(플래그·보유 키 셋)을 그대로 돌려준다 — base 결합 없이 위임 경계 표시(grantableScreens·
+ * grantableActions)처럼 화면 단위가 아닌 계산이 필요한 곳이 쓴다. Provider 미배선이면 빈 권한.
+ */
+export function usePermissionPrincipal(): PermissionPrincipal {
+  return React.useContext(PrincipalContext);
+}
+
+/**
  * 두 컨텍스트(계정 권한 + 화면 base)를 합쳐 canFor 를 호출하는 판정 함수를 돌려준다.
  * 화면에서  const can = useCan();  if (can('delete')) {...}  처럼 쓴다.
  */

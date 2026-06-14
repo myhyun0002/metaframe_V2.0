@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-14 · 권한 시스템 일반화 s3 — 위임 경계 표시(grantable 역할 + grantableScreens/Actions 격자) (ADR 0094)
+
+- **무엇을**:
+  - **서버**: `listRoles` 가 역할마다 `grantable`(요청 부여자 기준 위임 가능 — 그 역할 권한 전부가 부여자 보유분 안이면 true·super 전부 true)을 동반(`RoleListItem extends Role`). 계산은 `assignRole` 과 동일 규칙(`permissionsBeyondGrants`)·N+1 회피 위해 store 신규 `permissionKeysByRole(roleIds)`(역할-권한 링크 batch in → 권한 키 batch in 두 쿼리). 백엔드 경계 코드 변경 0(0092 우회 제거가 이미 admin 에게 물림 — 표시만 추가).
+  - **L1 web(순수)**: `lib/auth/can.ts` 에 `grantableActions(base, ctx)`(비-super 는 보유 `{base}:{action}` 동작만·super 전체)·`grantableScreens(screens, ctx)`(부여 가능 동작 0 화면 숨김·super 전체) 추가 — `hasPermission` 의 클라 미러. `permission-provider.tsx` 에 `usePermissionPrincipal()` 훅(base 결합 없이 화면 무관 권한 셋 노출). `tenant-admin-client` 에 `RoleListView extends RoleView { grantable }`·`listRoles` 반환 타입 갱신.
+  - **데모 모달 소비**: ① 역할 권한 모달(화면 격자) — 비-super 는 부여 가능 화면만 표시(`grantableScreens`)·칸은 `grantableActions` 밖이면 비활성(read 칸 포함). ② 역할→계정 배정 모달 — 비-super 는 `grantable` 역할만 표시(이미 가진 역할은 회수[de-escalation] 위해 부여 불가여도 표시). super 는 둘 다 전체. 모든 표시는 서버(`grantPermissionToRole`/`assignRole`)가 최종 재강제.
+  - `menu-entity.ts` `cudCellState` 주석 정정(위임 칸 비활성은 모달이 grantableActions 로 얹음 — "절대 안 잠금" 문구 폐기).
+- **검증결과**: 게이트 전부 green — build·test **285**·test:it **246**(delegation-boundary 표시 매트릭스 2 신규: super 전부 grantable·비-super 는 보유분 안 역할만 true·초과 역할 false)·depcruise(L2 0·261+124)·dist 실재·web .mjs **112**(grantable 4 신규)·demo:check(next build exit0·경고는 기존 I-52 Pretendard @import뿐). 死메타0: grantable 표시가 서버 경계와 같은 규칙(보유분 한정)이라 표시·강제 정합. **데모 화면 시각 검증은 사용자 몫(§5.2·미수행)** — admin 로그인 시 보유 화면·부여 가능 역할만, super 는 전체.
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: 권한 일반화 s4 — 데모 시드/리셋: 모든 admin 계정(dadmin·acme-admin·globex-admin 등)에 자기 도메인 운영 역할(필요 화면 CRUD) 부여(★admin 깡통 0·우회 제거 死메타 주의)·위임 시나리오용 부분권한 역할·viewer 일반·fresh seed·시각 검증(사용자).
+
+---
+
 ## 2026-06-14 · 계정 관리 좌/우 grid 체크 패턴 — 커스텀 편집 폼 폐기·관리자 토글 + 도메인 배정 grid (ADR 0096)
 
 - **무엇을**:

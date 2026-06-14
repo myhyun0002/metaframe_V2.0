@@ -48,6 +48,7 @@ import {
   ManageDomainAccountsUseCase,
   NewAccountInput,
   RoleGridRow,
+  RoleListItem,
 } from './port/in/manage-domain-accounts.use-case';
 
 /** 계정 그리드의 검색·정렬 화이트리스트 — 클라가 보낸 필드/op 를 신뢰하지 않는 단일 출처. */
@@ -223,8 +224,15 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
       .map(toAccountView);
   }
 
-  listRoles(): Promise<Role[]> {
-    return this.store.findAllRoles();
+  async listRoles(): Promise<RoleListItem[]> {
+    const { principal, grants } = await this.actingContext();
+    const roles = await this.store.findAllRoles();
+    // 역할별 권한 키를 한 번에 모아(N+1 회피) 부여자 보유분 기준으로 grantable 을 계산한다 — assignRole 과 동일 규칙.
+    const keysByRole = await this.store.permissionKeysByRole(roles.map((role) => role.id));
+    return roles.map((role) => ({
+      ...role,
+      grantable: permissionsBeyondGrants(grants, keysByRole.get(role.id) ?? [], principal).length === 0,
+    }));
   }
 
   listPermissions(): Promise<Permission[]> {

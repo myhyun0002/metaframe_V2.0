@@ -83,6 +83,11 @@ export interface AuthAccountStore {
 
   /** 한 역할이 가진 권한 키 목록 — 위임 경계 검사(역할의 권한 ⊆ 부여자 권한)가 쓴다. 현재 테넌트로 스코프. */
   permissionKeysOfRole(roleId: string): Promise<string[]>;
+  /**
+   * 여러 역할의 권한 키 목록을 한 번에(role_id→키[]) — 역할 목록의 위임 가능(grantable) 계산이 쓴다.
+   * 역할별 permissionKeysOfRole 을 N+1 로 부르지 않고 두 쿼리로 모은다. 키 없는 역할도 빈 배열로 포함한다.
+   */
+  permissionKeysByRole(roleIds: string[]): Promise<Map<string, string[]>>;
   /** 한 사용자가 가진 역할 목록 — admin 영역 계정 상세가 쓴다. 현재 테넌트로 스코프. */
   rolesOfUser(userId: string): Promise<Role[]>;
   /** 한 역할을 가진 사용자 id 목록 — 역할 관리의 [담당 계정] 팝업이 쓴다. 현재 테넌트로 스코프. */

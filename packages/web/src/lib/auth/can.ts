@@ -30,8 +30,9 @@ export interface MeLike {
   permissions: string[];
 }
 
-// base 와 결합해 권한 키가 되는 CRUD 동작 토큰 — 이 집합만 `{base}:{action}` 으로 환원한다.
-const CRUD_TOKENS = new Set(['read', 'create', 'update', 'delete']);
+// base 와 결합해 권한 키가 되는 CRUD 동작 토큰 — 격자 컬럼 순서(조회·생성·수정·삭제)의 단일 출처.
+const CRUD_ACTIONS = ['read', 'create', 'update', 'delete'] as const;
+const CRUD_TOKENS = new Set<string>(CRUD_ACTIONS);
 
 /**
  * 한 토큰에 대한 권한 판정. 순서가 의미를 가른다:
@@ -65,4 +66,27 @@ export function toPermissionPrincipal(me: MeLike | null): PermissionPrincipal {
     isAdmin: me.principal.isAdmin,
     permissionKeys: new Set(me.permissions),
   };
+}
+
+/**
+ * 한 화면 base 에서 현재 계정이 **부여할 수 있는** CRUD 동작 — 역할 권한 모달 화면 격자의 표시 경계(위임).
+ * super 는 전체(전 권한 우회), 비-super 는 보유한 `{base}:{action}` 키에 해당하는 동작만. 백엔드
+ * grantPermissionToRole 의 위임 경계(hasPermission)를 클라에 비추는 미러 — 서버가 최종 재강제한다.
+ */
+export function grantableActions(base: string, ctx: PermissionPrincipal): readonly string[] {
+  if (ctx.isSuper) return CRUD_ACTIONS;
+  return CRUD_ACTIONS.filter((action) => ctx.permissionKeys.has(`${base}:${action}`));
+}
+
+/**
+ * 역할 권한 격자에 **올릴 화면만** — 부여 가능한 동작이 하나라도 있는 화면. super 는 전체,
+ * 비-super 는 보유 칸 0 화면을 숨긴다("admin 시야엔 관리 가능한 것이 전부처럼"). 칸 단위 비활성은
+ * grantableActions 가, 행 단위 숨김은 이 함수가 맡는다(둘 다 같은 보유분 규칙·서버 최종 강제).
+ */
+export function grantableScreens<T extends { base: string }>(
+  screens: T[],
+  ctx: PermissionPrincipal,
+): T[] {
+  if (ctx.isSuper) return screens;
+  return screens.filter((screen) => grantableActions(screen.base, ctx).length > 0);
 }
