@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-14 · 권한 시스템 일반화 s4 — 데모 시드/리셋(admin 깡통 0 + 위임 경계 시나리오)
+
+- **무엇을**: 데모 시드(`apps/demo/service/scripts/seed-demo.ts`)를 s1(권한 우회 super 전용화) 의미에 맞춰 정합 — **grant 없는 admin 은 깡통**(우회 제거 死메타)이므로 모든 admin 계정이 실제 grant 역할을 받게 한다.
+  - **모든 admin 깡통 0**: 도메인 운영자 `acme-admin`·`globex-admin` 에 자기 도메인 운영 역할 `domain-operator`(계정·역할 두 화면 CRUD) 부여(`tenant.run` 안에서 역할/권한 생성·배정 — 둘 다 도메인 스코프). 기존 `admin`·`dadmin` 은 전 권한 `admin` 역할 유지.
+  - **★잠재 깡통 결함 동반 수정**: `provisionForEntity('sample_report'/'sample_doc')` 가 `seedAuthAdmin` **뒤**에 있어, fresh seed 시 전 권한 `admin` 역할(`grantAllPermissionsToRole`)이 그 데이터 키들을 못 묶었다(admin/dadmin 이 데이터 화면에서 깡통). 두 호출을 `seedAuthAdmin` **앞**으로 이동 → 한 번의 fresh seed 로 admin 역할이 운영(accounts·roles)+데이터(sample_report·sample_doc) 키를 전부 흡수.
+  - **위임 경계 시각 시나리오**: 부분권한 운영자 `opadmin`(isAdmin·역할 `screen-operator`=계정·역할 두 화면 CRUD 만) 추가 — 우회 없이 보유 grant 로만 동작. opadmin 로그인 시 역할 권한 모달엔 계정·역할 두 화면만 부여 가능(나머지 숨김·비활성), 역할 배정 모달엔 보유분 안 역할만 grantable. + 위임 표적 역할 `doc-editor`(sample_doc CRUD·미배정) — super/전권한 admin 엔 grantable, opadmin 엔 비-grantable(역할 목록 `grantable` 표시 표본).
+  - 멱등 헬퍼 `grantBaseCrud(accounts, roleId, base)`(crudPermissionKeys 4키를 grantPermissionToRole 로 lazy 생성·부여) 추가. `crudPermissionKeys` import.
+- **검증결과**: 게이트 전부 green — build·test **285**·test:it **246**·depcruise(L2 0·261+124)·dist 실재·demo:check(seed 스크립트 typecheck 포함·next build exit0·경고는 기존 I-52 Pretendard @import뿐). 백엔드 코드 변경 0(데모 시드만)이라 it 수치 불변. 死메타0: opadmin 부분권한·doc-editor 표적 역할이 s1/s3 에서 이미 it 로 고정한 위임 규칙(escalation 0·grantable 매트릭스)과 같은 보유분 규칙을 따르므로 표시·강제 정합. **데모 화면 시각 검증은 사용자 몫(§5.2·fresh seed 필요 I-46)** — admin/dadmin 전 화면·opadmin 두 화면만 grantable·super 전체·viewer 빈 권한.
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: 권한 일반화 시리즈(s1~s5) 구현 완료 — 남은 것은 데모 fresh seed 후 시각 검증(사용자)뿐. 다음 로드맵: 폼/입력 엔진(I-43 합류) 또는 인증+멀티테넌트 묶음(0052~0095) L2 통보(사용자 지시 후).
+
+---
+
 ## 2026-06-14 · 권한 시스템 일반화 s3 — 위임 경계 표시(grantable 역할 + grantableScreens/Actions 격자) (ADR 0094)
 
 - **무엇을**:

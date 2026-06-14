@@ -15,6 +15,7 @@ import {
   RequestTenantContext,
   TENANT_CONTEXT,
   cleanupRetiredScreens,
+  crudPermissionKeys,
   seedAuthAdmin,
   seedCommonCodes,
   seedDynamicEntities,
@@ -29,8 +30,10 @@ import { demoDatabaseName, withDatabase } from '../src/demo-db';
  * 데모 메타 시드 — 시드 헬퍼 5종을 중립 메타로 조립 호출한다(전부 멱등 — 반복 실행 안전).
  *
  * 채우는 것: 중립 공통코드(sample_status)·데모 홈 커스텀 화면(/dashboard)·설정 화면(빌더·공통코드·
- * 엔티티 관리)·동적 엔티티 관리 화면(용어 편입)·인증 초기 관리자(admin 역할+계정). 데이터 그리드
- * 화면(샘플 항목 류)은 일부러 시드하지
+ * 엔티티 관리)·동적 엔티티 관리 화면(용어 편입)·인증 초기 관리자(admin 역할+계정)·권한 시나리오 계정
+ * (전 권한 admin/dadmin·부분권한 운영자 opadmin·일반 viewer·도메인 운영자 acme-admin/globex-admin). 권한
+ * 우회는 super 전용이라 모든 admin 계정은 실제 grant 역할을 받는다(우회 제거로 grant 없는 admin 은 깡통).
+ * 데이터 그리드 화면(샘플 항목 류)은 일부러 시드하지
  * 않는다 — 엔티티 정의→DDL→REST→화면의 전체 루프가 스모크의 검증 대상이라, 브라우저의 엔티티 관리
  * 화면에서 직접 만들어야 엔진이 검증된다.
  *
@@ -189,6 +192,15 @@ async function ensureDemoDatabase(): Promise<void> {
   }
 }
 
+/** 한 역할에 한 화면 base 의 CRUD 4키를 멱등 부여한다 — grantPermissionToRole 이 키를 lazy 생성·링크한다(현재 테넌트 스코프). */
+async function grantBaseCrud(
+  accounts: ManageAuthAccountsUseCase,
+  roleId: string,
+  base: string,
+): Promise<void> {
+  for (const key of crudPermissionKeys(base)) await accounts.grantPermissionToRole(roleId, key);
+}
+
 async function main(): Promise<void> {
   await ensureDemoDatabase();
   // 앱 컨텍스트 부팅이 synchronize 로 스키마를 만들고, 시드 헬퍼가 유스케이스를 주입받아 메타를 채운다.
@@ -213,6 +225,12 @@ async function main(): Promise<void> {
     const crudProvisioner = app.get(CrudPermissionProvisionerRegistry, { strict: false });
     await crudProvisioner.provisionForBase('accounts');
     await crudProvisioner.provisionForBase('roles');
+    // 데이터 화면 CRUD 권한도 seedAuthAdmin 앞에서 카탈로그에 올린다 — 아래 전 권한 'admin' 역할이 한 번의
+    // fresh seed 로 이 키들까지 묶어 admin/dadmin 이 데이터 화면에서도 깡통이 아니게 한다(우회 제거 死메타 방지).
+    // sample_report 는 매트릭스 표본(화면 없음·빌더 생성 안내)·sample_doc 은 실 테이블+화면(seedEntities 직행이라
+    // saveEntities 자동 시드 훅을 안 타므로 명시 호출). 빌더로 엔티티를 만들면 같은 자동 시드가 라이브로 돈다(멱등).
+    await crudProvisioner.provisionForEntity('sample_report');
+    await crudProvisioner.provisionForEntity('sample_doc');
     // 인증 초기 관리자 — 데모는 고정 자격(admin/admin1234)으로 만들어 스모크를 결정적으로 둔다(멱등·이미 있으면 비번 불변).
     await seedAuthAdmin(app, { loginId: 'admin', password: 'admin1234', name: '데모 관리자' });
     // B2B 멀티테넌트 시연 — 플랫폼 운영자(super) 1명 + 샘플 도메인 2개(전부 멱등).
@@ -248,9 +266,22 @@ async function main(): Promise<void> {
     for (const acc of tenantAccounts) {
       const domainId = domainIdByName.get(acc.domain);
       if (domainId == null) continue;
-      await tenant.run(domainId, () =>
-        accounts.ensureUser({ loginId: acc.loginId, name: acc.name, password: acc.password, isAdmin: acc.isAdmin }),
-      );
+      await tenant.run(domainId, async () => {
+        const user = await accounts.ensureUser({
+          loginId: acc.loginId,
+          name: acc.name,
+          password: acc.password,
+          isAdmin: acc.isAdmin,
+        });
+        // 도메인 운영자(isAdmin)는 우회가 없으므로(super 만 우회) 자기 도메인 운영 역할을 실제로 부여한다 —
+        // grant 없는 admin 은 깡통이 되기 때문(우회 제거 死메타). 역할/권한은 도메인 스코프라 이 테넌트 안에서 생긴다.
+        if (acc.isAdmin) {
+          const opRole = await accounts.ensureRole('domain-operator', '도메인 운영 역할(계정·역할 관리)');
+          await grantBaseCrud(accounts, opRole.id, 'accounts');
+          await grantBaseCrud(accounts, opRole.id, 'roles');
+          await accounts.assignRole(user.id, opRole.id);
+        }
+      });
     }
     // 기본 도메인의 운영자(admin) — is_admin + admin 역할(전 권한)이라 위임 경계 안에서 자유롭게 관리한다.
     const dadmin = await accounts.ensureUser({
@@ -267,14 +298,30 @@ async function main(): Promise<void> {
     const viewerRole = await accounts.ensureRole('viewer', '권한 실험용 일반 역할(처음엔 빈 권한)');
     const viewer = await accounts.ensureUser({ loginId: 'viewer', name: '일반 사용자', password: 'viewer1234' });
     await accounts.assignRole(viewer.id, viewerRole.id);
-    // CRUD 권한 자동 시드 시연 — 샘플 화면 1개의 동작 권한 4종(sample_report:read/create/update/delete)을
-    // 권한 매트릭스에 미리 보인다. 빌더에서 엔티티를 만들면 같은 자동 시드가 라이브로 돈다(멱등).
-    await crudProvisioner.provisionForEntity('sample_report');
-    // 표본 엔티티 CRUD 권한 — 권한 모달에 sample_doc 화면 행이 뜨고, viewer 역할에 read 만 켜 권한 효과를
-    // 시각 검증할 수 있게 한다(seedEntities 는 repository 직행이라 saveEntities 자동 시드 훅을 안 타므로 명시 호출).
-    await crudProvisioner.provisionForEntity('sample_doc');
+    // 부분권한 운영자(위임 경계 시연) — is_admin 이지만 우회가 없어 보유 grant(계정·역할 두 화면 CRUD)로만 동작한다.
+    // opadmin 으로 로그인하면 역할 권한 모달엔 계정·역할 두 화면만 부여 가능으로 보이고(나머지 화면 행 숨김·칸 비활성),
+    // 역할 배정 모달엔 그 보유분 안에 드는 역할만 부여 가능으로 뜬다(보유분 초과 역할은 비활성). super 로그인은 전체.
+    const screenOperatorRole = await accounts.ensureRole(
+      'screen-operator',
+      '계정·역할 두 화면만 운영하는 부분권한 역할',
+    );
+    await grantBaseCrud(accounts, screenOperatorRole.id, 'accounts');
+    await grantBaseCrud(accounts, screenOperatorRole.id, 'roles');
+    const opadmin = await accounts.ensureUser({
+      loginId: 'opadmin',
+      name: '부분권한 운영자',
+      password: 'opadmin1234',
+      isAdmin: true,
+    });
+    await accounts.assignRole(opadmin.id, screenOperatorRole.id);
+    // 위임 경계 표적 역할 — 데이터 화면(sample_doc) CRUD 만 가진 부분 역할(누구에게도 미배정). 이 역할의 위임 가능
+    // 여부가 부여자 보유분에 따라 갈린다: super·전 권한 admin/dadmin 에겐 grantable, opadmin(계정·역할만 보유)에겐
+    // 비-grantable(역할 배정 모달에서 비활성). 역할 목록 grantable 표시(서버 단일 출처)의 시각 표본.
+    const docEditorRole = await accounts.ensureRole('doc-editor', '문서 화면 편집 역할(위임 경계 표적)');
+    await grantBaseCrud(accounts, docEditorRole.id, 'sample_doc');
     console.log(
-      '완료 — http://localhost:4001 (admin/admin1234 · super/super1234 · dadmin/dadmin1234 · viewer/viewer1234).',
+      '완료 — http://localhost:4001 (admin/admin1234 · super/super1234 · dadmin/dadmin1234 · ' +
+        'opadmin/opadmin1234 · viewer/viewer1234).',
     );
   } finally {
     await app.close();
