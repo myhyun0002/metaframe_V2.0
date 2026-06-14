@@ -804,7 +804,7 @@ registerFieldType({
 
 // 파일 업로드 — 셀 값은 JSON envelope({fileId,name,mime}) 문자열(CellValue=string 유지·array 선례 동형).
 // 표시: 이미지면 /api/files/:id 썸네일, 그 외는 파일명 다운로드 링크, 깨진 값은 원문 폴백.
-// 편집: 즉시 업로드 위젯(재클릭/Enter→파일 다이얼로그·첫 클릭은 선택만 §7.5). files 행이 권위·envelope 는 표시 캐시.
+// 편집: 재클릭/Enter→중앙 모달 자동 오픈(첫 클릭은 선택만 §7.5)→미리보기·선택/교체/드롭 즉시 업로드. files 행이 권위·envelope 는 표시 캐시.
 registerFieldType({
   key: 'file',
   display: (v) => {

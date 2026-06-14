@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Loader2, Upload } from 'lucide-react';
+import { ImageOff, Upload } from 'lucide-react';
 import { apiFetch } from '@metaframe/web/lib/auth-client';
 import { messages } from '@metaframe/web/lib/messages';
 import { cn } from '@metaframe/web/lib/utils';
@@ -14,65 +14,43 @@ import {
 } from '@metaframe/web/lib/grid/file-envelope';
 import { fileIconFor } from '@metaframe/web/lib/grid/file-icon';
 import { GridThumbnail } from '@metaframe/web/components/data-grid/grid-thumbnail';
+import { ActionModal } from '@metaframe/web/components/ui/action-modal';
+import { Button } from '@metaframe/web/components/ui/button';
 import type { EditRenderProps } from '@metaframe/web/lib/grid/field-types/registry';
 
-// 편집 셀 안의 작은 액션 버튼 공통 룩 — 또렷한 테두리 포인트(솔리드 채움 금지·§7.3).
-const cellBtn = 'shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium';
-const changeBtn = `${cellBtn} border-primary text-primary hover:bg-primary/10`;
-const removeBtn = `${cellBtn} border-destructive text-destructive hover:bg-destructive/10`;
-
 /**
- * 그리드 file 셀의 즉시 업로드 위젯 — 편집 셀에 현재 파일을 미리보고, 새 파일을 골라 곧바로 업로드한다.
+ * 그리드 file 셀의 즉시 업로드 위젯 — 편집 진입 시 중앙 모달을 자동으로 열어 그 안에서 파일을 미리보고 올린다.
  *
- * 역할: 셀 재클릭/Enter 로 편집에 들어오면(2단계·§7.5 — 첫 클릭은 선택만), 빈 셀이면 파일 다이얼로그를 곧장
- *       열어 바로 고르게 하고, 값이 이미 있으면 미리보기(이미지=썸네일·그 외=종류 아이콘+파일명+크기)와
- *       [변경]·[삭제] 버튼을 보여 실수로 덮어쓰지 않게 한다([변경]을 눌러야만 파일창). 선택 즉시 POST
- *       /api/files(apiFetch 가 CSRF 동봉)로 올리고, 성공하면 envelope 를 셀에 반영하며 편집을 끝내(dirty)
- *       행 저장이 참조를 확정한다. [삭제]는 셀 값을 빈 값으로 두어 행 저장 때 참조를 끊는다(temp 파일은
- *       즉시 DELETE 하지 않고 서버 GC 가 한곳에서 회수 — undo 안전). 실패는 무슨 일·왜·이제 뭘(§7.6)+재시도.
- * 운영: 업로드 중에는 스피너+"업로드 중…"으로 진행을 보이고, 다이얼로그 취소는 값을 유지한 채 편집을
- *       끝낸다. 이전 temp 파일은 즉시 지우지 않는다(고아 처리는 서버 GC 한 곳·undo 안전).
+ * 역할: 셀 재클릭/Enter/더블클릭(2단계·§7.5 — 첫 클릭은 선택만)로 편집에 들어오면 ActionModal(중앙 모달)이
+ *       자동으로 열린다. 모달은 값이 있으면 큰 미리보기(이미지=확대 프리뷰·그 외=종류 아이콘+파일명+크기)를,
+ *       빈 셀이면 드롭존+[파일 선택]을 보인다. [파일 선택]/[교체]/드롭으로 고른 파일은 곧바로 POST /api/files
+ *       (apiFetch 가 CSRF 동봉)로 올리고, 성공하면 envelope 를 셀에 반영하며 편집을 끝내(dirty) 행 저장이
+ *       참조를 확정한다. [삭제]는 셀 값을 빈 값으로 두어 행 저장 때 참조를 끊는다(temp 파일은 즉시 DELETE 하지
+ *       않고 서버 GC 가 한곳에서 회수 — undo 안전). 실패는 무슨 일·왜·이제 뭘(§7.6)+재시도로 본문에 보인다.
+ * 운영: 업로드 중에는 모달 셸이 스피너+"업로드 중…"으로 본문을 대신 그린다. 모달을 닫으면(바깥 클릭·ESC·닫기 X·
+ *       [닫기]) 값을 유지한 채 편집을 끝낸다(취소=덮어쓰지 않음). 이전 temp 파일은 즉시 지우지 않는다(고아
+ *       처리는 서버 GC 한 곳·undo 안전).
  */
 export function FileUploadCell(p: EditRenderProps): React.ReactNode {
   const inputRef = React.useRef<HTMLInputElement>(null);
-  const opened = React.useRef(false);
+  const [open, setOpen] = React.useState<boolean>(!!p.autoFocusOpen);
   const [phase, setPhase] = React.useState<'idle' | 'uploading' | 'error'>('idle');
   const [message, setMessage] = React.useState('');
+  const [dragging, setDragging] = React.useState(false);
+  const [imageFailed, setImageFailed] = React.useState(false);
+
+  // onCommit 최신 참조를 ref 로 잡는다(모달 닫힘 핸들러가 stale 클로저를 안 잡게).
+  const commitRef = React.useRef(p.onCommit);
+  commitRef.current = p.onCommit;
+
+  // 현재 셀 값 해석 — envelope 면 미리보기, 빈 값/깨진 값이면 빈 상태로 본다.
+  const env = parseFileEnvelope(p.value);
+  const isEmpty = p.value === '' || p.value === null || p.value === undefined;
 
   const openDialog = React.useCallback(() => inputRef.current?.click(), []);
 
-  // 현재 셀 값 해석 — envelope 면 미리보기, 빈 값이면 자동 오픈, 그 외(깨진 값)는 미리보기 폴백으로.
-  const env = parseFileEnvelope(p.value);
-  const isEmpty = p.value === '' || p.value === null || p.value === undefined;
-  // 비이미지 미리보기의 종류 아이콘(표시 셀과 같은 매핑) — 이미지는 썸네일로 그린다.
-  const FileIcon = env ? fileIconFor(env.mime) : null;
-
-  // 빈 셀로 편집에 들어오면 파일 다이얼로그를 곧장 연다(빈 셀은 바로 고르는 게 자연스러움·§7.5). 값이 이미
-  // 있으면 자동으로 열지 않는다 — 미리보기를 먼저 보이고 [변경]을 눌러야만 파일창이 열린다(실수 덮어쓰기 방지).
-  React.useEffect(() => {
-    if (p.autoFocusOpen && isEmpty && !opened.current) {
-      opened.current = true;
-      openDialog();
-    }
-  }, [p.autoFocusOpen, isEmpty, openDialog]);
-
-  // 다이얼로그를 선택 없이 닫으면(취소) 값을 유지한 채 편집을 끝낸다. onCommit 최신 참조를 ref 로 잡는다.
-  const commitRef = React.useRef(p.onCommit);
-  commitRef.current = p.onCommit;
-  React.useEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    const handleCancel = () => commitRef.current(null);
-    el.addEventListener('cancel', handleCancel);
-    return () => el.removeEventListener('cancel', handleCancel);
-  }, []);
-
-  async function onPick(event: React.ChangeEvent<HTMLInputElement>): Promise<void> {
-    const file = event.target.files?.[0];
-    if (!file) {
-      p.onCommit(null); // 선택 취소 — 편집 종료(값 유지).
-      return;
-    }
+  // 고른 파일을 즉시 업로드한다 — 선택/교체/드롭이 모두 이 한 경로로 흐른다.
+  async function upload(file: File): Promise<void> {
     setPhase('uploading');
     try {
       const form = new FormData();
@@ -89,7 +67,7 @@ export function FileUploadCell(p: EditRenderProps): React.ReactNode {
         mime: string;
         sizeBytes: number;
       };
-      // 즉시 업로드 성공 → envelope 를 셀에 반영하고 편집 종료(행 저장이 temp→committed 로 확정).
+      // 즉시 업로드 성공 → envelope 를 셀에 반영하고 모달을 닫으며 편집 종료(행 저장이 temp→committed 로 확정).
       // sizeBytes 를 함께 담아 미리보기에 인간친화 크기를 보인다(옛 envelope 와 호환·옵셔널).
       p.onChange(
         JSON.stringify({ fileId: body.fileId, name: body.name, mime: body.mime, sizeBytes: body.sizeBytes }),
@@ -101,87 +79,160 @@ export function FileUploadCell(p: EditRenderProps): React.ReactNode {
     }
   }
 
+  // 파일 다이얼로그 선택 — 고르면 업로드, 취소하면 모달을 유지한다(값 그대로).
+  function onPick(event: React.ChangeEvent<HTMLInputElement>): void {
+    const file = event.target.files?.[0];
+    event.target.value = ''; // 같은 파일 재선택도 change 가 다시 뜨게 입력을 비운다.
+    if (file) void upload(file);
+  }
+
+  // 드롭존에 떨군 첫 파일을 같은 업로드 경로로 흘려보낸다(네이티브 HTML5·라이브러리 0).
+  function onDrop(event: React.DragEvent): void {
+    event.preventDefault();
+    setDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) void upload(file);
+  }
+
+  // 삭제 = 셀 값 비우기(빈 값). temp 파일은 서버 GC 가 회수(즉시 DELETE 안 함·undo 안전).
+  function onRemove(): void {
+    p.onChange('');
+    p.onCommit(null);
+  }
+
+  // 모달 닫힘(바깥 클릭·ESC·닫기 X·[닫기]) = 값 유지한 채 편집 종료.
+  function onOpenChange(next: boolean): void {
+    setOpen(next);
+    if (!next) commitRef.current(null);
+  }
+
+  const status = phase === 'uploading' ? 'loading' : 'ready';
+
   return (
-    <div className={cn('flex h-full min-h-9 items-center gap-2 px-2 text-sm', p.invalid && 'text-destructive')}>
-      <input
-        ref={inputRef}
-        type="file"
-        className="sr-only"
+    <>
+      {/* 모달 뒤 셀 — 현재 값을 간략히 보이고, 자동 오픈이 막혔을 때 다시 열 수 있는 폴백 트리거. */}
+      <button
+        type="button"
+        className={cn(
+          'flex h-full min-h-9 w-full min-w-0 items-center gap-2 px-2 text-left text-sm',
+          p.invalid && 'text-destructive',
+        )}
+        onClick={() => setOpen(true)}
         aria-label={p.ariaLabel}
-        onChange={onPick}
-      />
-      {phase === 'uploading' ? (
-        <span className="flex items-center gap-1.5 text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {messages.grid.upload.uploading}
-        </span>
-      ) : phase === 'error' ? (
-        <span className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-destructive" title={message}>
-            {message}
+      >
+        {env && isImageMime(env.mime) ? (
+          <GridThumbnail src={fileUrl(env.fileId)} title={env.name || env.fileId} className="shrink-0" />
+        ) : !isEmpty ? (
+          <span className="truncate text-muted-foreground">{fileDisplayText(p.value)}</span>
+        ) : (
+          <span className="flex items-center gap-1.5 text-primary">
+            <Upload className="h-4 w-4 shrink-0" />
+            <span className="truncate">{messages.grid.upload.pick}</span>
           </span>
-          <button
-            type="button"
-            className={changeBtn}
-            onClick={() => {
-              setPhase('idle');
-              openDialog();
-            }}
-          >
-            {messages.grid.upload.retry}
-          </button>
-        </span>
-      ) : !isEmpty ? (
-        // 값 있음 — 미리보기 먼저, [변경]/[삭제]를 눌러야만 동작(자동 오픈 없음·실수 덮어쓰기 방지).
-        <span className="flex min-w-0 items-center gap-2">
-          {env && isImageMime(env.mime) ? (
-            <GridThumbnail src={fileUrl(env.fileId)} title={env.name || env.fileId} className="shrink-0" />
-          ) : env ? (
-            <span className="flex min-w-0 items-center gap-1.5">
-              {FileIcon && <FileIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
-              <span className="truncate" title={env.name || env.fileId}>
-                {env.name || env.fileId}
+        )}
+      </button>
+
+      <ActionModal
+        open={open}
+        onOpenChange={onOpenChange}
+        title={messages.grid.upload.modalTitle}
+        titleNote={env ? env.name || env.fileId : undefined}
+        status={status}
+        statusText={{ loading: messages.grid.upload.uploading, error: '' }}
+        size="lg"
+        footer={
+          <>
+            {!isEmpty && (
+              <Button type="button" variant="destructive-outline" onClick={onRemove}>
+                {messages.grid.upload.remove}
+              </Button>
+            )}
+            <Button type="button" variant="destructive-outline" onClick={() => onOpenChange(false)}>
+              {messages.grid.upload.close}
+            </Button>
+          </>
+        }
+      >
+        {/* 드롭존 — 본문 전체가 드래그앤드롭 받이(드래그 중 테두리 강조·§7.3). 안에 3상태를 그린다. */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={cn(
+            'flex flex-col items-center gap-4 rounded-lg border-2 border-dashed p-6 transition-colors',
+            dragging ? 'border-primary bg-primary/5' : 'border-border',
+          )}
+        >
+          {phase === 'error' ? (
+            // 실패 3요소(무슨 일·왜[413/415/연결]) + [다시 시도] — 본문 인라인(재시도 버튼이 본문에 있어야).
+            <p className="text-center text-sm text-destructive">{message}</p>
+          ) : env && isImageMime(env.mime) ? (
+            // 이미지 = 모달 폭 큰 프리뷰(object-contain). 로딩 실패면 폴백 아이콘+안내(깨진 이미지 금지·§7.6).
+            imageFailed ? (
+              <span className="flex flex-col items-center gap-2 py-8 text-muted-foreground">
+                <ImageOff className="h-12 w-12" aria-hidden />
+                <span className="text-sm">{messages.grid.upload.imageError}</span>
               </span>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={fileUrl(env.fileId)}
+                alt={env.name || env.fileId}
+                onError={() => setImageFailed(true)}
+                className="max-h-72 max-w-full rounded border object-contain"
+              />
+            )
+          ) : env ? (
+            // 비이미지 = 큰 종류 아이콘 + 파일명 + 크기.
+            <span className="flex flex-col items-center gap-2 py-4 text-center">
+              {React.createElement(fileIconFor(env.mime), {
+                className: 'h-12 w-12 text-muted-foreground',
+                'aria-hidden': true,
+              })}
+              <span className="break-all text-sm font-medium">{env.name || env.fileId}</span>
               {env.sizeBytes != null && (
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {humanFileSize(env.sizeBytes)}
-                </span>
+                <span className="text-xs text-muted-foreground">{humanFileSize(env.sizeBytes)}</span>
               )}
             </span>
           ) : (
-            <span className="truncate text-muted-foreground" title={fileDisplayText(p.value)}>
-              {fileDisplayText(p.value)}
-            </span>
+            // 빈 값 = 드롭존 안내(아래 버튼이 자동 포커스).
+            <span className="py-6 text-sm text-muted-foreground">{messages.grid.upload.dropHint}</span>
           )}
-          <span className="flex shrink-0 items-center gap-1">
-            <button type="button" className={changeBtn} onClick={openDialog}>
-              {messages.grid.upload.change}
-            </button>
-            {/* 삭제 = 셀 값 비우기(빈 값). temp 파일은 서버 GC 가 회수(즉시 DELETE 안 함·undo 안전). */}
-            <button
+
+          <input
+            ref={inputRef}
+            type="file"
+            className="sr-only"
+            aria-label={p.ariaLabel}
+            onChange={onPick}
+          />
+          <div className="flex flex-col items-center gap-2">
+            <Button
               type="button"
-              className={removeBtn}
+              variant="default"
+              autoFocus={isEmpty}
               onClick={() => {
-                p.onChange('');
-                p.onCommit(null);
+                setPhase('idle');
+                openDialog();
               }}
             >
-              {messages.grid.upload.remove}
-            </button>
-          </span>
-        </span>
-      ) : (
-        // 빈 셀 — 자동 오픈(위 effect) + 클릭 폴백(자동 오픈이 막혀도 클릭하면 반드시 열린다).
-        <button
-          type="button"
-          className="flex min-w-0 items-center gap-1.5 text-primary hover:underline"
-          onClick={openDialog}
-        >
-          <Upload className="h-4 w-4 shrink-0" />
-          <span className="truncate">{messages.grid.upload.pick}</span>
-        </button>
-      )}
-    </div>
+              <Upload className="h-4 w-4" />
+              {phase === 'error'
+                ? messages.grid.upload.retry
+                : isEmpty
+                  ? messages.grid.upload.pick
+                  : messages.grid.upload.replace}
+            </Button>
+            {!isEmpty && phase !== 'error' && (
+              <span className="text-xs text-muted-foreground">{messages.grid.upload.dropHint}</span>
+            )}
+          </div>
+        </div>
+      </ActionModal>
+    </>
   );
 }
 

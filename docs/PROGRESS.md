@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-14 · file 필드타입 편집 모달 팝업화 s1 — 셀 인라인 위젯 → 중앙 ActionModal (ADR 0101)
+
+- **무엇을**: ADR 0101/스펙 2026-06-14-file-upload-modal 의 **s1(web)** 을 한 사이클로 구현. `FileUploadCell` 을 셀 안 인라인 위젯(좁은 셀 썸네일+[변경][삭제]·OS 파일창 직열기)에서 **공용 `ActionModal`(ADR 0090) 기반 중앙 모달**로 재작성. UX(편집 화면 모양)만 바꾸고 envelope·즉시 업로드·HTTP·시드·필드타입 키 전부 불변.
+  - **편집 진입 = 모달 자동 오픈**: 기존 `picker:true`/`autoFocusOpen` 배선 그대로(그리드 엔진 변경 0). 첫 클릭=선택만, 둘째 클릭/Enter/더블클릭=편집 진입(§7.5 2단계 비협상 불변)에서 모달이 열린다(`useState(!!autoFocusOpen)`). 자동 오픈 대상만 OS 파일창→모달. 모달이 닫히면(바깥·ESC·닫기 X·[닫기]) `onCommit(null)` 로 값 유지한 채 편집 종료 → 언마운트(모달은 마운트 동안 열린 상태).
+  - **모달 본문 3상태**(§7.5·§7.6): 값 있음=큰 미리보기(이미지=`fileUrl` `object-contain` 확대·로딩 실패 시 `ImageOff`+`imageError` 폴백·깨진 이미지 금지 / 비이미지=`fileIconFor` 큰 아이콘+파일명+`humanFileSize`)·빈 값=드롭존 안내+[파일 선택](자동 포커스)·업로드 중=`ActionModal status='loading'`(셸이 스피너+"업로드 중…")·실패=본문 3요소(413/415/연결)+[다시 시도]. footer=[삭제](값 있을 때·`destructive-outline`)·[닫기]. 빈/값있음 분기 제거(모달은 미리보기 먼저+교체 명시 클릭이라 덮어쓰기 위험 0·§3.2).
+  - **네이티브 드롭존**: 본문 전체가 HTML5 `onDragOver`/`onDragLeave`/`onDrop` 드롭존(드래그 중 테두리 강조 `border-primary bg-primary/5`)·`dataTransfer.files[0]` 을 선택/교체와 같은 `upload()` 한 경로로 흘린다(라이브러리 0·§3.20).
+  - **업로드/교체/삭제/커밋/GC 불변**: `POST /api/files`(apiFetch CSRF)→envelope `onChange`→`onCommit(null)`·삭제=`onChange('')`(temp 는 서버 GC·undo 안전)·실패 status→문구 매핑(`uploadError`). 死코드 정리: 셀 인라인 조립·`cellBtn`/`changeBtn`/`removeBtn`·`opened.current`·`cancel` 이벤트 리스너 제거. `messages.grid.upload` 키 추가(`modalTitle`·`replace`·`dropHint`·`close`)·미사용 `change` 키 제거(기존 키 불변).
+- **검증결과**: 게이트 전부 green — build·test **285**(백엔드 무변경)·test:it **265**(불변)·depcruise(L2 0·268+115)·dist 실재·web .mjs **124**(file-envelope 순수 모듈 변경 0·파리티)·demo:check(next build exit0·경고는 기존 Pretendard @import뿐)·死코드 grep 잔재 0. **코드 게이트 통과 + 화면 미확인**(§5.2·web-gate-blindspot — 모달 미리보기·드롭존·교체·삭제 실동작은 빌드가 못 잡음).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **s2 — 데모 시각 검증(사용자)**: fresh seed 불요(web-only). `sample_doc`(file 컬럼) 셀에서 ① 첫 클릭=선택만·둘째 클릭/Enter=모달 자동 오픈(첫 클릭 강제 오픈 안 됨) ② 큰 미리보기(이미지 프리뷰·비이미지 아이콘+이름+크기) ③ [파일 선택]/[교체]/드래그앤드롭→즉시 업로드·dirty ④ [삭제]→빈 값·행 저장 시 참조 끊김 ⑤ [닫기]/ESC/바깥=값 유지 ⑥ 실패 3요소(413/415/연결)+재시도·업로드 중 비활성 ⑦ 표시 셀(read 썸네일/다운로드)·image 필드타입 불변. 계약: UX 동작 변경이나 L2 비파괴(edit.render=L1 소유·자동 반영 조치 0)·미발송 파일 업로드 묶음(0055~0057)+진행 묶음 합류(L2 통보는 사용자 지시 후).
+
+---
+
 ## 2026-06-14 · 메뉴 관리 목록 시각 정렬 — 표준 GridChrome 으로 통일 (ADR 0100)
 
 - **무엇을**: ADR 0099 list view 의 룩이 표준 데이터 화면(공통코드 등 `MasterDetail`→`GridChrome`)과 달랐던 문제(사용자 시각 검증 피드백)를 표준 `GridChrome` 재배선으로 해소. 트리 동작은 0099 그대로 유지, **룩만** 통일.
