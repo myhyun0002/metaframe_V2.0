@@ -36,6 +36,17 @@ export class TypeOrmDomainRepository implements DomainRegistry {
     return toRecord(saved);
   }
 
+  async update(id: number, name: string, description: string | null): Promise<DomainRecord | null> {
+    // 지정 컬럼만 UPDATE(없는 id 면 affected 0) — save({id}) 의 우발 upsert insert 를 피한다.
+    await this.domains.update({ id }, { name, description });
+    const row = await this.domains.findOne({ where: { id } });
+    return row ? toRecord(row) : null;
+  }
+
+  async delete(id: number): Promise<void> {
+    await this.domains.delete({ id });
+  }
+
   async existsById(id: number): Promise<boolean> {
     return (await this.domains.count({ where: { id } })) > 0;
   }

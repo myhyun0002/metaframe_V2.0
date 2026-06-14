@@ -15,6 +15,7 @@ import {
   MANAGE_DOMAINS_USE_CASE,
   ManageDomainsUseCase,
 } from '../../../../platform/application/port/in/manage-domains.use-case';
+import { GridPage } from '../../../../shared/query/grid-query';
 import { TENANT_CONTEXT, TenantContext } from '../../../../shared/tenant/tenant-context';
 import { isAccountLevel } from '../../../domain/model/account-level';
 import {
@@ -83,6 +84,12 @@ export class SuperController {
   @Get('domains')
   listDomains(): Promise<DomainView[]> {
     return this.domains.list();
+  }
+
+  // 도메인 관리 화면(메타 grid)의 소스 — q/sort/dir/page/size 로 한 페이지를 돌려준다(선택기와 같은 cross-domain 소스).
+  @Get('domains/grid')
+  domainsGrid(@Query() raw: Record<string, string>): Promise<GridPage<DomainView>> {
+    return this.domains.grid(raw);
   }
 
   @Post('domains')

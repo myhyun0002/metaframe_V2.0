@@ -21,6 +21,15 @@ export interface DomainRegistry {
   findByName(name: string): Promise<DomainRecord | null>;
   /** 새 도메인을 추가하고 저장된 레코드(생성 id 포함)를 돌려준다. */
   insert(name: string, description: string | null): Promise<DomainRecord>;
+  /**
+   * id 의 도메인 이름·설명을 갱신하고 갱신된 레코드를 돌려준다 — 없는 id 면 null(우발 insert 없이 no-op).
+   * 정책(중복 이름·존재 검사)은 응용이 맡는다; 이 포트는 갱신 primitive 다.
+   */
+  update(id: number, name: string, description: string | null): Promise<DomainRecord | null>;
+  /**
+   * id 의 도메인 행을 지운다 — 정책 없는 primitive(딸린 계정·역할 검사는 응용이 한다). 없으면 no-op(멱등).
+   */
+  delete(id: number): Promise<void>;
   /** id 의 도메인 존재 여부 — 활성 전환 대상 검증용. */
   existsById(id: number): Promise<boolean>;
 }
