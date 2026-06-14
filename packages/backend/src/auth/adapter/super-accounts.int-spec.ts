@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { call, HttpSession, listen, login } from '../../../test/auth-http';
+import { crudPermissionKeys } from '../domain/model/crud-permission';
 import { RequestTenantContext } from '../../shared/tenant/request-tenant-context';
 import { TENANT_CONTEXT } from '../../shared/tenant/tenant-context';
 import { buildPlatformDataSourceOptions } from '../../platform/adapter/out/persistence/typeorm.options';
@@ -68,7 +69,7 @@ describe('통합 계정 관리 s1 — super 전역 스코프·레벨 변경·esc
     );
 
     // 홈 도메인 A — super·admin·일반 계정 3종(승격/리셋/잠금 대상). super 는 admin 을 포함하므로(super ⊃ admin·0068)
-    // isAdmin 도 함께 둔다 — admin 영역(@RequireAdmin) 진입용(계정 그리드 cross-domain 보기).
+    // isAdmin 도 함께 둔다(super 는 키 없이 단락 통과). 계정 그리드 cross-domain 보기 등 운영 영역 진입.
     const sup = await accounts.ensureUser({
       loginId: 'super',
       name: '플랫폼 운영자',
@@ -77,12 +78,18 @@ describe('통합 계정 관리 s1 — super 전역 스코프·레벨 변경·esc
       isAdmin: true,
     });
     superId = sup.id;
-    await accounts.ensureUser({
+    // dadmin — 운영 화면 접근은 권한 키로 결정되므로 계정 관리 CRUD(accounts:*) 키를 가진 역할을 준다.
+    const dadmin = await accounts.ensureUser({
       loginId: 'dadmin',
       name: '도메인 운영자',
       password: ADMIN_PASSWORD,
       isAdmin: true,
     });
+    const opsRole = await accounts.ensureRole('account-ops', '계정 관리 CRUD');
+    for (const key of crudPermissionKeys('accounts')) {
+      await accounts.grantPermissionToRole(opsRole.id, key);
+    }
+    await accounts.assignRole(dadmin.id, opsRole.id);
     promoteId = (await accounts.ensureUser({ loginId: 'promote', name: '승격대상', password: 'promote-1234' })).id;
     resetId = (await accounts.ensureUser({ loginId: 'resettarget', name: '리셋대상', password: RESET_OLD })).id;
     lockId = (await accounts.ensureUser({ loginId: 'locktarget', name: '잠금대상', password: LOCK_PASSWORD })).id;

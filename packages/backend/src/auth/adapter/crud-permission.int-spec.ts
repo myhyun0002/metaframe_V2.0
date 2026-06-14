@@ -44,7 +44,7 @@ describe('CRUD 권한 가드 — opt-in 동작 게이트·동작별·플래그 �
   let viewerSession: HttpSession; // 권한 없는 일반 역할
   let readerSession: HttpSession; // it_crud:read 만
   let superSession: HttpSession; // isSuper(전 권한 단락)
-  let adminSession: HttpSession; // isAdmin(역할 권한 조회용)
+  let adminSession: HttpSession; // roles:read 보유(역할 권한 조회용)
   let readerRoleId: string;
   const PW = 'crud-pass-1234';
 
@@ -114,7 +114,11 @@ describe('CRUD 권한 가드 — opt-in 동작 게이트·동작별·플래그 �
     await accounts.assignRole(reader.id, readerRole.id);
 
     await accounts.ensureUser({ loginId: 'super', name: '슈퍼', password: PW, isSuper: true });
-    await accounts.ensureUser({ loginId: 'admin1', name: '운영자', password: PW, isAdmin: true });
+    // admin1 — 역할 권한 조회(GET /admin/roles/:id/permissions)는 roles:read 게이트라 그 키를 가진 역할을 준다.
+    const rolesReader = await accounts.ensureRole('roles-reader', 'roles:read 보유');
+    await accounts.grantPermissionToRole(rolesReader.id, crudPermissionKey('roles', 'read'));
+    const admin1 = await accounts.ensureUser({ loginId: 'admin1', name: '운영자', password: PW, isAdmin: true });
+    await accounts.assignRole(admin1.id, rolesReader.id);
 
     base = await listen(app);
     viewerSession = await login(base, 'viewer', PW);

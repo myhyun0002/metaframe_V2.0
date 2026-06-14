@@ -21,7 +21,7 @@ export interface Grants {
 /**
  * 계정 운영 플래그 — super(플랫폼 운영자)·admin(도메인 운영자) 여부. 권한 체크(무엇을 할 수 있나)를
  * 단락하는 건 super 뿐이다 — admin 은 우회 없는 "플래그 달린 일반 사용자"라 보유 grant 로만 동작한다(admin
- * 식별은 @admin 토큰·@RequireAdmin 진입으로 따로 얻는다). 데이터 격리(domain scope·row scope)는 어느
+ * 식별은 @admin 토큰으로 따로 얻고, 운영 화면 접근은 부여받은 권한 키로 결정된다). 데이터 격리(domain scope·row scope)는 어느
  * 플래그로도 풀리지 않는다 — 격리는 테넌트 컨텍스트가 따로 강제한다. AuthPrincipal 이 이 형상을 만족한다(구조 타입).
  */
 export interface PrincipalFlags {

@@ -13,7 +13,7 @@ import {
   MANAGE_PLATFORM_USE_CASE,
   ManagePlatformUseCase,
 } from '../../../../platform/application/port/in/manage-platform.use-case';
-import { RequireAdmin } from './account-flags.decorator';
+import { RequirePermission } from './account-flags.decorator';
 
 /** POST /admin/menus/:id/authority 본문 — 메뉴 가시성에 더할 역할 이름. */
 interface MenuAuthorityBody {
@@ -30,10 +30,10 @@ function str(value: unknown): string {
  * 역할: 메뉴 authority 배열에 역할명을 더하거나 빼는 두 라우트만 노출한다. 가시성은 menus.authority 단일
  *       출처라, 이 토글이 곧 "그 역할 보유자에게 메뉴를 보일지"를 정한다(서버 메뉴 트리 필터가 즉시 반영).
  *       실제 변경·캐시 무효화는 platform 의 ManagePlatform 유스케이스가 맡고, 컨트롤러는 검증·라우팅만.
- * 운영: @RequireAdmin 로 막혀 도메인 운영자만 호출한다. 저장소가 테넌트로 스코프돼 다른 도메인 메뉴는
- *       찾지 못하므로 404 로 안내한다(타도메인 토글 불가).
+ * 운영: 클래스 전체가 roles:update 권한 키를 요구해(가시성 토글이 역할 권한 모달의 일부라) 그 키 보유자(또는
+ *       super)만 호출한다. 저장소가 테넌트로 스코프돼 다른 도메인 메뉴는 찾지 못하므로 404 로 안내한다(타도메인 토글 불가).
  */
-@RequireAdmin()
+@RequirePermission('roles', 'update')
 @Controller('admin/menus')
 export class MenuAuthorityController {
   constructor(

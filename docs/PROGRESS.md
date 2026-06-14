@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-14 · 권한 시스템 일반화 s5 — 운영 화면 권한 게이팅(@RequireAdmin 폐기·@RequirePermission 엔드포인트별 키) (ADR 0095)
+
+- **무엇을**:
+  - `@RequirePermission(base, action)` 데코레이터 신설(`account-flags.decorator.ts` 동거·`REQUIRE_PERMISSION_KEY`). `AuthorizationGuard.assertRoutePermission` 이 그 메타를 읽어 `crudPermissionKey(base, action)` + `hasPermission(grants, key, principal)` 로 판정 — 신규 가드·신규 판정 경로 0(기존 재사용). always-enforce(마킹 라우트는 키 보유자만)·super 는 `hasPermission` 내장 단락으로 우회.
+  - `AdminController` 19개 엔드포인트 메서드별 키 매핑(accounts/roles base × read/CUD)·`MenuAuthorityController` 클래스 레벨 `roles:update`. `@RequireAdmin`·`REQUIRE_ADMIN_KEY`·`assertAccountFlag` 의 admin 분기 폐기(`@RequireSuper`·super 분기 불변). `index.ts` 공개 export 에서 `RequireAdmin` 제거(`RequireSuper` 만 잔존). `is_admin` 은 `@admin` 토큰·`can('admin')` 식별로만 남는다.
+  - 데모 시드: 두 운영 화면(accounts·roles) `authority: ['@admin'] → null`(가시성/접근 분리·접근은 엔드포인트 키가 결정). 운영 base(accounts·roles) 4키를 `seedAuthAdmin` 전에 `provisionForBase` 로 선시드 → 전 권한 'admin' 역할이 그 키까지 묶어 admin/dadmin 깡통 0.
+  - it 갱신: admin-accounts(★19개 엔드포인트 일반계정 403·운영키 grant→200/revoke→403·super 우회 200)·super-accounts/menu-permission/crud-permission(운영자에 운영 키 역할 부여로 진입 복원). 정적 reflection 스펙(`admin-controller-gating.spec`)으로 19개 라우트 데코 누락 0 강제(미래 키 없는 운영 메서드 추가 시 깨짐).
+- **검증결과**: 게이트 전부 green — build·test **285**·test:it **244**·depcruise(L2 0)·dist 실재·web .mjs 98·demo:check exit 0. 데모 화면 시각 검증은 사용자 몫(§5.2·미수행).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: s2 — can() L1 표면(`canFor` 코어 + `PermissionProvider` + `ScreenPermissionScope` + `useCan`).
+
+---
+
 ## 2026-06-14 · 권한 시스템 일반화 s1 — 우회 super 전용화 + 4키 lazy 보장 + escalation 0 (ADR 0092·0094)
 
 - **무엇을**:

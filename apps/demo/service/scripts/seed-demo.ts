@@ -92,8 +92,9 @@ const ACCOUNTS_MENU: MenuSpec = {
   idField: 'id',
   pageSize: 20,
   rank: 90,
-  // 특수 토큰 @admin — 도메인 운영자(is_admin)·플랫폼 운영자(is_super) 계정에게 사이드바에 보인다(서버 필터).
-  authority: ['@admin'],
+  // 접근은 엔드포인트 권한 키(accounts:*)가 결정하므로 사이드바 가시성은 열어 둔다(가시성/접근 분리).
+  // 권한 없는 계정에게 메뉴는 보여도 데이터 요청은 가드가 403 으로 막는다(permission 기반 메뉴 필터는 후속).
+  authority: null,
   visible: true,
   detailLayout: 'left-right',
 };
@@ -148,7 +149,8 @@ const ROLES_MENU: MenuSpec = {
   idField: 'id',
   pageSize: 20,
   rank: 91,
-  authority: ['@admin'],
+  // 접근은 엔드포인트 권한 키(roles:*)가 결정하므로 사이드바 가시성은 열어 둔다(가시성/접근 분리).
+  authority: null,
   visible: true,
 };
 
@@ -222,6 +224,11 @@ async function main(): Promise<void> {
     // 파일 업로드 표본 — 실 테이블+화면(file 컬럼 포함)을 멱등 생성(DDL 게이트+화면 동기화).
     await seedEntities(app, [SAMPLE_FILE_ENTITY]);
     await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
+    // 운영 화면(계정·역할 관리) 접근은 엔드포인트 권한 키로 결정된다 — 두 화면 CRUD 4키를 카탈로그에 선시드해,
+    // 바로 아래 seedAuthAdmin 의 전 권한 'admin' 역할이 그 키까지 묶어 운영자(admin/dadmin)가 깡통이 아니게 한다.
+    const crudProvisioner = app.get(CrudPermissionProvisionerRegistry, { strict: false });
+    await crudProvisioner.provisionForBase('accounts');
+    await crudProvisioner.provisionForBase('roles');
     // 인증 초기 관리자 — 데모는 고정 자격(admin/admin1234)으로 만들어 스모크를 결정적으로 둔다(멱등·이미 있으면 비번 불변).
     await seedAuthAdmin(app, { loginId: 'admin', password: 'admin1234', name: '데모 관리자' });
     // B2B 멀티테넌트 시연 — 플랫폼 운영자(super) 1명 + 샘플 도메인 2개(전부 멱등).
@@ -278,7 +285,6 @@ async function main(): Promise<void> {
     await accounts.assignRole(viewer.id, viewerRole.id);
     // CRUD 권한 자동 시드 시연 — 샘플 화면 1개의 동작 권한 4종(sample_report:read/create/update/delete)을
     // 권한 매트릭스에 미리 보인다. 빌더에서 엔티티를 만들면 같은 자동 시드가 라이브로 돈다(멱등).
-    const crudProvisioner = app.get(CrudPermissionProvisionerRegistry, { strict: false });
     await crudProvisioner.provisionForEntity('sample_report');
     // 표본 엔티티 CRUD 권한 — 권한 모달에 sample_doc 화면 행이 뜨고, viewer 역할에 read 만 켜 권한 효과를
     // 시각 검증할 수 있게 한다(seedEntities 는 repository 직행이라 saveEntities 자동 시드 훅을 안 타므로 명시 호출).

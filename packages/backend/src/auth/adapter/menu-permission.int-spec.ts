@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { call, HttpSession, listen, login } from '../../../test/auth-http';
+import { crudPermissionKey } from '../domain/model/crud-permission';
 import { RequestTenantContext } from '../../shared/tenant/request-tenant-context';
 import { TENANT_CONTEXT } from '../../shared/tenant/tenant-context';
 import { buildPlatformDataSourceOptions } from '../../platform/adapter/out/persistence/typeorm.options';
@@ -23,7 +24,7 @@ import { AuthModule } from './auth.module';
  * 메뉴 단위 권한 — 가시성(read)=authority 토글, 버튼 action=서버 필터 통합 테스트(HTTP 라운드트립).
  *
  * 핵심: ① read=메뉴 authority 단일 출처 — 토글 API 가 역할을 더하면 메뉴가 보이고 빼면 숨는다.
- *       ② 토글 API 는 @admin 게이트 + 자기 도메인만(타도메인 404). ③ 버튼 permissionAction 이 화면
+ *       ② 토글 API 는 roles:update 권한 게이트 + 자기 도메인만(타도메인 404). ③ 버튼 permissionAction 이 화면
  *       권한 베이스와 합쳐 {베이스}:{동작} 키로 환원돼, 권한 없는 버튼이 화면 메타 응답에서 제거된다
  *       (시스템 화면 CUD 실강제·우회 불가). ④ super/admin 플래그는 전부 단락 통과(escalation 0·격리 불변).
  */
@@ -73,7 +74,16 @@ describe('메뉴 단위 권한 — 가시성 토글 + 버튼 action 서버 필�
       [domainA, DEFAULT_DOMAIN_NAME, domainB, 'tenant-b'],
     );
 
-    await manageAccounts.ensureUser({ loginId: 'permadmin', name: '운영자', password: ADMIN_PASSWORD, isAdmin: true });
+    // 가시성 토글(/admin/menus)은 roles:update 게이트라, 운영자에게 그 키를 가진 역할을 준다.
+    const opsAdmin = await manageAccounts.ensureUser({
+      loginId: 'permadmin',
+      name: '운영자',
+      password: ADMIN_PASSWORD,
+      isAdmin: true,
+    });
+    const opsRole = await manageAccounts.ensureRole('menu-ops', '메뉴 가시성 토글 권한');
+    await manageAccounts.grantPermissionToRole(opsRole.id, crudPermissionKey('roles', 'update'));
+    await manageAccounts.assignRole(opsAdmin.id, opsRole.id);
     await manageAccounts.ensureUser({ loginId: 'permsuper', name: '플랫폼 운영자', password: SUPER_PASSWORD, isSuper: true });
     const viewer = await manageAccounts.ensureUser({ loginId: 'permviewer', name: '뷰어', password: VIEWER_PASSWORD });
     const viewerRole = await manageAccounts.ensureRole('viewer', '제한 역할');
@@ -173,7 +183,7 @@ describe('메뉴 단위 권한 — 가시성 토글 + 버튼 action 서버 필�
     expect(await menuNames(viewerSession)).not.toContain('togglemenu');
   });
 
-  it('토글 API 는 @admin 게이트 — 일반 사용자는 403', async () => {
+  it('토글 API 는 roles:update 게이트 — 권한 없는 일반 사용자는 403', async () => {
     const denied = await call(base, 'POST', `/admin/menus/${toggleMenuId}/authority`, {
       session: viewerSession,
       body: { role: 'viewer' },

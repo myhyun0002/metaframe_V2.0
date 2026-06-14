@@ -3,6 +3,8 @@ import { Test } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { call, HttpSession, listen, login } from '../../../test/auth-http';
+import { crudPermissionKey, crudPermissionKeys } from '../domain/model/crud-permission';
+import { AUTHORIZATION, Authorization } from '../application/port/in/authorization.use-case';
 import { RequestTenantContext } from '../../shared/tenant/request-tenant-context';
 import { TENANT_CONTEXT } from '../../shared/tenant/tenant-context';
 import { buildPlatformDataSourceOptions } from '../../platform/adapter/out/persistence/typeorm.options';
@@ -17,25 +19,32 @@ import { AuthModule } from './auth.module';
 
 /**
  * admin 영역 HTTP(계정/역할/권한 CRUD·역할 부여/회수)를 실측(HTTP 라운드트립).
- * 핵심: is_admin 만 진입(아니면 403)·계정/역할/권한을 자기 도메인에서 읽고 만들며·★admin 은 우회 없는 위임자라
+ * 핵심: 접근은 엔드포인트별 권한 키(accounts:*·roles:*)로 결정된다 — 그 키를 가진 운영자만 진입(없으면 403)·
+ *       super 는 키 없이도 단락 통과·계정/역할/권한을 자기 도메인에서 읽고 만들며·★admin 은 우회 없는 위임자라
  *       자기가 가진 권한·역할만 부여하고(보유분 초과는 403·escalation 0·격리는 불변)·회수가 라운드트립한다.
  *       자격 해시는 응답에 절대 담기지 않는다. (super 면제는 위임 경계 use case it 이 증명한다.)
  */
-describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·회수', () => {
+describe('admin 영역 HTTP — 권한 키 게이팅·계정/역할/권한 CRUD·위임 부여·회수', () => {
   let app: INestApplication;
   let base: string;
   let tenant: RequestTenantContext;
   let accounts: ManageAuthAccountsUseCase;
+  let authorization: Authorization;
   let domainA: number;
   let adminSession: HttpSession;
+  let superSession: HttpSession;
+  let viewerSession: HttpSession;
   let plainSession: HttpSession;
   let memberId: string;
   let targetRoleId: string; // 빈 역할(권한 부여 대상)
   let limitedRoleId: string; // p1 만(부여 가능)
   let fullRoleId: string; // p1+p2(admin 권한 초과 — 부여 거부)
+  let viewerRoleId: string; // 운영 키 토글 대상(grant→진입·revoke→403)
   const P1 = 'res:p1';
   const P2 = 'res:p2';
   const ADMIN_PASSWORD = 'admin-pass-1234';
+  const SUPER_PASSWORD = 'super-pass-1234';
+  const VIEWER_PASSWORD = 'viewer-pass-1234';
   const PLAIN_PASSWORD = 'plain-pass-1234';
 
   beforeAll(async () => {
@@ -54,6 +63,7 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
     await dataSource.synchronize(true);
     tenant = app.get<RequestTenantContext>(TENANT_CONTEXT, { strict: false });
     accounts = app.get<ManageAuthAccountsUseCase>(MANAGE_AUTH_ACCOUNTS_USE_CASE, { strict: false });
+    authorization = app.get<Authorization>(AUTHORIZATION, { strict: false });
 
     domainA = tenant.domainId();
     await dataSource.query(
@@ -64,8 +74,11 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
     // 권한 p1·p2 — admin 은 p1 만 가진다(p2 는 못 가짐 → 부여 못 함).
     await accounts.ensurePermission({ key: P1, name: '권한1' });
     await accounts.ensurePermission({ key: P2, name: '권한2' });
-    const adminRole = await accounts.ensureRole('domain-admin', 'p1 만 가진 운영 역할');
-    await accounts.grantPermissionToRole(adminRole.id, P1);
+    // 운영자 역할 — 두 운영 화면 CRUD 키(accounts:*·roles:*)로 진입하고, 위임 표본 P1 도 보유한다.
+    const adminRole = await accounts.ensureRole('domain-admin', '운영 화면 CRUD + p1');
+    for (const key of [...crudPermissionKeys('accounts'), ...crudPermissionKeys('roles'), P1]) {
+      await accounts.grantPermissionToRole(adminRole.id, key);
+    }
     const admin = await accounts.ensureUser({
       loginId: 'dadmin',
       name: '도메인 운영자',
@@ -73,6 +86,14 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
       isAdmin: true,
     });
     await accounts.assignRole(admin.id, adminRole.id);
+
+    // super — 운영 키 0 이어도 단락으로 운영 영역 전체를 통과한다(부트스트랩 시작점).
+    await accounts.ensureUser({ loginId: 'opssuper', name: '플랫폼 운영자', password: SUPER_PASSWORD, isSuper: true });
+    // viewer — 빈 역할. 운영 키를 켜면 진입하고 끄면 403 임을 토글로 본다(권한 키가 접근 결정점).
+    const viewerRole = await accounts.ensureRole('view-ops', '운영 키 토글 대상(처음엔 빈 권한)');
+    viewerRoleId = viewerRole.id;
+    const viewer = await accounts.ensureUser({ loginId: 'opsviewer', name: '뷰어', password: VIEWER_PASSWORD });
+    await accounts.assignRole(viewer.id, viewerRole.id);
 
     const target = await accounts.ensureRole('target', null);
     targetRoleId = target.id;
@@ -91,6 +112,8 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
 
     base = await listen(app);
     adminSession = await login(base, 'dadmin', ADMIN_PASSWORD);
+    superSession = await login(base, 'opssuper', SUPER_PASSWORD);
+    viewerSession = await login(base, 'opsviewer', VIEWER_PASSWORD);
     plainSession = await login(base, 'plain', PLAIN_PASSWORD);
   });
 
@@ -219,13 +242,66 @@ describe('S4b admin 영역 HTTP — 계정/역할/권한 CRUD·위임 부여·�
     expect(empty.body.length).toBe(0);
   });
 
-  it('일반 사용자는 admin 영역 전체가 403 이다(그리드·자식 포함)', async () => {
-    expect((await call(base, 'GET', '/admin/accounts', { session: plainSession })).status).toBe(403);
-    expect((await call(base, 'GET', '/admin/accounts/grid', { session: plainSession })).status).toBe(403);
-    expect((await call(base, 'GET', '/admin/roles', { session: plainSession })).status).toBe(403);
-    expect((await call(base, 'GET', '/admin/roles/grid', { session: plainSession })).status).toBe(403);
-    expect(
-      (await call(base, 'POST', '/admin/roles', { session: plainSession, body: { name: 'x' } })).status,
-    ).toBe(403);
+  // AdminController 19개 엔드포인트 전부 — 메서드·경로(파라미터는 임의: 403 은 컨트롤러 본문 전에 가드가 던진다).
+  // 데코를 빠뜨린 메서드가 있으면 그 엔드포인트만 200/4xx 로 새어 이 표가 깨진다(인증만으로 열리는 구멍 0).
+  const ADMIN_ENDPOINTS: Array<[string, string, unknown?]> = [
+    ['GET', '/admin/accounts'],
+    ['GET', '/admin/accounts/grid'],
+    ['GET', '/admin/accounts/x/domain'],
+    ['POST', '/admin/accounts', { loginId: 'x', name: 'x', password: 'x' }],
+    ['PATCH', '/admin/accounts/x', { name: 'x' }],
+    ['POST', '/admin/accounts/x/password', { password: 'x' }],
+    ['POST', '/admin/accounts/x/unlock', {}],
+    ['GET', '/admin/accounts/x/roles'],
+    ['POST', '/admin/accounts/x/roles', { roleId: 'x' }],
+    ['DELETE', '/admin/accounts/x/roles/y'],
+    ['GET', '/admin/roles'],
+    ['GET', '/admin/roles/grid'],
+    ['GET', '/admin/roles/x/accounts'],
+    ['POST', '/admin/roles', { name: 'x' }],
+    ['GET', '/admin/roles/x/permissions'],
+    ['POST', '/admin/roles/x/permissions', { permissionKey: 'x' }],
+    ['DELETE', '/admin/roles/x/permissions/y'],
+    ['GET', '/admin/permissions'],
+    ['POST', '/admin/permissions', { key: 'x', name: 'x' }],
+  ];
+
+  it('★권한 없는 일반 계정은 19개 운영 엔드포인트 전부 403 이다(데코 누락 0)', async () => {
+    expect(ADMIN_ENDPOINTS.length).toBe(19);
+    for (const [method, path, body] of ADMIN_ENDPOINTS) {
+      const res = await call(base, method, path, { session: plainSession, body });
+      expect([method, path, res.status]).toEqual([method, path, 403]);
+    }
+  });
+
+  it('★super 는 운영 키가 없어도 운영 엔드포인트를 단락 통과한다(부트스트랩 시작점·200)', async () => {
+    expect((await call(base, 'GET', '/admin/accounts', { session: superSession })).status).toBe(200);
+    expect((await call(base, 'GET', '/admin/roles', { session: superSession })).status).toBe(200);
+    expect((await call(base, 'GET', '/admin/permissions', { session: superSession })).status).toBe(200);
+  });
+
+  it('★운영 권한 키 부여→진입 200, 제거→403(권한 키가 접근 결정점)', async () => {
+    // 처음엔 빈 역할 — roles:read 키가 없어 역할 목록 진입이 막힌다.
+    expect((await call(base, 'GET', '/admin/roles', { session: viewerSession })).status).toBe(403);
+
+    // dadmin(roles:update·roles:read 보유)이 viewer 역할에 roles:read 를 부여한다 — 위임 경계 안.
+    const granted = await call(base, 'POST', `/admin/roles/${viewerRoleId}/permissions`, {
+      session: adminSession,
+      body: { permissionKey: crudPermissionKey('roles', 'read') },
+    });
+    expect(granted.status).toBe(200);
+    // 부여가 grants 캐시를 무효화하므로 viewer 의 다음 요청은 새 키로 통과한다.
+    expect((await call(base, 'GET', '/admin/roles', { session: viewerSession })).status).toBe(200);
+
+    // 키를 제거하면 다시 막힌다(진입 결정이 키 보유에 정확히 묶임).
+    const revoked = await call(
+      base,
+      'DELETE',
+      `/admin/roles/${viewerRoleId}/permissions/${encodeURIComponent(crudPermissionKey('roles', 'read'))}`,
+      { session: adminSession },
+    );
+    expect(revoked.status).toBe(200);
+    await authorization.invalidateGrants();
+    expect((await call(base, 'GET', '/admin/roles', { session: viewerSession })).status).toBe(403);
   });
 });

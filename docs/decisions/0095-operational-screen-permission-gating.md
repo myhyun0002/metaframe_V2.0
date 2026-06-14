@@ -1,6 +1,6 @@
 # 0095 — 운영 화면 권한 게이팅 (@RequireAdmin 폐기 · @RequirePermission 엔드포인트별 키)
 
-> 상태: 채택(설계·코드 0) · 날짜: 2026-06-14 · 스펙: [2026-06-14 권한 시스템 일반화](../specs/2026-06-14-permission-generalization-can-and-delegation.md) §3.3
+> 상태: 구현 완료(2026-06-14) · 날짜: 2026-06-14 · 스펙: [2026-06-14 권한 시스템 일반화](../specs/2026-06-14-permission-generalization-can-and-delegation.md) §3.3
 > 기반: [0064 플래그 단락·@토큰](0064-account-flag-full-authority-and-menu-tokens.md)·[0065 권한 키·CRUD 가드](0065-crud-permission-keys-and-guard.md)·[0073 메뉴 단위 권한](0073-menu-scoped-permission-model.md)·[0092 우회 super 전용화](0092-super-only-bypass-and-lazy-permission-provisioning.md)
 > **계약 변경(§8.3): `@RequirePermission` 은 L1 내부 서버 메커니즘 — exports 맵·시드 헬퍼·web 표면·메타 타입·HTTP 형상 불변. 인증 묶음(0052~) 합류, 추가 L2 통보 항목 없음.**
 
