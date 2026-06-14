@@ -11,6 +11,7 @@
 | 서버 그리드 쿼리(검색·정렬·페이징) | ✅ | **SQL 푸시다운**(0041·0042) — 연산자 **16종** 단일 레지스트리(eq·ne·gt·gte·lt·lte·like·ilike·notLike·notIlike·in·notIn·between·notBetween·isNull·isNotNull→FindOperator)·**AND/OR 중첩 조건 트리**(WhereNode, Condition[]=암묵 AND 비파괴)·QuerySpec 코드 API(복합 정렬·CRUD)·**정적 전용 타입드 빌더**(queryFor·Proxy ColumnRef·and/or·값타입 강제·**객체형 CRUD**[insert 단건·update/delete obj PK형·upsert obj PK 값 분기·PK 메타 자동 인식·0050~0051])·실행기 **QueryBuilder 한 경로 통일**(정적/동적 동일·leaf=FindOperator 객체리터럴·그룹=Brackets·빈/단일자식 평탄화). 3소비자 SQL 푸시다운(파리티 회귀 0). 그리드 와이어는 단일 정렬·부분 연산자 유지(7종 신규·복합정렬은 코드 API/빌더 전용). applyGridQuery 는 계산 읽기모델용 잔존 |
 | 그리드 엑셀식 편집(2단계·범위선택·복붙·undo) | ✅ | TSV 복붙(행추가·타입 강제), undo 50, 미저장 이탈 경고 |
 | 그리드 크롬(sticky·틀고정·리사이즈·재정렬·CSV·3상태·스크롤 보존) | ✅ | 헤더 드래그 재정렬→gridRank PATCH. **가로 스크롤 보존(0067·2026-06-12)** — 정렬·검색·페이지 리마운트를 넘겨 scrollLeft 유지(모듈 Map·scrollKey=resourceUrl/detail·세로=페이지 키) |
+| 그리드 트리 모드(read·parentId 계층 들여쓰기·expand/collapse) | ✅ | **s1 구현(0099·2026-06-14)** — 순수 `lib/grid/tree.ts`(buildTree·visibleTreeRows·treeSearchKeep·고아=루트·순환 차단)+`treeConfig` prop(additive·미전달=평면 보존)·read displayMode 전용·treeColumnKey 셀 토글/들여쓰기·cell-action 버튼 직교. 메뉴 빌더 소비는 s2. 편집 트리=YAGNI 보류 |
 | 화면 엔진 — grid 템플릿·커스텀 화면(pageMap) | ✅ | 메타만으로 렌더, resource_url 없으면 안내 |
 | master-detail 엔진 | ✅ | 행 선택→자식 바인딩, 레이아웃 데이터주도, 자식 검색/정렬/페이징=클라 쿼리 |
 | 공통코드(그룹+코드값+code-combo 양방향+bake-in) | ✅ | 빌더 선택지 전부 DB 열거(하드코딩 일소) |

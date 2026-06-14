@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { GridActionBar } from '@metaframe/web/components/data-grid/grid-action-bar';
 import { GridShell } from '@metaframe/web/components/data-grid/grid-shell';
@@ -19,10 +20,12 @@ import { isExternalAllSelected } from '@metaframe/web/lib/grid/selection';
 import { fieldType, type CellValue } from '@metaframe/web/lib/grid/field-types';
 import { typeKey } from '@metaframe/web/lib/grid/columns';
 import { applyExclusiveToggle } from '@metaframe/web/lib/grid/exclusive';
+import { buildTree, visibleTreeRows, type TreeRow } from '@metaframe/web/lib/grid/tree';
 import {
   type GridColumn,
   type GridRowEnvelope,
   type RowValues,
+  type TreeConfig,
   type WriteContract,
 } from '@metaframe/web/lib/grid/types';
 import { messages } from '@metaframe/web/lib/messages';
@@ -251,6 +254,9 @@ export interface DraftGridProps {
   // 읽기 그리드의 외부 행 다중선택(서버 식별자 기준) — 주입 시 선두 체크박스 열·헤더 전체선택을 그려 하단
   // 액션바가 선택을 소비한다. 편집 모드의 행 삭제/복제 선택(selected)과 별개이며, 미주입이면 열이 없다(비파괴).
   rowSelection?: { selectedIds: Set<string>; onChange: (ids: Set<string>) => void };
+  // 트리 모드(read displayMode 전용·옵셔널) — 주입 시 행을 parentId 계층으로 들여쓰기·토글 렌더한다.
+  // 미주입이면 기존 평면 렌더 그대로(비파괴). treeColumnKey 한 컬럼에만 토글·들여쓰기가 붙는다.
+  treeConfig?: TreeConfig;
 }
 
 /**
@@ -275,6 +281,7 @@ export function DraftGrid({
   scrollKey,
   scrollPageKey,
   rowSelection,
+  treeConfig,
 }: DraftGridProps) {
   const newRow = writeContract?.newRow;
   const reorder = writeContract?.reorder;
@@ -293,6 +300,30 @@ export function DraftGrid({
   // 편집 모드인 셀(1개). 평시 셀은 값만 표시한다.
   const [editing, setEditing] = React.useState<EditingCell | null>(null);
   const t = messages.builder.grid;
+
+  // 트리 모드 — 행 자체/부모 식별자 추출(serverId 우선·값 idField 폴백). 부모 식별자는 행 id 와 같은 값 공간.
+  const treeIdField = treeConfig?.idField ?? 'id';
+  const treeIdOf = (row: GridRowEnvelope) => row.serverId ?? (row.values[treeIdField] as CellValue | undefined);
+  const treeParentOf = (row: GridRowEnvelope) =>
+    treeConfig ? (row.values[treeConfig.parentIdField] as CellValue | undefined) : undefined;
+  // 펼친 노드 id 집합 — 토글로 갱신. 기본 전부 펼침(defaultExpanded=false 면 전부 접힘).
+  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => {
+    if (!treeConfig || treeConfig.defaultExpanded === false) return new Set();
+    const all = new Set<string>();
+    for (const r of initialRows) {
+      const id = treeIdOf(r);
+      if (id != null) all.add(String(id));
+    }
+    return all;
+  });
+  function toggleExpand(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   // undo/redo = 드래프트 스냅샷 스택. 한 변이 직전의 (rows·errors)를 undo 에 push 하고, Cmd+Z 로 되돌린다.
   // 커맨드/역연산이 아니라 불변 스냅샷 — 드래프트는 소규모라 비용이 무시 가능하고 누락 없이 단순하다.
@@ -335,7 +366,17 @@ export function DraftGrid({
 
   const colByKey = React.useMemo(() => new Map(columns.map((c) => [c.key, c])), [columns]);
   const selectable = allowDelete || allowDuplicate;
-  const visibleRows = rows.filter((r) => !r.deleted); // 삭제 표시 행은 즉시 숨김(커밋 때 DELETE)
+  // 삭제 표시 행은 즉시 숨긴다(커밋 때 DELETE). 트리 모드면 이 평면 집합을 부모→자식 DFS 로 정렬하고
+  // 접힌 노드의 자손을 숨긴 것이 곧 "보이는 행"이 된다(선택·복사 좌표도 이 표시 순서를 따른다).
+  const baseVisibleRows = rows.filter((r) => !r.deleted);
+  const treeNodes: TreeRow<DraftRow>[] | null = treeConfig
+    ? visibleTreeRows(buildTree(baseVisibleRows, treeIdOf, treeParentOf), expandedIds, treeIdOf)
+    : null;
+  const visibleRows = treeNodes ? treeNodes.map((n) => n.row) : baseVisibleRows;
+  // 보이는 행 clientId → 트리 메타(깊이·자식 유무) — 트리 컬럼 셀의 들여쓰기·토글 렌더에 쓴다.
+  const treeMetaByClient = new Map<string, TreeRow<DraftRow>>(treeNodes?.map((n) => [n.row.clientId, n]));
+  // 트리 토글·들여쓰기를 그릴 컬럼(미지정=첫 컬럼). 트리 모드일 때만.
+  const treeColumnKey = treeConfig ? (treeConfig.treeColumnKey ?? columns[0]?.key) : undefined;
   // 미저장 변경 행 수(신규·수정·삭제) — 툴바 "변경 N건" 표시이자 저장 버튼 활성 기준.
   const changeCount = rows.filter((r) => (r.deleted && r.serverId) || (!r.deleted && isDirty(r))).length;
   const pendingChanges = changeCount > 0;
@@ -951,6 +992,38 @@ export function DraftGrid({
   // 실제로 그릴 버튼만(핸들러 등록 + 액션별 노출 조건 — save 는 영속 계약, 화면 동작은 크롬이 있을 때만).
   const actionButtons = visibleButtons(buttons, buttonCtx);
 
+  // 트리 컬럼 셀 — depth 비례 들여쓰기 + 자식 있는 행에만 expand/collapse 토글(리프는 토글 자리만 비운다).
+  // 토글 클릭은 셀 선택/편집과 분리한다(mousedown·click stopPropagation). read displayMode 전용.
+  function renderTreeCell(content: React.ReactNode, row: DraftRow) {
+    const node = treeMetaByClient.get(row.clientId);
+    const depth = node?.depth ?? 0;
+    const hasChildren = node?.hasChildren ?? false;
+    const id = treeIdOf(row);
+    const expanded = id != null && expandedIds.has(String(id));
+    return (
+      <div className="flex items-center gap-0.5" style={{ paddingLeft: depth * 16 }}>
+        {hasChildren ? (
+          <button
+            type="button"
+            aria-label={expanded ? t.collapseRow : t.expandRow}
+            title={expanded ? t.collapseRow : t.expandRow}
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (id != null) toggleExpand(String(id));
+            }}
+          >
+            {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          </button>
+        ) : (
+          <span className="h-5 w-5 shrink-0" />
+        )}
+        <div className="min-w-0 flex-1">{content}</div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* 상단 버튼 바(top-left/top-right) — 버튼이 없으면 줄 자체가 없다(메타 0=버튼 0). */}
@@ -1123,7 +1196,9 @@ export function DraftGrid({
               rowId: row.serverId,
             });
             const content = display.title === undefined ? node : <span title={display.title}>{node}</span>;
-            return col.width != null ? <div className="truncate px-4">{content}</div> : content;
+            const inner = col.width != null ? <div className="truncate px-4">{content}</div> : content;
+            // 트리 컬럼이면 들여쓰기 + expand/collapse 토글로 감싼다(다른 컬럼은 평소대로).
+            return treeConfig && def.key === treeColumnKey ? renderTreeCell(inner, row) : inner;
           }
 
           let content: React.ReactNode;

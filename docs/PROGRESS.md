@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-14 · 메뉴 관리 화면 재설계 s1 — L1 Grid 범용 트리 모드(들여쓰기·expand/collapse) (ADR 0099)
+
+- **무엇을**: ADR 0099/스펙 2026-06-14-menu-builder-tree-grid-drilldown 의 **s1 — L1 Grid 트리 모드(범용·핵심 신규)** 구현. `parentId` 계층을 가진 어떤 데이터든 코드 0으로 트리 렌더하는 재사용 L1 자산을 데이터 그리드에 additive 로 더했다(메뉴 외 카테고리·조직도 등 재사용 가능).
+  - **순수 모듈 `lib/grid/tree.ts`**(부수효과 0·React 의존 0): `buildTree(rows, getId, getParentId)` — 평면 rows 를 부모→자식 DFS 로 펼쳐 각 행에 `depth`·`hasChildren` 부여(원본 순서=정렬순서 보존·부모 부재=루트·순환은 방문 집합 차단+미도달 행 루트로 덧붙여 행 유실 0). `visibleTreeRows(ordered, expandedIds, getId)` — 접힌 노드의 모든 자손 제거. `treeSearchKeep(rows, getId, getParentId, matchFn)` — 매치 노드+그 조상 id 보존(트리 검색 시 들여쓰기 맥락 유지). 식별자는 필드명 결합 없이 accessor 로 꺼낸다(그리드=봉투 serverId/values·테스트=평범한 객체).
+  - **그리드 `treeConfig` prop**(공개 표면 additive·`lib/grid/types.ts`): `{ parentIdField; idField?; treeColumnKey?; defaultExpanded? }`. 미전달=기존 평면 렌더 100% 보존(비파괴). `Grid source="draft"` 가 `DraftGridProps` 를 그대로 펼쳐 자동 전달(grid.tsx 무변경).
+  - **DraftGrid 렌더 통합**(read displayMode 전용): `visibleRows` 를 트리 모드면 `visibleTreeRows(buildTree(...))` 결과로 대체(선택·복사 좌표도 이 표시 순서를 따른다·평면 동작 보존). `treeColumnKey` 셀(미지정=첫 컬럼)에 `depth*16px` 들여쓰기 + 자식 있는 행에만 expand/collapse 토글(리프=토글 자리만)·토글 클릭은 셀 선택/편집과 분리(mousedown·click stopPropagation). 토글=`expandedIds` 클라 state. lucide ChevronDown/ChevronRight·메시지 단일 출처(expandRow/collapseRow).
+  - **편집(draft) 트리는 YAGNI 보류**(read displayMode 전용·셀 범위선택×접힌 행 복잡도) — ADR 0099 명시 한계.
+- **검증결과**: 게이트 전부 green — build·test **285**(불변·백엔드 무변경)·test:it **265**(불변)·depcruise(L2 0·268+115)·dist 실재·demo:check(next build exit0·경고는 기존 I-52 Pretendard @import뿐)·web .mjs **124**(+8 tree: buildTree depth/고아/순환·visibleTreeRows 접힘 자손 숨김 3종·treeSearchKeep 매치+조상/빈). 死메타0: 토글·들여쓰기·검색의 **핵심 로직(보이는 행 수 변화·depth·매치+조상)**을 순수 함수 단위로 못박음 — DOM 글루(button onClick→toggleExpand)는 thin 하고 시각 검증(s4)이 덮는다(web-gate-blindspot — 렌더 런타임은 next build 컴파일+사용자 시각으로만 진짜 검증·React DOM 테스트 하니스 부재라 신규 의존성 도입 안 함 §3.20).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **s2 — 메뉴 목록 트리 grid**: `menu-builder.tsx` list view 를 트리 grid 로 전환(`Grid source="draft" displayMode="read" treeConfig={{parentIdField:'parentId', treeColumnKey:'label'}}`·`fetchMenuTree`→`flatten`→평면 행 주입·serverId=menu id)·컬럼(메뉴[tree]·메뉴명칭·아이콘·Routing·컴포넌트·정렬순서·숨김 배지·작업[컬럼셋업][삭제] cell-action)·경량 클라 검색폼(`treeSearchKeep`)·우상 [메뉴추가][캐시초기화]·좌우 동시표시 폐기+`mode: 'list'|'edit'` state 도입. 이어 s3(drill-down 전체화면=기존 MenuEditor 재사용·X/Escape)·s4(데모 시각). 계약 additive(treeConfig prop)·미발송 묶음 0052~0099 합류.
+
+---
+
 ## 2026-06-14 · 사용자 관리 영역 메타화 구현 s1~s4 — 도메인 관리 신설+상위 메뉴+라벨 term 분리 (ADR 0098)
 
 - **무엇을**: ADR 0098/스펙 2026-06-14-user-management-area 를 슬라이스대로 구현. 도메인·계정·역할 3화면을 상위 메뉴 "사용자 관리" 하위로 묶고 도메인 관리를 내장 grid 메타로 신설(커스텀 0), 컬럼 라벨 전역 덮어쓰기 버그(I-59) 수정.

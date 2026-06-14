@@ -62,6 +62,18 @@ export interface GridRowEnvelope {
   deleted?: boolean; // 삭제 표시(커밋 때 DELETE)
 }
 
+/**
+ * 그리드 트리 모드 설정(옵셔널·비파괴 공개 표면) — 주어지면 평면 행을 parentIdField 계층으로 들여쓰기·
+ * expand/collapse 토글로 렌더한다(read displayMode 전용). 미전달이면 기존 평면 그리드 100% 그대로다.
+ * parentId 를 가진 어떤 계층 데이터(메뉴·카테고리·조직도 등)든 코드 0으로 트리 표현을 얻는 L1 자산이다.
+ */
+export interface TreeConfig {
+  parentIdField: string; // 행 값에서 부모 식별자를 읽는 키(예: 'parentId'). 부모 식별자는 행 id 와 같은 값 공간이어야 한다
+  idField?: string; // 행 자체 식별자를 읽는 값 키 — serverId 가 없는 행의 폴백(기본 'id')
+  treeColumnKey?: string; // 토글·들여쓰기를 그릴 컬럼 키(미지정=첫 컬럼)
+  defaultExpanded?: boolean; // 초기 전부 펼침(기본 true). false=전부 접힘
+}
+
 /** [저장] 시 호출측에 넘기는 분류된 변경분 — 호출측이 영속한다(생성·변경·삭제). */
 export interface CommitPayload {
   created: GridRowEnvelope[];

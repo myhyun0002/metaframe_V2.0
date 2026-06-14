@@ -214,6 +214,8 @@ export const messages = {
       selectAll: '전체 선택',
       selectRow: '행 선택',
       dragRow: '드래그해서 순서 바꾸기', // 행 드래그 핸들(⠿) 라벨·툴팁
+      expandRow: '하위 펼치기', // 트리 그리드 expand 토글(▶) 라벨
+      collapseRow: '하위 접기', // 트리 그리드 collapse 토글(▼) 라벨
       colHeader: '컬럼', // 파생 탭에서 어떤 컬럼인지 보이는(잠금) 셀 헤더
       lockedCell: '저장된 행의 키는 바꿀 수 없어요.', // 잠금 셀 툴팁(편집 진입 안 되는 이유)
       changes: (n: number) => `변경 ${n}건`, // 툴바 저장 옆 미저장 변경 행 수
