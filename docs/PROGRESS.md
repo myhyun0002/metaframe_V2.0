@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-06-14 · 메뉴 관리 화면 재설계 s2+s3 — 트리 grid 목록 + drill-down 전체화면 편집 (ADR 0099)
+
+- **무엇을**: ADR 0099 B(메뉴 빌더 UX 재설계)를 한 사이클로 구현. `menu-builder.tsx` 의 좌우 동시표시(좌 트리 + 우 MenuEditor)를 폐기하고 **`view: 'list' | 'edit'` state 토글**로 ANYWARE WCS식 2단계 UX 로 바꿨다(코드만·메타 부트스트랩 도구라 불가피·§8.1 한계). 기존 메타 편집 기능은 회귀 0, UX만 바꿨다.
+  - **s2 목록 = 전체폭 트리 grid**: s1 의 L1 Grid 트리 모드를 그대로 소비 — `Grid source="draft" displayMode="read" treeConfig={{parentIdField:'parentId', idField:'id', treeColumnKey:'label'}}`. `fetchMenuTree`→`flatten`→`toMenuRow`(메뉴 1건→드래프트 봉투·`makeRow(values, menu.id)` 로 serverId=메뉴 id·parentId·상태는 사용/숨김 표시값). 컬럼(`LIST_COLUMNS` 모듈 상수): 메뉴(label·트리 컬럼)·메뉴명칭(name)·아이콘(icon-combo 미리보기)·Routing(path)·컴포넌트(template)·정렬순서(rank·우정렬)·상태(visible→사용/숨김 badge)·작업([컬럼 셋업][삭제] cell-action 버튼 컬럼 2개). **작업 버튼 = cell-action 재사용**(역할 화면 패턴): 모듈 로드 시 `registerCellAction('menu-edit'/'menu-delete')` 1회(첫 렌더부터 활성·role-actions 동형)·셀 값=메뉴 id(`ctx.rowId`=serverId)·실제 동작은 마운트한 인스턴스가 `rowActionListener`+ref 로 위임(최신 클로저). **경량 클라 검색폼**(`ListSearchForm`): 메뉴이름(contains·label/name)·상태(전체/사용/숨김 Select)+[리셋][조회]·적용값만 `treeSearchKeep`(매치+조상 보존)로 트리 행을 좁힘(인메모리·grid 의 buildTree 가 계층 재구성). 우상단 [메뉴 추가]+[캐시 초기화](기존 screenButtons GridActionBar). 4상태(로딩/에러+재시도/빈/검색결과없음 — 빈≠에러 구분 §7.6).
+  - **s3 drill-down 전체화면**: 행 [컬럼 셋업]/[메뉴 추가]→`view='edit'`. 기존 `MenuEditor` 6탭(메뉴/컬럼셋업/조회셋업/그리드셋업/버튼셋업/상세)을 **그대로 재사용**(새 폼 0)·콘텐츠 영역 전체화면(좌상단 X·Escape 닫기·미저장 드래프트 가드 `useUnsavedGuard` 재사용). X→`view='list'` 복귀. **URL 불변·라우터 네비 0·레이아웃 모드 변경 0**(셸/탭바 유지·MasterDetail activeRow 선례 동형). 행 [삭제]=`useConfirmDialog` 확인 후 기존 `handleDelete`(deleteMenu→reload→router.refresh→목록 복귀). 저장/생성/삭제 결과물·동기화·캐시초기화 전부 동일.
+  - **死메타0**: 트리 펼침·들여쓰기·검색의 핵심 순수 로직은 s1 의 `lib/grid/tree.ts`(buildTree/visibleTreeRows/treeSearchKeep) 단위 테스트(web .mjs 124)가 못박았고, 메뉴 빌더는 그 위 thin DOM 글루(view 토글·cell-action 위임·검색폼 적용). 화면 실동작(트리 토글·mode 전환·drill-down)은 .mjs/tsc/next build 가 못 잡으므로(web-gate-blindspot) **s4 사용자 시각 검증**으로 명시. React DOM 테스트 하니스 부재라 신규 의존성 도입 안 함(§3.20).
+- **검증결과**: 게이트 전부 green — build·test **285**(불변·백엔드 무변경)·test:it **265**(불변)·depcruise(L2 0·268+115)·dist 실재·demo:check(next build exit0·경고는 기존 I-52 Pretendard @import뿐)·web .mjs **124**(불변·트리 순수 로직 s1 에서 이미 고정). 죽은 코드 정리: 구 `TreeList`/`TreeRow`/`EmptyPanel` 컴포넌트와 미사용 메시지(`newMenu`·`treeTitle`·`treeEmpty`·`treeLoading`·`emptyPanel`) 제거. **코드 게이트 통과 + 화면 미확인**(§5.2 — 이 repo 엔 소비 앱 없어 브라우저 확인 불가).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **s4 — 데모 시각 검증(사용자)**: fresh seed 후 메뉴 관리 화면에서 ① 트리 grid 펼침/접힘·들여쓰기 ② 검색폼(이름·상태) 필터·리셋 ③ 행 [컬럼 셋업]→전체화면 편집→저장→X 복귀 ④ [메뉴 추가]→빈 상세 ⑤ 행 [삭제] 확인 ⑥ 캐시 초기화. (메뉴 행 create-only(I-46) — 구조 바뀌면 fresh seed 필요.) 계약 변경 0(treeConfig·MenuBuilder props 시그니처 불변)·미발송 묶음 0052~0099 합류(L2 통보는 사용자 지시 후).
+
+---
+
 ## 2026-06-14 · 메뉴 관리 화면 재설계 s1 — L1 Grid 범용 트리 모드(들여쓰기·expand/collapse) (ADR 0099)
 
 - **무엇을**: ADR 0099/스펙 2026-06-14-menu-builder-tree-grid-drilldown 의 **s1 — L1 Grid 트리 모드(범용·핵심 신규)** 구현. `parentId` 계층을 가진 어떤 데이터든 코드 0으로 트리 렌더하는 재사용 L1 자산을 데이터 그리드에 additive 로 더했다(메뉴 외 카테고리·조직도 등 재사용 가능).

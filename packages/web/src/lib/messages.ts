@@ -185,17 +185,51 @@ export const messages = {
   builder: {
     title: '메뉴 관리',
     subtitle: '메뉴·화면을 만들고 고치면 사이드바와 화면에 바로 반영돼요.',
-    newMenu: '새 메뉴',
-    treeTitle: '메뉴 트리',
-    // 좌측 트리가 비었을 때(시드 전) — 침묵하지 않고 다음 행동을 짚는다
-    treeEmpty: '아직 메뉴가 없어요. ‘새 메뉴’로 첫 메뉴를 만들어 보세요.',
-    treeError: '메뉴를 불러오지 못했어요. 백엔드가 켜져 있는지 확인하고 다시 시도해 주세요.',
-    treeLoading: '메뉴를 불러오는 중…',
-    // 우측 패널 빈 상태(아무 메뉴도 안 고름)
-    emptyPanel: {
-      title: '메뉴를 고르거나 새로 만들어요',
-      body: '왼쪽에서 메뉴를 누르면 여기서 고칠 수 있고, ‘새 메뉴’로 새로 만들 수 있어요.',
+    // 목록(트리 grid) 뷰 — 컬럼 헤더·검색폼·작업 버튼·빈 상태(§7.6)
+    list: {
+      addMenu: '메뉴 추가',
+      newTitle: '새 메뉴',
+      loading: '메뉴를 불러오는 중…', // 트리 grid 초기 로딩(시드/조회 대기)
+      close: '닫기', // 상세 전체화면 좌상단 X 라벨·툴팁(Escape 와 동일)
+      // 트리 grid 컬럼 헤더(ANYWARE 매핑)
+      columns: {
+        menu: '메뉴',
+        name: '메뉴명칭',
+        icon: '아이콘',
+        path: 'Routing',
+        template: '컴포넌트',
+        rank: '정렬순서',
+        visible: '상태',
+        actions: '작업',
+      },
+      // 작업 cell-action 버튼 문구(셀 값=메뉴 id)
+      actionEdit: '컬럼 셋업',
+      actionDelete: '삭제',
+      // 상태 배지 값(visible → 사용/숨김)
+      visibleYes: '사용',
+      visibleNo: '숨김',
+      // 경량 클라 검색폼
+      search: {
+        name: '메뉴 이름',
+        namePlaceholder: '메뉴 이름·키로 검색',
+        status: '상태',
+        statusAll: '전체',
+        statusVisible: '사용',
+        statusHidden: '숨김',
+        reset: '리셋',
+        apply: '조회',
+      },
+      // 비어있음 — 시드 전 / 검색 결과 0 을 구분(빈 결과 ≠ 에러)
+      empty: { title: '아직 메뉴가 없어요', body: '‘메뉴 추가’로 첫 메뉴를 만들어 보세요.' },
+      searchEmpty: { title: '검색 결과가 없어요', body: '다른 이름·상태로 다시 검색해 주세요.' },
+      // 행 [삭제] cell-action 확인 다이얼로그(§7.6)
+      confirmDelete: {
+        title: '이 메뉴를 삭제할까요?',
+        body: (label: string) => `‘${label}’ 메뉴를 삭제하면 사이드바와 화면에서 바로 사라져요. 되돌릴 수 없어요.`,
+      },
     },
+    // 트리 목록을 불러오지 못했을 때(§7.6) — 무엇이 왜·재시도
+    treeError: '메뉴를 불러오지 못했어요. 백엔드가 켜져 있는지 확인하고 다시 시도해 주세요.',
     // 편집 탭 — 메뉴 자체 / 컬럼셋업(마스터) / 조회셋업·그리드셋업(파생) / 버튼셋업
     tabs: {
       menu: '메뉴',
