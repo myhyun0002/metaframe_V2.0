@@ -67,7 +67,7 @@ ADR 0096 은 계정 관리를 커스텀 화면(`account-admin` 템플릿 + 컴�
 - ORM 스키마: 변경 0.
 
 **③ 소비측(L2) 이전법**
-- 계정 관리류 화면을 쓰는 L2 는 화면 메타를 `template = master-detail` + `grid_save_url`/detail `save_url` 을 전용 bulk 엔드포인트로 지정하는 형태로 시드한다(데모 시드가 레퍼런스).
+- 계정 관리류 화면을 쓰는 L2 는 화면 메타를 `template = grid`(내장 템플릿은 grid 하나·detail 동반 시 grid 템플릿이 MasterDetail 로 렌더) + detail 섹션 + `grid_save_url`/detail `save_url` 을 전용 bulk 엔드포인트로 지정하는 형태로 시드한다(데모 시드가 레퍼런스).
 - 데모에서 `account-admin` 커스텀을 복제했다면 폐기하고 메타로 전환. `writeContractOverride` 사용처가 있으면 bulk 팬아웃 엔드포인트로 대체.
 - 단일선택 컬럼은 `gridEditor = 'radio'` 로.
 

@@ -91,7 +91,8 @@ const ACCOUNTS_MENU: MenuSpec = {
   path: '/accounts',
   menuType: 'SCREEN',
   icon: 'users',
-  template: 'master-detail',
+  // 내장 템플릿은 grid 하나뿐 — detail(우측 섹션)이 동반되면 grid 템플릿이 좌/우 MasterDetail 로 렌더한다(공통코드 관리와 동일 패턴).
+  template: 'grid',
   resourceUrl: '/admin/accounts/grid',
   idField: 'id',
   pageSize: 20,

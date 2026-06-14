@@ -18,7 +18,7 @@ ADR 0096(2026-06-14)은 계정 관리를 **커스텀 화면**(`account-admin` �
 ## 2. 범위
 
 ### 포함
-- 계정 관리 화면을 **내장 `master-detail` 템플릿**으로 전환(좌=계정 목록, 우=도메인 배정).
+- 계정 관리 화면을 **내장 `grid` 템플릿 + detail(우측 섹션)** 으로 전환 — grid 템플릿이 detail 동반 시 좌/우 MasterDetail 로 렌더한다(좌=계정 목록, 우=도메인 배정).
 - 커스텀 3종 폐기: `apps/demo/web/screens/account-admin.tsx`·`components/account-admin-screen.tsx`·`components/account-domain-grid.tsx`. custom template 키 `account-admin` 의 pageMap 등록 폐기.
 - 전용 저장의 메타화: bulk 엔벨로프를 받아 팬아웃하는 백엔드 엔드포인트 3종(저장 2 + 도메인 목록 조회 1).
 - escalation 0: 전용 저장 엔드포인트(application 계층)가 op 별 권한을 서버 최종 강제.
@@ -34,7 +34,7 @@ ADR 0096(2026-06-14)은 계정 관리를 **커스텀 화면**(`account-admin` �
 
 ## 3. 화면 구조 (전부 DB 메타)
 
-`accounts` 메뉴: `template = 'master-detail'`(현 `account-admin` 폐기), `resource_url = /admin/accounts/grid`(좌측 master 소스·불변), `grid_save_url = /admin/accounts/save`(신규 전용 저장), `detail_layout = left-right`.
+`accounts` 메뉴: `template = 'grid'`(현 `account-admin` 폐기 — 내장 템플릿은 `grid` 하나뿐이고, detail(우측 섹션)이 동반되면 grid 템플릿이 좌/우 MasterDetail 로 렌더한다. 공통코드 관리와 동일 패턴), `resource_url = /admin/accounts/grid`(좌측 master 소스·불변), `grid_save_url = /admin/accounts/save`(신규 전용 저장), `detail_layout = left-right`.
 
 ### 3.1 좌측 master 그리드 (`menu_columns`)
 
