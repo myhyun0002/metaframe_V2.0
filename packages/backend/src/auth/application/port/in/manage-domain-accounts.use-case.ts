@@ -7,21 +7,31 @@ export const MANAGE_DOMAIN_ACCOUNTS_USE_CASE = Symbol('MANAGE_DOMAIN_ACCOUNTS_US
 
 /**
  * 계정 그리드 한 행 — 계정 관리 화면(메타 master-detail)의 마스터 그리드가 쓰는 표 형태.
- * 자격 해시는 절대 담지 않는다. domain 은 소속 도메인 이름(표시), domainId 는 자식(소속 도메인) 조회 키.
+ * 자격 해시는 절대 담지 않는다. isAdmin·active 는 그리드가 토글하는 표시값(편집 컬럼)이고, level·status 는
+ * 저장 시 diff 기준이 되는 캐리값(컬럼 미표시), domainId 는 우측 도메인 배정의 현재 소속, domain 은 도메인 이름.
  */
 export interface AccountGridRow {
   id: string;
   loginId: string;
   name: string;
+  // 관리자 체크(편집 표시값) — level≠'normal' 에서 파생. 저장은 캐리 level 과 diff 한다.
+  isAdmin: boolean;
+  // 활성 체크(편집 표시값) — status==='active' 에서 파생. 저장은 캐리 status 와 diff 한다.
+  active: boolean;
   status: string;
   level: AccountLevel;
   domainId: number;
   domain: string;
 }
 
-/** 소속 도메인 한 행 — 계정 관리 master-detail 의 자식(선택 계정의 소속 도메인) 응답. */
-export interface AccountDomainRow {
-  id: number;
+/**
+ * 도메인 배정 옵션 한 행 — 계정 관리 우측 detail(도메인 배정) 그리드가 쓰는 형태.
+ * checked 는 현재 소속이면 true(radio 초기 체크), domainId 는 이동 대상(캐리), id 는 그리드 행 식별(idField).
+ */
+export interface AccountDomainOptionRow {
+  id: string;
+  domainId: number;
+  checked: boolean;
   name: string;
   description: string | null;
 }
@@ -82,8 +92,11 @@ export interface ManageDomainAccountsUseCase {
    * 화이트리스트로 인메모리 적용한다(목록이 도메인당 소규모).
    */
   accountsGrid(raw: Record<string, string | undefined>): Promise<GridPage<AccountGridRow>>;
-  /** 선택 계정의 소속 도메인(자식 1줄) — admin 은 자기 도메인, super 는 그 계정이 속한 도메인. 없으면 빈 배열. */
-  accountDomain(accountId: string): Promise<AccountDomainRow[]>;
+  /**
+   * 도메인 배정 옵션 — 우측 detail(도메인 배정) 그리드 소스. super 는 활성 도메인 전체(현재 소속 1건 checked),
+   * 비-super 는 계정의 현재 소속 1건만(읽기 표시). 계정이 안 보이면 빈 배열.
+   */
+  domainOptions(accountId: string): Promise<AccountDomainOptionRow[]>;
   accountRoles(userId: string): Promise<Role[]>;
   /** 역할 목록 — 역할→계정 배정 모달의 소스. grantable(요청 부여자 기준 위임 가능)을 동반한다. */
   listRoles(): Promise<RoleListItem[]>;

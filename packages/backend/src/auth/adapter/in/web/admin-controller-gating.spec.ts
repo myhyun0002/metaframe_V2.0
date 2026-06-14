@@ -35,7 +35,9 @@ describe('운영 컨트롤러 권한 게이팅 — 모든 라우트에 @RequireP
   const ADMIN_KEYS: Record<string, string> = {
     listAccounts: 'accounts:read',
     accountsGrid: 'accounts:read',
-    accountDomain: 'accounts:read',
+    domainOptions: 'accounts:read',
+    saveAccounts: 'accounts:read',
+    saveDomain: 'accounts:read',
     createAccount: 'accounts:create',
     updateAccount: 'accounts:update',
     resetPassword: 'accounts:update',
@@ -54,7 +56,7 @@ describe('운영 컨트롤러 권한 게이팅 — 모든 라우트에 @RequireP
     createPermission: 'roles:update',
   };
 
-  it('AdminController — 19개 라우트 전부 @RequirePermission 이 붙고 키 매핑이 정확하다', () => {
+  it('AdminController — 21개 라우트 전부 @RequirePermission 이 붙고 키 매핑이 정확하다', () => {
     const methods = routeMethods(AdminController);
     expect(methods.sort()).toEqual(Object.keys(ADMIN_KEYS).sort());
 

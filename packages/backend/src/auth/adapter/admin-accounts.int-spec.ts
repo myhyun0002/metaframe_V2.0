@@ -204,14 +204,15 @@ describe('admin 영역 HTTP — 권한 키 게이팅·계정/역할/권한 CRUD�
     expect(paged.body.total).toBeGreaterThan(1); // total 은 페이지 전 전체 건수
   });
 
-  it('admin 계정 자식 조회는 선택 계정의 소속 도메인 1줄을 돌려준다', async () => {
-    const domain = await call(base, 'GET', `/admin/accounts/${memberId}/domain`, {
+  it('admin 도메인 배정 옵션은 현재 소속 1줄만 checked 로 돌려준다(비-super 읽기)', async () => {
+    const domains = await call(base, 'GET', `/admin/accounts/${memberId}/domains`, {
       session: adminSession,
     });
-    expect(domain.status).toBe(200);
-    // master-detail 자식 계약 — 행 배열은 items 키에 담긴다.
-    expect(domain.body.items.length).toBe(1);
-    expect(domain.body.items[0].name).toBe(DEFAULT_DOMAIN_NAME);
+    expect(domains.status).toBe(200);
+    // master-detail 자식 계약 — 행 배열은 items 키에 담긴다. 비-super 는 자기 도메인 1건만.
+    expect(domains.body.items.length).toBe(1);
+    expect(domains.body.items[0].name).toBe(DEFAULT_DOMAIN_NAME);
+    expect(domains.body.items[0].checked).toBe(true);
   });
 
   it('역할 그리드(grid-query)는 역할을 한 페이지로 돌려주고 이름 검색을 적용한다', async () => {
@@ -247,7 +248,9 @@ describe('admin 영역 HTTP — 권한 키 게이팅·계정/역할/권한 CRUD�
   const ADMIN_ENDPOINTS: Array<[string, string, unknown?]> = [
     ['GET', '/admin/accounts'],
     ['GET', '/admin/accounts/grid'],
-    ['GET', '/admin/accounts/x/domain'],
+    ['GET', '/admin/accounts/x/domains'],
+    ['POST', '/admin/accounts/save', { updated: [] }],
+    ['POST', '/admin/accounts/x/domain', { updated: [] }],
     ['POST', '/admin/accounts', { loginId: 'x', name: 'x', password: 'x' }],
     ['PATCH', '/admin/accounts/x', { name: 'x' }],
     ['POST', '/admin/accounts/x/password', { password: 'x' }],
@@ -266,8 +269,8 @@ describe('admin 영역 HTTP — 권한 키 게이팅·계정/역할/권한 CRUD�
     ['POST', '/admin/permissions', { key: 'x', name: 'x' }],
   ];
 
-  it('★권한 없는 일반 계정은 19개 운영 엔드포인트 전부 403 이다(데코 누락 0)', async () => {
-    expect(ADMIN_ENDPOINTS.length).toBe(19);
+  it('★권한 없는 일반 계정은 21개 운영 엔드포인트 전부 403 이다(데코 누락 0)', async () => {
+    expect(ADMIN_ENDPOINTS.length).toBe(21);
     for (const [method, path, body] of ADMIN_ENDPOINTS) {
       const res = await call(base, method, path, { session: plainSession, body });
       expect([method, path, res.status]).toEqual([method, path, 403]);

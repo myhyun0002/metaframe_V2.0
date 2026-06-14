@@ -14,7 +14,7 @@ import {
 import { GridPage } from '../../../../shared/query/grid-query';
 import { Permission, Role } from '../../../domain/model/user-account';
 import {
-  AccountDomainRow,
+  AccountDomainOptionRow,
   AccountGridRow,
   AccountView,
   MANAGE_DOMAIN_ACCOUNTS_USE_CASE,
@@ -22,6 +22,11 @@ import {
   RoleGridRow,
   RoleListItem,
 } from '../../../application/port/in/manage-domain-accounts.use-case';
+import {
+  AccountGridEnvelope,
+  SAVE_ACCOUNT_GRID_USE_CASE,
+  SaveAccountGridUseCase,
+} from '../../../application/port/in/save-account-grid.use-case';
 import { RequirePermission } from './account-flags.decorator';
 
 /** POST /admin/accounts 본문 — 새 계정의 아이디·이름·비밀번호. */
@@ -65,6 +70,22 @@ interface ResetPasswordBody {
   password?: unknown;
 }
 
+/** 그리드 bulk 저장 와이어 본문 — 표준 {created, updated, deleted}(행값은 자유 객체·행 id 배열). */
+interface BulkBody {
+  created?: Record<string, unknown>[];
+  updated?: Record<string, unknown>[];
+  deleted?: string[];
+}
+
+/** 와이어 본문을 전용 저장 엔벨로프로 정규화한다 — 누락 필드는 빈 배열(부분 본문 안전). */
+function toEnvelope(body: BulkBody): AccountGridEnvelope {
+  return {
+    created: body?.created ?? [],
+    updated: body?.updated ?? [],
+    deleted: body?.deleted ?? [],
+  };
+}
+
 function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -83,6 +104,8 @@ export class AdminController {
   constructor(
     @Inject(MANAGE_DOMAIN_ACCOUNTS_USE_CASE)
     private readonly accounts: ManageDomainAccountsUseCase,
+    @Inject(SAVE_ACCOUNT_GRID_USE_CASE)
+    private readonly saveGrid: SaveAccountGridUseCase,
   ) {}
 
   @RequirePermission('accounts', 'read')
@@ -98,12 +121,32 @@ export class AdminController {
     return this.accounts.accountsGrid(raw);
   }
 
-  // 계정 관리 화면의 자식 — 선택 계정의 소속 도메인 1줄(master-detail 의 :id 바인딩 대상).
+  // 계정 관리 우측 detail(도메인 배정) 소스 — 도메인 옵션 + 현재 소속 checked(super 전체·비-super 1건).
   // master-detail 자식 계약(fetchDetailRows)은 행 배열을 items 키에서 읽으므로 그 형태로 감싼다.
   @RequirePermission('accounts', 'read')
-  @Get('accounts/:id/domain')
-  async accountDomain(@Param('id') id: string): Promise<{ items: AccountDomainRow[] }> {
-    return { items: await this.accounts.accountDomain(id) };
+  @Get('accounts/:id/domains')
+  async domainOptions(@Param('id') id: string): Promise<{ items: AccountDomainOptionRow[] }> {
+    return { items: await this.accounts.domainOptions(id) };
+  }
+
+  // 계정 관리 좌측 master 의 전용 저장 — 표준 bulk 엔벨로프를 받아 isAdmin/active diff 로 팬아웃한다.
+  // 라우트는 accounts:read 로 진입만 가두고, op 별 권한(레벨=super·활성=accounts:update)은 서비스가 최종 강제(escalation 0).
+  @RequirePermission('accounts', 'read')
+  @Post('accounts/save')
+  @HttpCode(200)
+  async saveAccounts(@Body() body: BulkBody): Promise<{ ok: true }> {
+    await this.saveGrid.saveAccounts(toEnvelope(body));
+    return { ok: true };
+  }
+
+  // 계정 관리 우측 detail 의 전용 저장 — 체크된 도메인 1건으로 계정을 옮긴다(super 독점·서버 최종 강제).
+  // :id 는 master 행 바인딩으로 들어온다(엔진 기존 동작).
+  @RequirePermission('accounts', 'read')
+  @Post('accounts/:id/domain')
+  @HttpCode(200)
+  async saveDomain(@Param('id') id: string, @Body() body: BulkBody): Promise<{ ok: true }> {
+    await this.saveGrid.saveDomain(id, toEnvelope(body));
+    return { ok: true };
   }
 
   @RequirePermission('accounts', 'create')

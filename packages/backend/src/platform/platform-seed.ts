@@ -287,6 +287,7 @@ const CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'text', description: '텍스트', rank: 30 },
       { name: 'number', description: '숫자', rank: 40 },
       { name: 'boolean', description: '체크박스', rank: 50 },
+      { name: 'radio', description: '단일 선택(라디오)', rank: 55 },
       { name: 'date', description: '날짜', rank: 60 },
       { name: 'datetime', description: '일시', rank: 70 },
       { name: 'textarea', description: '여러 줄 텍스트', rank: 80 },

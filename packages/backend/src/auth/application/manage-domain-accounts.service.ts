@@ -41,7 +41,7 @@ import {
   ManageSuperAccountsUseCase,
 } from './port/in/manage-super-accounts.use-case';
 import {
-  AccountDomainRow,
+  AccountDomainOptionRow,
   AccountGridRow,
   AccountPatch,
   AccountView,
@@ -163,6 +163,8 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
         id: a.id,
         loginId: a.loginId,
         name: a.name,
+        isAdmin: a.level !== 'normal',
+        active: a.status === 'active',
         status: a.status,
         level: a.level,
         domainId: a.domainId,
@@ -173,33 +175,49 @@ export class ManageDomainAccountsService implements ManageDomainAccountsUseCase 
       const domainId = this.tenant.domainId();
       rows = (await this.store.findAllUsers())
         .filter((account) => !account.isSuper)
-        .map((account) => ({
-          id: account.id,
-          loginId: account.loginId,
-          name: account.name,
-          status: account.status,
-          level: levelOf(account),
-          domainId,
-          domain: domainName(domainId),
-        }));
+        .map((account) => {
+          const level = levelOf(account);
+          return {
+            id: account.id,
+            loginId: account.loginId,
+            name: account.name,
+            isAdmin: level !== 'normal',
+            active: account.status === 'active',
+            status: account.status,
+            level,
+            domainId,
+            domain: domainName(domainId),
+          };
+        });
     }
     return applyGridQuery(rows, toAccountGridQuery(raw), ACCOUNT_GRID_OPTIONS);
   }
 
-  async accountDomain(accountId: string): Promise<AccountDomainRow[]> {
+  async domainOptions(accountId: string): Promise<AccountDomainOptionRow[]> {
     const isSuper = this.principals.get()?.isSuper === true;
-    // 대상 계정의 소속 도메인 id 를 정한다 — admin 은 자기 도메인, super 는 그 계정이 속한 도메인.
-    let domainId: number | null;
+    const allDomains = await this.domains.list();
+    const toRow = (
+      d: { id: number; name: string; description: string | null },
+      currentDomainId: number,
+    ): AccountDomainOptionRow => ({
+      id: String(d.id),
+      domainId: d.id,
+      checked: d.id === currentDomainId,
+      name: d.name,
+      description: d.description,
+    });
     if (isSuper) {
+      // super 는 활성 도메인 전체를 옵션으로 보고 현재 소속 1건만 checked(radio 초기 체크).
       const account = (await this.superAccounts.listAllAccounts()).find((a) => a.id === accountId);
-      domainId = account ? account.domainId : null;
-    } else {
-      const exists = await this.store.findUserById(accountId);
-      domainId = exists ? this.tenant.domainId() : null;
+      if (!account) return [];
+      return allDomains.map((d) => toRow(d, account.domainId));
     }
-    if (domainId === null) return [];
-    const domain = (await this.domains.list()).find((d) => d.id === domainId);
-    return domain ? [{ id: domain.id, name: domain.name, description: domain.description }] : [];
+    // 비-super 는 계정의 현재 소속 1건만(읽기 표시) — 계정이 자기 도메인에 있어야 보인다.
+    const exists = await this.store.findUserById(accountId);
+    if (!exists) return [];
+    const domainId = this.tenant.domainId();
+    const current = allDomains.find((d) => d.id === domainId);
+    return current ? [toRow(current, domainId)] : [];
   }
 
   accountRoles(userId: string): Promise<Role[]> {
