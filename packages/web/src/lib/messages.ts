@@ -184,7 +184,6 @@ export const messages = {
   // 메뉴 관리 빌더(/settings/menus) — 메타를 브라우저에서 편집하는 손수 코딩 화면(§7.1 라벨 단일 출처)
   builder: {
     title: '메뉴 관리',
-    subtitle: '메뉴·화면을 만들고 고치면 사이드바와 화면에 바로 반영돼요.',
     // 목록(트리 grid) 뷰 — 컬럼 헤더·검색폼·작업 버튼·빈 상태(§7.6)
     list: {
       addMenu: '메뉴 추가',
@@ -208,16 +207,12 @@ export const messages = {
       // 상태 배지 값(visible → 사용/숨김)
       visibleYes: '사용',
       visibleNo: '숨김',
-      // 경량 클라 검색폼
+      // 검색폼 위젯 라벨·상태 선택지(표준 GridChrome SearchFilters 로 렌더 — 조회·리셋·전체 문구는 grid.search 공용)
       search: {
         name: '메뉴 이름',
-        namePlaceholder: '메뉴 이름·키로 검색',
         status: '상태',
-        statusAll: '전체',
         statusVisible: '사용',
         statusHidden: '숨김',
-        reset: '리셋',
-        apply: '조회',
       },
       // 비어있음 — 시드 전 / 검색 결과 0 을 구분(빈 결과 ≠ 에러)
       empty: { title: '아직 메뉴가 없어요', body: '‘메뉴 추가’로 첫 메뉴를 만들어 보세요.' },

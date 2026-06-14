@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-06-14 · 메뉴 관리 목록 시각 정렬 — 표준 GridChrome 으로 통일 (ADR 0100)
+
+- **무엇을**: ADR 0099 list view 의 룩이 표준 데이터 화면(공통코드 등 `MasterDetail`→`GridChrome`)과 달랐던 문제(사용자 시각 검증 피드백)를 표준 `GridChrome` 재배선으로 해소. 트리 동작은 0099 그대로 유지, **룩만** 통일.
+  - **GridChrome 에 `treeConfig` 통과**(additive 공개 표면·③): 그대로 `DraftGrid` 로 넘긴다. 트리 모드는 페이지 슬라이스를 안 하므로(계층 보존) 푸터는 총건수·단일 페이지(1/1)만 보이고, 쪽나눔 없는 死선택칸을 막으려 페이지 크기 선택칸을 숨긴다(`DataGridPagination.hidePageSize` 내부 옵션·`treeMode` 일 때 set). 정렬 헤더·검색폼·총건수·우상 버튼은 표준 그대로.
+  - **메뉴 목록 = `MenuListGrid`**(클라 GridChrome 합성·`MasterDetail` 자식 그리드 패턴): `ChromeQuery` 로컬 상태 + 받아 둔 행 처리. 검색=표준 `SearchFilters`(이름 `like`·상태 select), 필터링은 계층 보존 위해 `treeSearchKeep`(매치+조상)로, 정렬은 평면 행 정렬→`buildTree` 가 형제 순서에만 반영(계층 불변), 페이지 슬라이스 없음(전체 펼침). `LIST_COLUMNS` 를 `columns.GridColumn` 완전 형상으로 코드 정의(id=key·gridRank=표시순서·메타 아님이라 순위 영속 0).
+  - **페이지 제목 제거**: list view 의 H1(`builder.title`)+설명(`subtitle`) 삭제(표준 화면 동형·위치는 탭바/브레드크럼). `builder.title` 은 페이지 `metadata` 가 계속 사용.
+  - **버튼을 그리드 우상 바로**: [메뉴 추가]를 코드 정의 버튼(`action='menu-add'`·`registerButtonHandler`+모듈 listener 위임·cell-action 동형)으로 `GridChrome` `buttons`(top-right)에 얹고, 메타 [캐시 초기화](top-right)와 같은 바에서 뜬다. 페이지 헤더 GridActionBar 제거.
+  - **죽은 코드 정리**: `ListSearchForm`/`ListError`/`toMenuRow`(봉투) 제거 + 미사용 메시지(`builder.subtitle`·`search.statusAll`/`namePlaceholder`/`reset`/`apply`) 제거. `Grid`/`makeRow`/`Plus`/`Input`/`Select*`/`GridActionBar`/`visibleButtons` import 제거.
+- **검증결과**: 게이트 전부 green — build·test **285**(백엔드 무변경)·test:it **265**·depcruise(L2 0·268+115)·dist 실재·web .mjs **58**(트리 순수 로직 불변)·demo:check(next build exit0·경고는 기존 Pretendard @import뿐). **코드 게이트 통과 + 화면 미확인**(§5.2 — 소비 앱 없어 브라우저 확인 불가).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **사용자 시각 검증**: fresh seed 후 메뉴 관리 화면이 공통코드 화면과 룩 일치하는지 — ① 한 카드(검색폼·표·페이저)·둥근 모서리·그림자 ② 헤더 정렬 화살표(형제 정렬)·검색폼(이름/상태) 카드 안 ③ 페이저 푸터(총 N건·페이지 크기칸 없음) ④ 우상 [메뉴 추가][캐시 초기화] ⑤ 트리 토글·들여쓰기·drill-down·삭제 동작 보존. 룩 미세 차이(예: 작업 컬럼 정렬 화살표·blank 헤더)는 시각 검증 후 조정.
+
+---
+
 ## 2026-06-14 · 메뉴 관리 화면 재설계 s2+s3 — 트리 grid 목록 + drill-down 전체화면 편집 (ADR 0099)
 
 - **무엇을**: ADR 0099 B(메뉴 빌더 UX 재설계)를 한 사이클로 구현. `menu-builder.tsx` 의 좌우 동시표시(좌 트리 + 우 MenuEditor)를 폐기하고 **`view: 'list' | 'edit'` state 토글**로 ANYWARE WCS식 2단계 UX 로 바꿨다(코드만·메타 부트스트랩 도구라 불가피·§8.1 한계). 기존 메타 편집 기능은 회귀 0, UX만 바꿨다.

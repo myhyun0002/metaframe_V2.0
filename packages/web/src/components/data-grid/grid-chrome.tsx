@@ -8,7 +8,7 @@ import { DraftGrid } from '@metaframe/web/components/data-grid/draft-grid';
 import { SearchFilters } from '@metaframe/web/components/data-grid/search-filters';
 import { useUnsavedGuard } from '@metaframe/web/components/data-grid/unsaved-guard';
 import type { GridColumn, SearchFilter } from '@metaframe/web/lib/grid/columns';
-import { toEnvelope, type RowValues, type WriteContract } from '@metaframe/web/lib/grid/types';
+import { toEnvelope, type RowValues, type TreeConfig, type WriteContract } from '@metaframe/web/lib/grid/types';
 import type { GridButton, ScreenApi } from '@metaframe/web/lib/grid/buttons';
 import { messages } from '@metaframe/web/lib/messages';
 import { cn } from '@metaframe/web/lib/utils';
@@ -69,6 +69,10 @@ export interface GridChromeProps {
   // 행 다중선택(읽기 그리드·옵셔널 additive) — 주입 시 선두 체크박스 열·헤더 전체선택이 그려진다(행 식별자=idField
   // 기준). 운영 목록(계정 등)이 하단 액션바로 일괄 처리에 쓴다. 미주입이면 열이 없다(기존 그리드 불변).
   selection?: { selectedIds: Set<string>; onSelectionChange: (ids: Set<string>) => void };
+  // 트리 모드(read 그리드·옵셔널) — 주입 시 표를 parentId 계층으로 들여쓰기·토글 렌더한다(DraftGrid 로 통과).
+  // 트리는 전체를 한 화면에 펼쳐야 계층이 보존되므로 페이지 슬라이스를 하지 않는다 — 푸터는 총 건수·단일
+  // 페이지만 표시하고 페이지 크기 선택칸은 숨긴다(쪽나눔이 없어 죽은 선택칸이 되지 않게). 미주입이면 기존 평면 그리드 그대로.
+  treeConfig?: TreeConfig;
 }
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [20, 50, 100];
@@ -103,6 +107,7 @@ export function GridChrome({
   emptyOverride,
   scrollKey,
   selection,
+  treeConfig,
 }: GridChromeProps) {
   // 헤더 드래그 재정렬의 낙관 순서 — 드롭 즉시 화면에 반영하고, 서버 진실(props 갱신)이 오면 해제한다.
   const [orderOverride, setOrderOverride] = React.useState<string[] | null>(null);
@@ -289,8 +294,10 @@ export function GridChrome({
     window.addEventListener('mouseup', onUp);
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / size));
-  const safePage = Math.min(Math.max(1, page), totalPages);
+  // 트리 모드는 전체를 한 화면에 펼친다(페이지 슬라이스 없음) — 푸터는 총 건수·단일 페이지만 보인다.
+  const treeMode = !!treeConfig;
+  const totalPages = treeMode ? 1 : Math.max(1, Math.ceil(total / size));
+  const safePage = treeMode ? 1 : Math.min(Math.max(1, page), totalPages);
 
   function onSort(col: GridColumn) {
     // 헤더 클릭 3단계 순환: (다른 열) 기본 방향 → 반대 방향 → 정렬 해제. 정렬이 바뀌면 1페이지로.
@@ -420,6 +427,7 @@ export function GridChrome({
           initialRows={seedRows}
           displayMode="read"
           fixedColumns={fixedColumns ?? 0}
+          treeConfig={treeConfig}
           scrollKey={scrollKey}
           scrollPageKey={page}
           tableRef={tableRef}
@@ -449,6 +457,7 @@ export function GridChrome({
               pageSizeOptions={pageSizeOptions}
               onPageChange={(p) => guardedSetQuery({ page: p })}
               onPageSizeChange={(s) => guardedSetQuery({ size: s, page: 1 })}
+              hidePageSize={treeMode}
             />
           }
         />

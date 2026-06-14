@@ -38,6 +38,9 @@ interface DataGridPaginationProps {
   pageSizeOptions: number[];
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
+  // 페이지 크기 선택칸을 숨긴다 — 전체를 한 화면에 보이는 그리드(트리 등)는 페이지당 행 수가 의미 없어
+  // 죽은 선택칸 대신 총 건수·페이지 표시만 남긴다. 미지정=노출(기존 동작).
+  hidePageSize?: boolean;
 }
 
 export function DataGridPagination({
@@ -48,6 +51,7 @@ export function DataGridPagination({
   pageSizeOptions,
   onPageChange,
   onPageSizeChange,
+  hidePageSize = false,
 }: DataGridPaginationProps) {
   return (
     // 좌/우 분리 없이 우측 한 덩어리로: 총 N건 · 페이지당 · n/m 페이지 · 번호 페이저(한 곳만 보면 됨)
@@ -55,21 +59,23 @@ export function DataGridPagination({
       <span className="text-sm tabular-nums text-muted-foreground">
         {messages.grid.count(total)}
       </span>
-      <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
-        {messages.grid.pageSizeLabel}
-        <select
-          value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={messages.grid.pageSizeLabel}
-        >
-          {pageSizeOptions.map((n) => (
-            <option key={n} value={n}>
-              {messages.grid.pageSizeOption(n)}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!hidePageSize && (
+        <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          {messages.grid.pageSizeLabel}
+          <select
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={messages.grid.pageSizeLabel}
+          >
+            {pageSizeOptions.map((n) => (
+              <option key={n} value={n}>
+                {messages.grid.pageSizeOption(n)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <span className="text-sm text-muted-foreground">
         {messages.grid.page(page, totalPages)}
       </span>
