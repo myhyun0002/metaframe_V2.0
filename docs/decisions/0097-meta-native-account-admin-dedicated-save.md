@@ -2,7 +2,7 @@
 
 > 결정: 계정 관리 운영 화면을 **커스텀 화면에서 내장 master-detail 템플릿 + DB 메타**로 되돌린다. "표시는 메타·저장은 전용"이라는 긴장을 **표준 bulk 엔벨로프를 받아 전용 use-case 로 팬아웃하는 백엔드 엔드포인트**로 푼다 — 프론트 커스텀 0.
 > 직전: [ADR 0096](0096-account-admin-right-edit-panel.md)(커스텀 화면 + `writeContractOverride`)을 이 결정이 되돌린다. 스펙: [2026-06-14-meta-native-account-admin](../specs/2026-06-14-meta-native-account-admin.md).
-> 상태: **설계·코드 0**(2026-06-14). 구현은 `/next`.
+> 상태: **구현 완료**(2026-06-14·s1~s3) — 백엔드 전용 저장 3종·radio 필드타입·데모 master-detail 시드. 死메타0 it + fresh seed 메타 정합 실측. 화면 시각 검증만 사용자 몫(§5.2).
 
 ## 맥락
 

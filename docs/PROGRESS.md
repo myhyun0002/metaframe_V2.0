@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-06-14 · 계정 관리·도메인 배정 메타화 구현 s1~s3 — 커스텀 화면 코드 0 (ADR 0097)
+
+- **무엇을**: ADR 0097/스펙 2026-06-14-meta-native-account-admin 을 §11 슬라이스대로 구현. 계정 관리를 커스텀 화면(account-admin)에서 **내장 master-detail 템플릿 + DB 메타**로 되돌리고, "표시는 메타·저장은 전용"의 긴장을 **표준 bulk 엔벨로프를 받아 전용 use-case 로 팬아웃하는 백엔드 엔드포인트**로 풀었다(프론트 커스텀 0).
+  - **s1(백엔드)**: `SaveAccountGridUseCase`/Service 신설 — `POST /admin/accounts/save`(updated 행의 isAdmin/active 를 캐리 level/status 와 diff 해 setAccountLevel·updateAccount 로 팬아웃)·`POST /admin/accounts/:id/domain`(checked 1건→moveAccountToDomain). op 별 권한 서버 최종 강제(level/domain=principal.isSuper·status=accounts:update·Authorization.hasPermission 단일 출처 재사용·escalation 0). 단수 GET `.../domain`→`GET /admin/accounts/:id/domains`(도메인 옵션+checked) 교체. `AccountGridRow` 에 isAdmin/active 파생 표시값 추가(내장 grid 가 RSC 주입 없이 토글 컬럼 렌더). `GRID_COLUMN_EDITOR` 에 `radio`(rank 55) 시드. 死메타0 it 신설(active/isAdmin 반영·escalation 403·active⊥locked·checked≠1 400·도메인 이동·super 옵션). 게이팅/엔드포인트 표 19→21.
+  - **s2(web)**: `radio` 필드타입(exclusiveSelection: true) + 그리드 단일선택 데이터 주도 처리(`applyExclusiveToggle` 순수 함수 + draft-grid 클릭·키보드 두 경로 `applyToggle` 통일·순수 .mjs 4건). `ServerGridControls.writeContractOverride` 폐기. 커스텀 3종(account-admin.tsx·account-admin-screen.tsx·account-domain-grid.tsx) 폐기·screen-map 재생성(account-admin 템플릿 등록 0).
+  - **s3(데모 시드)**: accounts 메뉴 master-detail 메타 교체(좌 loginId·name·isAdmin·active / 우 detail checked(radio)·name·description / grid_save_url·search_url·save_url 전용 엔드포인트). s4 권한 시드(domain-operator·opadmin·doc-editor·viewer)는 보존.
+- **검증결과**: 게이트 전부 green — build·test **285**·test:it **256**(save-account-grid 10 신규)·depcruise(L2 0·264+115)·dist 실재·demo:check(next build exit0·경고는 기존 I-52 Pretendard @import뿐)·web .mjs **116**(exclusive 4 신규). 死메타0 grep: 커스텀 3종·`writeContractOverride`·`account-admin` 템플릿 잔재 **0**. **fresh seed 실측**: 시드 clean 완료·DB 메타 정합 확인(accounts=master-detail·grid_save_url=/admin/accounts/save·detail search/save=/admin/accounts/:id/domains·domain·checked=radio·`radio` 코드값 rank 55). **radio exclusive 그리드 토글·저장 반영의 화면 시각 검증은 사용자 몫(§5.2·.mjs 미포착·fresh seed 필요 I-46)** — super 로그인→좌측 isAdmin/active 토글→저장→반영, 우측 도메인 radio→저장→소속 이동, 비-super 의 권한 외 저장 차단.
+- **관련 커밋**: (이 작업 3 커밋 — s1 백엔드·s2 web·s3 시드 + 이 문서)
+- **다음 할 일**: **권한/계정 관리 메타화는 완료.** 남은 것은 데모 화면 시각 검증(사용자)뿐. 다음 로드맵(roadmap-order): 파일업로드 완료 → **B2B 멀티테넌트 실해석 심화** 또는 **폼/입력 엔진(I-43 합류)**. ⚠️ PROGRESS 옛 항목의 "권한 일반화 s3→s4→s5" 지시는 이미 끝났다(s1~s4 완료·s5 불필요) — 다음 /next 는 그걸 따라가지 말고 로드맵에서 새로 고른다.
+
+---
+
 ## 2026-06-14 · 권한 시스템 일반화 s4 — 데모 시드/리셋(admin 깡통 0 + 위임 경계 시나리오)
 
 - **무엇을**: 데모 시드(`apps/demo/service/scripts/seed-demo.ts`)를 s1(권한 우회 super 전용화) 의미에 맞춰 정합 — **grant 없는 admin 은 깡통**(우회 제거 死메타)이므로 모든 admin 계정이 실제 grant 역할을 받게 한다.
