@@ -111,7 +111,8 @@ const ACCOUNTS_MENU: MenuSpec = {
 // level·status·domainId 는 컬럼 미표시 캐리값으로 함께 실려 저장 diff·우측 현재 소속의 기준이 된다(컬럼 선언 불요).
 const ACCOUNTS_COLUMNS: ColumnSpec[] = [
   { name: 'loginId', label: '아이디', colType: 'string', gridEditor: 'readonly', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
-  { name: 'name', label: '이름', colType: 'string', gridEditor: 'readonly', gridRank: 2, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
+  // 'name' 컬럼은 계정·도메인·역할 화면이 공유해 관례 키 label.name 으로 전역 충돌하므로, 화면마다 명시 term 키로 가른다(label.accountName).
+  { name: 'name', term: 'label.accountName', label: '이름', colType: 'string', gridEditor: 'readonly', gridRank: 2, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
   { name: 'isAdmin', label: '관리자', colType: 'boolean', gridEditor: 'boolean', gridRank: 3, gridAlign: 'center' },
   { name: 'active', label: '활성', colType: 'boolean', gridEditor: 'boolean', gridRank: 4, gridAlign: 'center' },
 ];
@@ -139,7 +140,8 @@ const ACCOUNTS_DETAILS: DetailSpec[] = [
     masterField: 'id',
     columns: [
       { name: 'checked', label: '소속', colType: 'boolean', gridEditor: 'radio', gridRank: 1, gridAlign: 'center' },
-      { name: 'name', label: '도메인', colType: 'string', gridEditor: 'readonly', gridRank: 2, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
+      // 도메인명 — 도메인 관리 화면과 같은 의미라 term 키 label.domainName 을 공유한다(계정 '이름'·역할 '역할'과 안 섞임).
+      { name: 'name', term: 'label.domainName', label: '도메인', colType: 'string', gridEditor: 'readonly', gridRank: 2, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
       { name: 'description', label: '설명', colType: 'string', gridEditor: 'readonly', gridRank: 3, gridAlign: 'left' },
     ],
     buttons: [{ name: 'domainSave', label: '저장', action: 'save', position: 'top-right', style: 'primary', icon: 'save', rank: 1 }],
@@ -168,7 +170,8 @@ const ROLES_MENU: MenuSpec = {
 // 역할 컬럼 — 이름(검색)·설명 + 버튼 컬럼 2개. 버튼 컬럼은 행 역할 id(idField=id)를 셀 액션에 싣고(버튼
 // 필드타입이 rowId 로 전달), gridFormat='액션:라벨'. 컬럼명은 데이터 필드가 아니라 동작을 가리킨다(서로 달라야 함).
 const ROLES_COLUMNS: ColumnSpec[] = [
-  { name: 'name', label: '역할', colType: 'string', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
+  // 역할명 — 'name' 공유 충돌을 피해 명시 term 키 label.roleName(계정 '이름'·도메인 '도메인'과 안 섞임).
+  { name: 'name', term: 'label.roleName', label: '역할', colType: 'string', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
   { name: 'description', label: '설명', colType: 'string', gridRank: 2, gridAlign: 'left' },
   { name: 'managedAccounts', label: '담당 계정', colType: 'string', gridEditor: 'button', gridFormat: 'role-accounts:담당 계정', gridRank: 3, gridAlign: 'center' },
   { name: 'rolePermissions', label: '권한 설정', colType: 'string', gridEditor: 'button', gridFormat: 'role-permissions:권한 설정', gridRank: 4, gridAlign: 'center' },
