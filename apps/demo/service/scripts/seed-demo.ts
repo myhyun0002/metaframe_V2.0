@@ -80,6 +80,56 @@ const WORKSPACE_MENU: MenuSpec = {
   visible: true,
 };
 
+// 사용자 관리 — 상위 그룹 메뉴(menuType=MENU·렌더 없음). 도메인/계정/역할 관리 세 화면을 하위(parentId)로 거느려
+// 사이드바에서 "설정"처럼 접히는 그룹이 된다. authority=null 이라 admin 도 그룹을 보지만, 도메인 관리 자식만 @super 다.
+const USER_MGMT_GROUP_MENU: MenuSpec = {
+  name: 'user-management',
+  label: '사용자 관리',
+  path: '/user-management',
+  menuType: 'MENU',
+  icon: 'users',
+  rank: 5,
+  visible: true,
+};
+
+// 도메인 관리 — 내장 grid 메타(화면 코드 0): 도메인(테넌트) 목록을 검색·정렬·페이징하고 행을 추가/수정/삭제한다.
+// 조회는 /super/domains/grid, [저장]은 표준 bulk 엔벨로프를 받아 생성/수정/삭제로 팬아웃하는 /super/domains/save 다.
+// 삭제는 빈 도메인만(계정·역할 0·아니면 서버가 400). super 독점 — 메뉴는 @super 로 가리고 엔드포인트는 @RequireSuper.
+// 도메인은 상단바 활성 도메인 선택기와 같은 cross-domain 소스(listAll)라, 여기서 만들면 곧 선택기에도 뜬다.
+const DOMAINS_MENU: MenuSpec = {
+  name: 'domains',
+  label: '도메인 관리',
+  path: '/domains',
+  menuType: 'SCREEN',
+  icon: 'building',
+  // 내장 grid 템플릿(detail 없음·평면 편집 그리드). ★'master-detail' 같은 비-내장 문자열 금지(I-58 死메타 재발 방지).
+  template: 'grid',
+  resourceUrl: '/super/domains/grid',
+  idField: 'id',
+  pageSize: 20,
+  rank: 1,
+  // 전용 저장(표준 bulk → 생성/수정/삭제 팬아웃). 삭제 빈-도메인 강제·super 단언은 서버가 최종.
+  gridSaveUrl: '/super/domains/save',
+  // super 독점 가시성(@super 토큰) — 일반/도메인 운영자에겐 메뉴가 안 보이고, 엔드포인트는 @RequireSuper 로 이중 강제.
+  authority: ['@super'],
+  visible: true,
+};
+
+// 도메인 컬럼 — 도메인명(검색·편집)·설명(편집). 'name' 은 계정 '이름'·역할 '역할'과 공유 충돌하므로 명시 term 키
+// label.domainName(계정 detail 도메인 배정과 같은 의미라 키 공유). id 는 idField 캐리(저장 시 updated 행이 싣는다).
+const DOMAINS_COLUMNS: ColumnSpec[] = [
+  { name: 'name', term: 'label.domainName', label: '도메인', colType: 'string', gridEditor: 'text', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
+  { name: 'description', label: '설명', colType: 'string', gridEditor: 'text', gridRank: 2, gridAlign: 'left' },
+];
+
+// 도메인 버튼 — 행 추가/삭제(좌상)·저장(우상). 전부 내장 그리드 액션(add/delete/save)이라 별도 핸들러가 필요 없다.
+// 추가=빈 행→created, 수정=dirty 행→updated, 선택 삭제=deleted 로 bulk 엔벨로프에 실려 전용 저장으로 간다.
+const DOMAINS_BUTTONS: ButtonSpec[] = [
+  { name: 'domainAdd', label: '도메인 추가', action: 'add', position: 'top-left', style: 'primary', icon: 'plus', rank: 1 },
+  { name: 'domainDelete', label: '삭제', action: 'delete', position: 'top-left', style: 'danger', icon: 'trash-2', rank: 2 },
+  { name: 'domainSave', label: '저장', action: 'save', position: 'top-right', style: 'primary', icon: 'save', rank: 1 },
+];
+
 // 계정 관리 — 내장 master-detail 메타(화면 코드 0): 좌 계정 그리드(/admin/accounts/grid)·우 도메인 배정 그리드.
 // 좌측은 '관리자'(is_admin)·'활성'(active) 체크박스를 토글해 [저장]하면 전용 저장 엔드포인트(/admin/accounts/save)가
 // op 별로 팬아웃하고(레벨=super·활성=accounts:update·서버 최종 강제), 행을 고르면 우측 도메인 배정 그리드가 그 계정의
@@ -240,8 +290,11 @@ async function main(): Promise<void> {
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
     await seedScreen(app, WORKSPACE_MENU, [], []);
-    await seedScreen(app, ACCOUNTS_MENU, ACCOUNTS_COLUMNS, ACCOUNTS_BUTTONS, ACCOUNTS_DETAILS);
-    await seedScreen(app, ROLES_MENU, ROLES_COLUMNS, ROLES_BUTTONS);
+    // 사용자 관리 그룹 + 그 하위 세 화면(도메인/계정/역할) — 그룹 메뉴 id 를 parentId 로 자식에 주입한다("설정" 그룹 패턴).
+    const userMgmtId = await seedScreen(app, USER_MGMT_GROUP_MENU, [], []);
+    await seedScreen(app, { ...DOMAINS_MENU, parentId: userMgmtId }, DOMAINS_COLUMNS, DOMAINS_BUTTONS);
+    await seedScreen(app, { ...ACCOUNTS_MENU, parentId: userMgmtId, rank: 2 }, ACCOUNTS_COLUMNS, ACCOUNTS_BUTTONS, ACCOUNTS_DETAILS);
+    await seedScreen(app, { ...ROLES_MENU, parentId: userMgmtId, rank: 3 }, ROLES_COLUMNS, ROLES_BUTTONS);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
     // 파일 업로드 표본 — 실 테이블+화면(file 컬럼 포함)을 멱등 생성(DDL 게이트+화면 동기화).

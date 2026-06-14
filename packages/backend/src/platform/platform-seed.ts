@@ -462,7 +462,7 @@ export async function seedScreen(
   columns: ColumnSpec[],
   buttons: ButtonSpec[],
   details: DetailSpec[] = [],
-): Promise<void> {
+): Promise<string> {
   const getScreen = app.get<GetScreenMetaUseCase>(GET_SCREEN_META_USE_CASE);
   const manage = app.get<ManagePlatformUseCase>(MANAGE_PLATFORM_USE_CASE);
 
@@ -535,6 +535,8 @@ export async function seedScreen(
   logger.log(
     `화면 시드 완료 (${menu.path}: 메뉴 1, 컬럼 ${columns.length}, 버튼 ${buttons.length}, 상세 ${details.length})`,
   );
+  // 만든/찾은 메뉴 id 를 돌려준다 — 호출자가 자식 메뉴의 parentId 로 쓸 수 있게(그룹 메뉴 하위 묶기).
+  return menuId;
 }
 
 /**

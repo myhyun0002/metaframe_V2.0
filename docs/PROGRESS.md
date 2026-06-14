@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-14 · 사용자 관리 영역 메타화 구현 s1~s4 — 도메인 관리 신설+상위 메뉴+라벨 term 분리 (ADR 0098)
+
+- **무엇을**: ADR 0098/스펙 2026-06-14-user-management-area 를 슬라이스대로 구현. 도메인·계정·역할 3화면을 상위 메뉴 "사용자 관리" 하위로 묶고 도메인 관리를 내장 grid 메타로 신설(커스텀 0), 컬럼 라벨 전역 덮어쓰기 버그(I-59) 수정.
+  - **s1(platform)**: `ManageDomains`/`DomainRegistry` 에 `update`(이름 중복 자기 제외·없는 도메인 404·`.update()` 로 우발 insert 0)·`remove`(정책 없는 순수 삭제 primitive·멱등)·`grid`(검색·정렬·페이징·선택기와 같은 `listAll` 소스) 추가 + `GET /super/domains/grid`(@RequireSuper). 평문 it 3종(update dup/self/404·delete primitive·grid).
+  - **s2(auth)**: `SaveDomainGridUseCase`/Service — 표준 bulk 엔벨로프를 created=생성·updated=수정·deleted=**빈 도메인만 삭제**로 팬아웃. 빈-도메인 판정은 계정/역할(auth 소유)을 세므로 auth 가 강제(`countUsersByDomain`·`countRolesByDomain` cross-domain 신규·계정/역할 남으면 400). `POST /super/domains/save`(@RequireSuper)+application `principal.isSuper` 단언(escalation 0·이중·0097 단일출처 재사용). 死메타0 it 5종(created→listAll/grid 반영·빈 200·계정 400·역할 400·비-super 403).
+  - **s3(term 분리)**: 데모 시드의 계정 이름·도메인명·역할명이 관례 키 `label.name` 공유로 충돌하던 것을 명시 term 키로 분리(`label.accountName`·`label.domainName`·`label.roleName`). `description` 은 전 화면 동일값('설명')이라 미변경(의미 다른 공유 컬럼은 `name` 뿐·grep 확인). 백엔드 응답 키(`name`) 불변. 엔진 분리 동작 못박는 it 2종(분리=해결·미지정=충돌 재현).
+  - **s4(메뉴+시드)**: `seedScreen` 이 menu id 를 반환하게(`void`→`Promise<string>`·additive) → 데모가 상위 그룹 `user-management`(menuType=MENU·icon users) 시드 후 그 id 를 `parentId` 로 도메인/계정/역할에 주입("설정" 그룹 패턴). 도메인 관리 화면 시드(`template='grid'`·★`'master-detail'` 금지·resource_url=/super/domains/grid·grid_save_url=/super/domains/save·authority `@super`·컬럼 name[label.domainName]/description·버튼 내장 add/delete/save). 기존 path(/accounts·/roles) 불변·parentId 만 변경.
+- **검증결과**: 게이트 전부 green — build·test **285**·test:it **265**(256→265·+9: platform domain 3·super-domains save 4·term 분리 2)·depcruise(★platform→auth 역의존 0·267+115)·dist 실재·demo:check(next build exit0·경고는 기존 I-52 Pretendard @import뿐). **★fresh seed 실측(DB 직접 점검)**: dropdb/createdb+GRANT+Redis prefix flush 후 demo:seed → 도메인 menu `template='grid'`(★master-detail 아님·I-58 재발 0)·parent_id=user-management(menuType=MENU)·resource_url/grid_save_url/authority @super 정합·accounts/roles 도 같은 parentId·path 불변·terminologies `label.accountName='이름'`/`label.domainName='도메인'`/`label.roleName='역할'` 분리(`label.name` 충돌 키 부재)·모든 SCREEN template ∈ {grid}∪{dashboard·workspace 실파일}. **화면 시각 검증은 사용자 몫(§5.2·fresh seed 필요)** — super 로그인→사이드바 "사용자 관리" 접히는 그룹+3자식·도메인 추가/수정/저장→선택기 반영·빈 도메인 삭제 OK/딸린 도메인 삭제 400 안내·라벨 화면별 정상·도메인 관리는 super 만 가시.
+- **관련 커밋**: (이 작업 4 커밋 — s1 platform·s2 auth·s3 term·s4 메뉴/시드+문서)
+- **다음 할 일**: **사용자 관리 영역 메타화 완료(I-59 해결)**. 남은 것은 데모 화면 시각 검증(사용자)뿐. 계약(§8.3)은 전부 additive(HTTP 2종·platform port += update/delete·auth use-case·seedScreen 반환값·term 키)·미발송 인증 묶음 **0052~0098** 합류(L2 통보는 사용자 지시 후). 다음 로드맵(roadmap-order): 폼/입력 엔진(I-43 합류) 또는 B2B 멀티테넌트 실해석 심화.
+
+---
+
 ## 2026-06-14 · 계정 관리·도메인 배정 메타화 구현 s1~s3 — 커스텀 화면 코드 0 (ADR 0097)
 
 - **무엇을**: ADR 0097/스펙 2026-06-14-meta-native-account-admin 을 §11 슬라이스대로 구현. 계정 관리를 커스텀 화면(account-admin)에서 **내장 master-detail 템플릿 + DB 메타**로 되돌리고, "표시는 메타·저장은 전용"의 긴장을 **표준 bulk 엔벨로프를 받아 전용 use-case 로 팬아웃하는 백엔드 엔드포인트**로 풀었다(프론트 커스텀 0).

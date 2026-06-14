@@ -2,7 +2,7 @@
 
 > 결정: 도메인 관리·계정 관리·역할 관리 3화면을 **상위 메뉴 "사용자 관리" 하나** 아래 **내장 grid 템플릿+DB 메타**로 묶는다(커스텀 0). 도메인 CRUD 를 super 독점으로 추가하되 **삭제는 빈 도메인만**. 컬럼 헤더 라벨이 관례 키 `label.{컬럼명}` 으로 전역 덮어쓰던 버그를 **명시 term 키 분리**로 고친다.
 > 직전: [ADR 0097](0097-meta-native-account-admin-dedicated-save.md)(계정 관리 메타화·bulk 팬아웃 전용 저장). 스펙: [2026-06-14-user-management-area](../specs/2026-06-14-user-management-area.md).
-> 상태: **설계·코드 0**(2026-06-14) — 구현 전 사용자 확인 체크포인트.
+> 상태: **구현 완료**(2026-06-14·s1 platform·s2 auth·s3 term·s4 메뉴/시드) — 死메타0 it + fresh seed DB 직접 점검. 화면 시각 검증만 사용자 몫(§5.2).
 
 ## 맥락
 
@@ -69,7 +69,7 @@
 - HTTP 형상(§8.3-5): `GET /super/domains/grid`·`POST /super/domains/save` 추가 — additive.
 - platform in/out-port: `ManageDomainsUseCase`/`DomainRegistry` += `update`·`delete`(remove) — 내부 표면 additive.
 - auth: `SaveDomainGridUseCase`·계정/역할 `countByDomain` 신규 — additive.
-- 시드 헬퍼(§8.3-2): 시그니처/형상 불변(메타 값·term 키만 데모에서 바뀜).
+- 시드 헬퍼(§8.3-2): `seedScreen` 반환값이 `void`→`Promise<string>`(만든/찾은 메뉴 id) — **additive·비파괴**(기존 `await seedScreen(...)` 호출은 반환 무시·동작 불변). 호출자가 그 id 를 자식 `parentId` 로 쓸 수 있게 한 것(그룹 하위 묶기). 그 외 시그니처/형상 불변.
 - 메타 타입(§8.3-5): `ColumnSpec.term` 사용 확대 — 필드 자체는 기존. 메뉴 `parentId` 사용 — 기존 필드.
 - ORM 스키마: 변경 0(`domains` 그대로).
 
