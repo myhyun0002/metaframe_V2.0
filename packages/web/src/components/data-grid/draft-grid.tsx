@@ -18,6 +18,7 @@ import { refDisplay } from '@metaframe/web/lib/grid/display-ref';
 import { isExternalAllSelected } from '@metaframe/web/lib/grid/selection';
 import { fieldType, type CellValue } from '@metaframe/web/lib/grid/field-types';
 import { typeKey } from '@metaframe/web/lib/grid/columns';
+import { applyExclusiveToggle } from '@metaframe/web/lib/grid/exclusive';
 import {
   type GridColumn,
   type GridRowEnvelope,
@@ -459,13 +460,21 @@ export function DraftGrid({
     selection.select({ row: editing.row, col: colIdx + selOffset });
   }
 
+  // 토글 1동작 적용 — exclusiveSelection(radio) 컬럼을 true 로 켜면 같은 컬럼 타 행을 모두 해제(단일선택),
+  // 그 외(끄기·일반 boolean)는 그 셀만 바꾼다. 분기는 타입 def 의 exclusiveSelection 만 본다(데이터 주도).
+  function applyToggle(clientId: string, key: string, value: CellValue) {
+    const exclusive = fieldType(typeKey(colByKey.get(key) ?? {})).edit?.exclusiveSelection === true;
+    if (exclusive && value === true) setRows((prev) => applyExclusiveToggle(prev, clientId, key));
+    else setCell(clientId, key, value);
+  }
+
   // 모드리스(토글) 셀의 직접 토글 — 키보드(Space/Enter) 경로가 쓴다(클릭은 위젯 자체 onChange).
   // 토글은 진입/커밋 없는 1동작 변이라 직전 상태를 바로 undo 에 쌓는다.
   function toggleCell(rowIndex: number, key: string) {
     const row = visibleRows[rowIndex];
     if (!row) return;
     pushUndo();
-    setCell(row.clientId, key, row.values[key] !== true);
+    applyToggle(row.clientId, key, row.values[key] !== true);
   }
 
   // 선택 범위의 셀 값을 비운다(Delete/Backspace) — 빈 값은 타입 def 의 emptyValue. 잠긴 칸은 건너뛴다.
@@ -1123,9 +1132,10 @@ export function DraftGrid({
             content = ft.edit.render({
               value: row.values[def.key] as CellValue,
               // 모드리스 클릭 1회 = 1 변이 → 직전 상태를 undo 에 쌓고 적용(키보드 토글은 toggleCell).
+              // radio 컬럼이면 applyToggle 이 같은 컬럼 타 행을 자동 해제한다(단일선택).
               onChange: (v) => {
                 pushUndo();
-                setCell(row.clientId, def.key, v);
+                applyToggle(row.clientId, def.key, v);
               },
               onCommit: () => {},
               onCancel: () => {},

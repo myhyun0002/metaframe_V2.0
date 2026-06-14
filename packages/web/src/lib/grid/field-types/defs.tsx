@@ -618,6 +618,17 @@ registerFieldType({
   search: { defaultOp: 'eq', urlKeys: urlKeysByOp, render: (p) => <SearchBoolean {...p} /> },
 });
 
+// 단일선택(라디오) — boolean 토글과 표시·위젯은 같되 exclusiveSelection 으로 "한 컬럼에 한 행만 true"를 강제한다.
+// 한 셀을 켜면 그리드가 같은 컬럼 타 행을 데이터 주도로 모두 해제한다(분기 하드코딩 아님). 순수 입력 제약이라
+// 검색은 없다(편집 전용). 백엔드도 checked≠1 을 막아 클라 우회를 차단한다(이중 강제).
+registerFieldType({
+  key: 'radio',
+  display: boolText,
+  displayText: boolText,
+  edit: { render: (p) => <BooleanToggle {...p} />, modeless: true, exclusiveSelection: true, emptyValue: false },
+  paste: (c) => TRUTHY_RE.test(c.trim()),
+});
+
 registerFieldType({
   key: 'select',
   display: optionLabel,

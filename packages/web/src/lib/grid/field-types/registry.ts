@@ -80,6 +80,8 @@ export interface FieldTypeDef {
     picker?: boolean;
     /** true=모드 전이 없는 직접 조작(boolean 토글) — 그리드는 진입/커밋 대신 토글만 배선 */
     modeless?: boolean;
+    /** true=단일선택(라디오) — 한 셀을 true 로 켜면 그리드가 같은 컬럼 타 행을 모두 false 로 해제(데이터 주도) */
+    exclusiveSelection?: boolean;
     /** Delete 비우기·신규 행 기본에 쓰는 빈 값(text=''·boolean=false) */
     emptyValue: CellValue;
   };

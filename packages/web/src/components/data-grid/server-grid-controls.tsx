@@ -32,9 +32,6 @@ export interface ServerGridControlsProps {
   fixedColumns?: number | null; // 좌측 틀고정 컬럼 수(menus.fixed_columns) — null/0=고정 없음
   defaultSort?: DefaultGridSort | null; // 메타 기본 정렬(sortRank 최솟값 컬럼) — RSC 조회와 같은 값
   onActiveRowChange?: (values: RowValues | null) => void; // 활성 행 값 통지 — master-detail 자식 조회 신호
-  // 영속 계약 직접 주입 — 있으면 grid_save_url 기반 bulk 저장 대신 이 계약으로 [저장]을 처리한다. 좌측에 서버
-  // 그리드를 두고 저장만 전용 use-case 로 라우팅하는 커스텀 화면(계정 관리의 관리자 토글 등)이 쓴다(미지정=기존 경로).
-  writeContractOverride?: WriteContract;
 }
 
 /**
@@ -60,7 +57,6 @@ export function ServerGridControls({
   fixedColumns,
   defaultSort,
   onActiveRowChange,
-  writeContractOverride,
 }: ServerGridControlsProps) {
   const router = useRouter();
   const filterKeys = React.useMemo(() => searchFilters.flatMap((f) => f.keys), [searchFilters]);
@@ -107,8 +103,6 @@ export function ServerGridControls({
   // 재조회한다(리마운트로 드래프트 교체). 행값은 컬럼 타입 def 의 commitValue 로 와이어 값으로 역직렬화한다
   // (code-combo 코드값 '10'→10 등). 반환 봉투는 재조회 도착 전 표시용(커밋 행을 깨끗하게).
   const writeContract = React.useMemo<WriteContract | undefined>(() => {
-    // 주입 계약이 있으면 그대로 쓴다 — [저장]을 전용 use-case 로 라우팅하는 커스텀 화면 경로.
-    if (writeContractOverride) return writeContractOverride;
     if (!saveUrl) return undefined;
     return {
       commit: async (payload) => {
@@ -118,7 +112,7 @@ export function ServerGridControls({
         return [...payload.created, ...payload.updated].map((r) => ({ ...r, origin: { ...r.values } }));
       },
     };
-  }, [writeContractOverride, saveUrl, router, columns, idField]);
+  }, [saveUrl, router, columns, idField]);
 
   return (
     <GridChrome
