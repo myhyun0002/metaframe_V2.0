@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-14 · 권한 시스템 일반화 s2 — can() L1 표면(순수 코어 + Provider/Scope/useCan) (ADR 0093)
+
+- **무엇을**:
+  - 순수 코어 `lib/auth/can.ts`(.mjs 테스트): `canFor(ctx, token)` — `'super'`/`'admin'` 플래그 질의를 super 우회보다 앞에 둬 `can('super')` 가 admin 이면 false 로 정확 식별, super 는 그 뒤 전 권한 우회, CRUD 토큰은 `{base}:{action}` 자동 결합(base 없으면 false=死메타 방지), `':' 포함은 결합 없는 리터럴 키 질의, 그 외 false. `toPermissionPrincipal(me)` — /auth/me 응답에서 플래그·권한 키 셋을 뽑는 단일 출처(null=빈 권한·우회 없음).
+  - React 배선 `lib/auth/permission-provider.tsx`('use client'): `PermissionProvider`(셸 루트·me 주입·미배선/null=게이팅 닫힘)·`ScreenPermissionScope`(화면 엔진이 그 화면 base 를 중첩 제공)·`useCan()`(두 컨텍스트 합쳐 canFor 호출). opt-in — 화면이 useCan 을 import 할 때만 효과.
+  - web API: `getMyAuth()`(principal+roles+permissions 전체·신규 백엔드 엔드포인트 0) 추가, `getMe()` 는 그 principal 만 떼는 래퍼로 정리(단일 출처).
+  - 데모 배선: 셸 루트 `(dashboard)/layout.tsx` 가 `getMyAuth` 로 받아 `PermissionProvider` 로 감쌈, 화면 엔진 `[[...slug]]/page.tsx` 가 `menuPermissionBase` 로 `ScreenPermissionScope` 주입(내장 템플릿·커스텀 화면 둘 다). 실제 화면 게이팅 소비는 s3+.
+- **검증결과**: 게이트 전부 green — build·test **285**·test:it **244**·depcruise(L2 0·261+115)·dist 실재·web .mjs **118**(can 10 신규)·demo:check exit 0. 데모 화면 시각 검증은 사용자 몫(§5.2·미수행).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: s3 — 위임 경계 표시(`grantableScreens`/`grantableActions` + 역할 목록 `grantable` 필드 + 모달/배정 목록 비-super 한정 + 데모 시나리오 시드 + it).
+
+---
+
 ## 2026-06-14 · 권한 시스템 일반화 s5 — 운영 화면 권한 게이팅(@RequireAdmin 폐기·@RequirePermission 엔드포인트별 키) (ADR 0095)
 
 - **무엇을**:

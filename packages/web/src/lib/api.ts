@@ -323,18 +323,33 @@ export interface AuthPrincipal {
   isAdmin: boolean;
 }
 
+/** /auth/me 전체 응답 — principal(플래그)·역할·권한 키 목록. 셸이 계정 표기 + 권한 게이팅에 함께 쓴다. */
+export interface MyAuth {
+  principal: AuthPrincipal;
+  roles: string[];
+  // 이 계정이 보유한 `{base}:{action}`·리터럴 권한 키들 — can() 게이팅의 입력(row_scope 는 서버 전용·미포함).
+  permissions: string[];
+}
+
 /**
- * 현재 로그인 사용자를 받는다 — 셸이 계정 메뉴(이름·로그아웃)를 그리려 호출한다(GET /auth/me).
+ * 현재 로그인 사용자의 인증 상태 전체를 받는다 — 셸이 계정 표기와 PermissionProvider 주입에 함께 쓴다(GET /auth/me).
  * 회복형: 인증을 안 켠 호스트(/auth/me 없음=404)나 미인증(401)이면 null 로 떨어진다 — 셸은 살아남고,
  * 미인증의 리다이렉트는 본문 화면의 데이터 fetch(serverFetch)가 담당한다(여기서 게이트하지 않는다).
  */
-export async function getMe(): Promise<AuthPrincipal | null> {
+export async function getMyAuth(): Promise<MyAuth | null> {
   try {
     const res = await serverFetch(`${API_BASE_URL}/auth/me`, { redirectOn401: false });
     if (!res.ok) return null;
-    const body = (await res.json()) as { principal: AuthPrincipal };
-    return body.principal;
+    return (await res.json()) as MyAuth;
   } catch {
     return null;
   }
+}
+
+/**
+ * 현재 로그인 사용자(principal)만 받는다 — 셸이 계정 메뉴(이름·로그아웃)를 그리려 호출한다.
+ * getMyAuth 의 principal 만 떼어 돌려주는 편의 래퍼(권한 키가 필요 없는 호출처용·단일 출처).
+ */
+export async function getMe(): Promise<AuthPrincipal | null> {
+  return (await getMyAuth())?.principal ?? null;
 }

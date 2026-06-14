@@ -4,7 +4,8 @@ import { CommandPaletteProvider } from '@metaframe/web/components/layout/command
 import { AppShell } from '@metaframe/web/components/layout/app-shell';
 import { Breadcrumb } from '@metaframe/web/components/layout/breadcrumb';
 import { HeaderActions } from '@metaframe/web/components/layout/header-actions';
-import { getMenuTree, getMe } from '@metaframe/web/lib/api';
+import { getMenuTree, getMyAuth } from '@metaframe/web/lib/api';
+import { PermissionProvider } from '@metaframe/web/lib/auth/permission-provider';
 import { toNavItems, toNavTree } from '@metaframe/web/lib/nav';
 import { DemoOptionSources } from '@/lib/demo-option-sources';
 import { AccountActionModals } from '@/components/account-action-modals';
@@ -30,12 +31,14 @@ const DEMO_NOTIFICATIONS = [
  * 연결 실패를 error 경계로 안내한다.
  */
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  // 메뉴 트리와 현재 사용자(인증 호스트면 principal, 아니면 null)를 함께 받는다.
-  const [tree, me] = await Promise.all([getMenuTree(), getMe()]);
+  // 메뉴 트리와 현재 사용자의 인증 상태(인증 호스트면 principal+권한, 아니면 null)를 함께 받는다.
+  const [tree, auth] = await Promise.all([getMenuTree(), getMyAuth()]);
+  const me = auth?.principal ?? null; // 셸 계정 표기(이름·플래그)는 principal 만 쓴다.
   const navItems = toNavItems(tree); // 평면(⌘K·브레드크럼)
   const navTree = toNavTree(tree); // 그룹 트리(사이드바·헤더·믹스드 메뉴)
 
   return (
+    <PermissionProvider me={auth}>
     <CommandPaletteProvider items={navItems}>
       {/* 데모 원격 옵션 소스 등록(렌더 출력 0) — 검색 select 동적 선택지 스모크용 */}
       <DemoOptionSources />
@@ -70,5 +73,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {children}
       </AppShell>
     </CommandPaletteProvider>
+    </PermissionProvider>
   );
 }

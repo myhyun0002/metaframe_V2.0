@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { templates } from '@metaframe/web/components/grid/template-registry';
 import { getMenuTree, getScreenMeta, type MenuNode } from '@metaframe/web/lib/api';
+import { menuPermissionBase } from '@metaframe/web/lib/menu-entity';
+import { ScreenPermissionScope } from '@metaframe/web/lib/auth/permission-provider';
 import { toNavItems } from '@metaframe/web/lib/nav';
 import { loadCustomScreen } from '@/lib/screens';
 import { messages } from '@/lib/messages';
@@ -70,10 +72,17 @@ export default async function ScreenPage({ params, searchParams }: ScreenPagePro
     );
   }
 
+  // 이 화면의 권한 베이스를 게이팅 컨텍스트로 깐다 — 커스텀 화면이 useCan('delete') 로 `{base}:delete` 를 묻는다.
+  const base = menuPermissionBase(meta.menu);
+
   // ① 내장 템플릿 키(grid 등)면 그 컴포넌트로 렌더한다.
   const Builtin = templates[template];
   if (Builtin) {
-    return <Builtin meta={meta} searchParams={sp} />;
+    return (
+      <ScreenPermissionScope base={base}>
+        <Builtin meta={meta} searchParams={sp} />
+      </ScreenPermissionScope>
+    );
   }
 
   // ② 그 외엔 screens/ 상대경로 → codegen pageMap 에서 화면 파일을 찾아 렌더한다(레지스트리 등록 0).
@@ -87,7 +96,11 @@ export default async function ScreenPage({ params, searchParams }: ScreenPagePro
     );
   }
 
-  return <CustomScreen meta={meta} searchParams={sp} />;
+  return (
+    <ScreenPermissionScope base={base}>
+      <CustomScreen meta={meta} searchParams={sp} />
+    </ScreenPermissionScope>
+  );
 }
 
 /** 메뉴 트리에서 주어진 경로의 노드를 찾아 그 자식 목록을 돌려준다(없으면 빈 배열) — 그룹 첫 자식 redirect 용. */
