@@ -8,16 +8,12 @@ import { Input } from '@metaframe/web/components/ui/input';
 import { Label } from '@metaframe/web/components/ui/label';
 import { ActionModal } from '@metaframe/web/components/ui/action-modal';
 import { AssignmentList } from '@metaframe/web/components/ui/assignment-list';
-import { RadioGroup, RadioGroupItem } from '@metaframe/web/components/ui/radio-group';
 import {
-  DomainView,
   RoleView,
   accountRoles,
   assignRole,
   createAccount,
-  listDomains,
   listRoles,
-  moveAccountToDomain,
   resetAccountPassword,
   revokeRole,
 } from '@metaframe/web/lib/tenant-admin-client';
@@ -60,8 +56,6 @@ export function AccountActionModals() {
   if (req.account === null) return null;
   if (req.kind === 'password')
     return <PasswordModal account={req.account} onClose={close} onDone={done} />;
-  if (req.kind === 'domain')
-    return <DomainAssignModal account={req.account} onClose={close} onDone={done} />;
   return <RolesModal account={req.account} onClose={close} onDone={done} />;
 }
 
@@ -263,106 +257,6 @@ function RolesModal({ account, onClose, onDone }: { account: AccountRef; onClose
         emptyText={messages.b2b.admin.empty}
         itemAriaLabel={(item) => `${item.primary} ${a.assignRole}`}
       />
-    </ActionModal>
-  );
-}
-
-/**
- * 도메인 배정 모달(super 전용) — 선택 계정의 소속 도메인을 단일 선택 라디오로 바꾼다. 열릴 때 전체 도메인을
- * 받아 현재 소속을 선택 상태로 보이고, 다른 도메인으로 옮기면 이전 도메인의 역할은 서버에서 모두 끊긴다.
- * 계정은 도메인 하나에만 소속(1:1)이라 다중 체크가 아니라 라디오다.
- */
-function DomainAssignModal({ account, onClose, onDone }: { account: AccountRef; onClose: () => void; onDone: () => void }) {
-  const [domains, setDomains] = useState<DomainView[]>([]);
-  const [selected, setSelected] = useState<string>(account.domainId != null ? String(account.domainId) : '');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      setLoading(true);
-      setError(false);
-      try {
-        const all = await listDomains();
-        if (!alive) return;
-        setDomains(all);
-      } catch {
-        if (alive) setError(true);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [account.id]);
-
-  // 선택이 비었거나 현재 소속 그대로면 배정할 게 없다(불필요한 요청 차단).
-  const unchanged = !selected || selected === String(account.domainId ?? '');
-
-  async function submit() {
-    if (unchanged || busy) return;
-    setBusy(true);
-    try {
-      await moveAccountToDomain(account.id, Number(selected));
-      toast(a.done);
-      onDone();
-    } catch (err) {
-      toast(err instanceof Error ? err.message : messages.b2b.error);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <ActionModal
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title={a.domainAssignTitle}
-      titleNote={`— ${account.loginId}`}
-      description={a.domainAssignDesc}
-      size="md"
-      status={loading ? 'loading' : error ? 'error' : 'ready'}
-      statusText={{ loading: messages.b2b.loading, error: messages.b2b.error }}
-      footer={
-        <>
-          <Button type="button" variant="destructive-outline" size="sm" onClick={onClose}>
-            {a.close}
-          </Button>
-          <Button type="submit" form="account-domain-form" size="sm" loading={busy} disabled={unchanged}>
-            {a.domainAssign}
-          </Button>
-        </>
-      }
-    >
-      <form
-        id="account-domain-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void submit();
-        }}
-      >
-        <div className="overflow-hidden rounded-md border border-border">
-          <div className="border-b bg-muted/30 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-            {`${a.domainAssignCaption} (${domains.length})`}
-          </div>
-          {domains.length === 0 ? (
-            <p className="px-3 py-6 text-sm text-muted-foreground">{messages.b2b.admin.empty}</p>
-          ) : (
-            <RadioGroup value={selected} onValueChange={setSelected} className="max-h-[60vh] divide-y overflow-auto">
-              {domains.map((d) => (
-                <label key={d.id} className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm">
-                  <RadioGroupItem value={String(d.id)} disabled={busy} aria-label={d.name} />
-                  <span className="font-medium">{d.name}</span>
-                  {d.description && <span className="text-muted-foreground">{d.description}</span>}
-                </label>
-              ))}
-            </RadioGroup>
-          )}
-        </div>
-      </form>
     </ActionModal>
   );
 }

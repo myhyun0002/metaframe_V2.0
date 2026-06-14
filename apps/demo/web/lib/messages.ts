@@ -44,6 +44,12 @@ export const messages = {
       roleAccountsDesc: '이 역할을 가질 계정을 골라요.', // 담당 계정 모달 한 줄 설명
       panelTitle: '계정 운영',
       panelDesc: '선택한 계정의 레벨·상태·비밀번호·역할을 운영해요.',
+      // 우측 편집 패널 — 선택 계정의 레벨·소속 도메인·활성 상태를 한 폼에서 바꾼다.
+      domainSection: '소속 도메인',
+      activeSection: '활성화',
+      save: '저장',
+      // 레벨·도메인은 super 독점이라 비-super 에겐 읽기로 보인다 — 그 안내 문구.
+      levelDomainReadonly: '권한레벨·소속 도메인은 플랫폼 운영자(super)만 바꿀 수 있어요.',
       rolesCardDesc: '역할마다 화면(CRUD)·버튼 권한을 설정해요.',
       permissionsTitle: '권한',
       permissionsDesc: '권한 키를 만들어 역할에 부여해요.',

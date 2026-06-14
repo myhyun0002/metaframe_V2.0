@@ -6,7 +6,6 @@ import {
   CodeGroupSpec,
   ColumnSpec,
   CrudPermissionProvisionerRegistry,
-  DetailSpec,
   MANAGE_AUTH_ACCOUNTS_USE_CASE,
   MANAGE_DOMAINS_USE_CASE,
   ManageAuthAccountsUseCase,
@@ -77,17 +76,17 @@ const WORKSPACE_MENU: MenuSpec = {
   visible: true,
 };
 
-// 계정 관리 — 메타 master-detail 화면(코드 0): 좌 계정 그리드(/admin/accounts/grid)·우 소속 도메인
-// (/admin/accounts/:id/domain). 계정 운영(추가·활성/비활성·잠금해제·비번·역할)은 전부 그리드 버튼
-// (account-* 액션·도메인배정은 super 독점)으로, 데모가 registerButtonHandler 로 핸들러를 붙인다. 커스텀 page.tsx 는 폐기 —
-// catch-all 엔진이 이 메뉴 메타를 렌더한다.
+// 계정 관리 — 커스텀 화면(account-admin·코드는 데모 screens): 좌 계정 그리드(/admin/accounts/grid)·우 편집 패널.
+// 우측 패널이 선택 계정의 권한레벨(super 독점)·소속 도메인(super 독점)·활성(accounts:update)을 한 폼에서 바꾼다 —
+// 도메인 배정·활성/비활성은 우측 패널이 흡수해 하단 버튼에서 뺀다. 남는 그리드 버튼(추가·비번·역할·잠금)은
+// account-* 액션 키로 데모가 registerButtonHandler 로 붙인다(입력 없는 건 즉시·입력 필요한 건 모달).
 const ACCOUNTS_MENU: MenuSpec = {
   name: 'accounts',
   label: '계정 관리',
   path: '/accounts',
   menuType: 'SCREEN',
   icon: 'users',
-  template: 'grid',
+  template: 'account-admin',
   resourceUrl: '/admin/accounts/grid',
   idField: 'id',
   pageSize: 20,
@@ -96,43 +95,25 @@ const ACCOUNTS_MENU: MenuSpec = {
   // 권한 없는 계정에게 메뉴는 보여도 데이터 요청은 가드가 403 으로 막는다(permission 기반 메뉴 필터는 후속).
   authority: null,
   visible: true,
-  detailLayout: 'left-right',
 };
 
-// 마스터(계정) 컬럼 — 아이디·이름은 검색 가능, 권한레벨·상태는 표시. 읽기 전용(gridSaveUrl 없음·운영은 버튼).
+// 좌측 그리드(계정) 컬럼 — 아이디·이름은 검색 가능, 권한레벨·상태는 표시. 소속 도메인은 우측 패널이 보이고
+// 바꾸므로 그리드 컬럼에서 뺀다. 읽기 전용(gridSaveUrl 없음·운영은 버튼·우측 패널). domainId·level 은 행에
+// 함께 실려 우측 패널의 현재 소속·레벨 초기값이 된다(컬럼으로 표시하지 않아도 행 값에 있다).
 const ACCOUNTS_COLUMNS: ColumnSpec[] = [
   { name: 'loginId', label: '아이디', colType: 'string', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
   { name: 'name', label: '이름', colType: 'string', gridRank: 2, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
   { name: 'level', label: '권한레벨', colType: 'string', gridRank: 3, gridAlign: 'center' },
   { name: 'status', label: '상태', colType: 'string', gridRank: 4, gridAlign: 'center' },
-  { name: 'domain', label: '소속 도메인', colType: 'string', gridRank: 5, gridAlign: 'left' },
 ];
 
-// 마스터(계정) 버튼 — 계정 추가(좌상)·선택 계정 운영(우하·활성/비활성/잠금/비번/역할). 동작은 account-* 액션
-// 키로 데모가 registerButtonHandler 로 붙인다(입력 없는 건 즉시·입력 필요한 건 모달).
+// 좌측 그리드 버튼 — 계정 추가(좌상)·선택 계정 운영(우하·잠금/비번/역할). 활성/비활성·도메인 배정은 우측
+// 편집 패널이 흡수했다. 동작은 account-* 액션 키로 데모가 registerButtonHandler 로 붙인다.
 const ACCOUNTS_BUTTONS: ButtonSpec[] = [
   { name: 'accountCreate', label: '계정 추가', action: 'account-create', position: 'top-right', style: 'primary', icon: 'user-plus', rank: 1 },
-  { name: 'accountActivate', label: '활성화', action: 'account-activate', position: 'bottom-right', style: 'default', icon: 'check', rank: 1 },
-  { name: 'accountDeactivate', label: '비활성화', action: 'account-deactivate', position: 'bottom-right', style: 'default', icon: 'ban', rank: 2 },
-  { name: 'accountUnlock', label: '잠금 해제', action: 'account-unlock', position: 'bottom-right', style: 'default', icon: 'lock-open', rank: 3 },
-  { name: 'accountPassword', label: '비밀번호 변경', action: 'account-password', position: 'bottom-right', style: 'default', icon: 'key-round', rank: 4 },
-  { name: 'accountRoles', label: '역할 설정', action: 'account-roles', position: 'bottom-right', style: 'default', icon: 'shield', rank: 5 },
-  // 도메인 배정 — super 독점. auth '@super' 로 화면 메타에서 걸러 플랫폼 운영자에게만 보인다(admin·일반엔 숨김).
-  { name: 'accountDomain', label: '도메인 배정', action: 'account-domain', position: 'bottom-right', style: 'default', icon: 'building-2', auth: '@super', rank: 6 },
-];
-
-// 자식(소속 도메인) 섹션 — 선택 계정의 도메인 1줄. 읽기 전용(saveUrl 없음). 응답은 items 키 배열.
-const ACCOUNTS_DETAILS: DetailSpec[] = [
-  {
-    name: 'domain',
-    searchUrl: '/admin/accounts/:id/domain',
-    masterField: 'id',
-    columns: [
-      { name: 'name', label: '도메인', colType: 'string', gridRank: 1, gridAlign: 'left' },
-      { name: 'description', label: '설명', colType: 'string', gridRank: 2, gridAlign: 'left' },
-    ],
-    buttons: [],
-  },
+  { name: 'accountUnlock', label: '잠금 해제', action: 'account-unlock', position: 'bottom-right', style: 'default', icon: 'lock-open', rank: 1 },
+  { name: 'accountPassword', label: '비밀번호 변경', action: 'account-password', position: 'bottom-right', style: 'default', icon: 'key-round', rank: 2 },
+  { name: 'accountRoles', label: '역할 설정', action: 'account-roles', position: 'bottom-right', style: 'default', icon: 'shield', rank: 3 },
 ];
 
 // 역할 관리 — 메타 grid 화면(코드 0): 역할 그리드(/admin/roles/grid)에 버튼 컬럼 2개([담당 계정]·[권한 설정])를
@@ -217,7 +198,7 @@ async function main(): Promise<void> {
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
     await seedScreen(app, WORKSPACE_MENU, [], []);
-    await seedScreen(app, ACCOUNTS_MENU, ACCOUNTS_COLUMNS, ACCOUNTS_BUTTONS, ACCOUNTS_DETAILS);
+    await seedScreen(app, ACCOUNTS_MENU, ACCOUNTS_COLUMNS, ACCOUNTS_BUTTONS);
     await seedScreen(app, ROLES_MENU, ROLES_COLUMNS, ROLES_BUTTONS);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);

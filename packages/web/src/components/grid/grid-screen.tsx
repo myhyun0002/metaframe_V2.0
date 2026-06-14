@@ -1,5 +1,6 @@
 import { Grid } from '@metaframe/web/components/data-grid/grid';
 import { MasterDetail } from '@metaframe/web/components/grid/master-detail';
+import type { ServerGridControlsProps } from '@metaframe/web/components/data-grid/server-grid-controls';
 import {
   defaultGridSort,
   toGridColumns,
@@ -58,22 +59,17 @@ function toGridQuery(
 }
 
 /**
- * grid 템플릿 — 표/목록 화면 1장을 메타만으로 렌더하는 서버 컴포넌트.
- *
- * 역할: 화면 메타의 resourceUrl 을 현재 URL 쿼리(q/sort/dir/page/size)로 서버에서 fetch 해 한 페이지를
- * 받고, menu_columns 를 그리드 컬럼으로 매핑해 단일 Grid(source='server')에 넘긴다. → 새 표 화면은 코드가 아니라
- * menus+menu_columns 행으로 정의된다.
- * 운영: resourceUrl 이 없으면(메타 오설정) 친절한 실패 안내(§7.6)를 보인다. fetch 실패는 throw 되어
- * 상위 error 경계가 연결 실패를 안내하고, total 0 은 그리드가 빈 결과/검색 무매칭으로 구분한다.
+ * 화면 메타 + 현재 URL 쿼리로 서버 소스 그리드(source='server')의 props 한 벌을 만든다 — 한 페이지를
+ * 서버에서 fetch 하고 menu_columns 를 그리드 컬럼·검색 명세로 매핑한다. grid 템플릿(GridScreen)과
+ * 좌측에 같은 서버 그리드를 두는 커스텀 화면(계정 관리 등)이 이 한 곳을 공유한다(조립 중복 방지).
+ * resourceUrl 이 없으면(메타 오설정) null 을 돌려 호출 쪽이 친절 실패로 안내하게 한다(§7.6).
  */
-export async function GridScreen({ meta, searchParams }: TemplateProps) {
+export async function buildServerGridProps(
+  meta: ScreenMeta,
+  searchParams: TemplateProps['searchParams'],
+): Promise<ServerGridControlsProps | null> {
   const { menu, columns } = meta;
-
-  if (!menu.resourceUrl) {
-    return (
-      <ScreenFailure title={messages.screen.noResource.title} body={messages.screen.noResource.body} />
-    );
-  }
+  if (!menu.resourceUrl) return null;
 
   const searchFilters = toSearchFilters(columns);
   // URL 키가 있으면 URL 권위, 없으면 메타 검색 초기값(searchInitVal)을 기본으로 — 폼 표시와 같은 한 쌍.
@@ -82,11 +78,9 @@ export async function GridScreen({ meta, searchParams }: TemplateProps) {
   const defaultSort = defaultGridSort(columns);
   const query = toGridQuery(searchParams, menu.pageSize, filters, defaultSort);
   const page = await getGridPage(menu.resourceUrl, query, menu.path);
-  const gridColumns = toGridColumns(columns);
 
-  // 마스터 그리드(서버 소스) props — 상세 섹션 유무와 무관하게 동일 계약(단일 그리드 본체).
-  const masterProps = {
-    columns: gridColumns,
+  return {
+    columns: toGridColumns(columns),
     rows: page.items,
     total: page.total,
     idField: menu.idField,
@@ -98,6 +92,27 @@ export async function GridScreen({ meta, searchParams }: TemplateProps) {
     buttons: meta.buttons,
     defaultSort,
   };
+}
+
+/**
+ * grid 템플릿 — 표/목록 화면 1장을 메타만으로 렌더하는 서버 컴포넌트.
+ *
+ * 역할: 화면 메타의 resourceUrl 을 현재 URL 쿼리(q/sort/dir/page/size)로 서버에서 fetch 해 한 페이지를
+ * 받고, menu_columns 를 그리드 컬럼으로 매핑해 단일 Grid(source='server')에 넘긴다. → 새 표 화면은 코드가 아니라
+ * menus+menu_columns 행으로 정의된다.
+ * 운영: resourceUrl 이 없으면(메타 오설정) 친절한 실패 안내(§7.6)를 보인다. fetch 실패는 throw 되어
+ * 상위 error 경계가 연결 실패를 안내하고, total 0 은 그리드가 빈 결과/검색 무매칭으로 구분한다.
+ */
+export async function GridScreen({ meta, searchParams }: TemplateProps) {
+  const masterProps = await buildServerGridProps(meta, searchParams);
+
+  if (!masterProps) {
+    return (
+      <ScreenFailure title={messages.screen.noResource.title} body={messages.screen.noResource.body} />
+    );
+  }
+
+  const { menu } = meta;
 
   // 본문 상단에 페이지 제목(메뉴명)을 두지 않는다 — 현재 위치는 탭바·브레드크럼이 알린다(vben main 동형).
   // 그리드가 콘텐츠 영역 높이를 통째로 채우고 내부에서만 스크롤한다(외부 스크롤 0·sticky 헤더는 Grid 안에서).

@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-06-14 · 계정 관리 우측 편집 패널 — 도메인 배정 모달(0091) 흡수·레벨/도메인/활성 통합 (ADR 0096)
+
+- **무엇을**:
+  - 계정 관리 화면(`/accounts`)을 메타 master-detail(grid+left-right detail)에서 **커스텀 화면(account-admin)** 으로 재설계 — 좌측 서버 그리드(아이디·이름·권한레벨·상태·소속 도메인 컬럼 제거) + 우측 편집 패널.
+  - 우측 편집 패널(`account-edit-panel.tsx`): 권한레벨(라디오·super 독점·비-super 읽기)·소속 도메인(라디오·super 독점·도메인 목록 super 만 로드)·활성(토글·`accounts:update`)·[저장](바뀐 항목만 `setAccountLevel`/`moveAccountToDomain`/`updateAccount`·3상태·낙관 후 `router.refresh`). 게이팅은 `useCan()`(0093) 재사용·서버 최종 강제.
+  - 흩어진 동작 흡수: 도메인 배정 모달(`DomainAssignModal`)·`account-domain` 버튼/핸들러 폐기 → 우측 라디오. 활성/비활성 버튼/핸들러 폐기 → 우측 토글. **레벨 변경 死 소생**(setAccountLevel 의 화면 경로 부활 — grid 분리 후 빠져 있던 것). 비번·역할·잠금 버튼 유지.
+  - L1: `GridScreen` 의 서버 그리드 props 조립을 `buildServerGridProps(meta, searchParams)` 로 공유 추출·export(additive·동작 불변) — 데모 커스텀 화면 RSC 가 좌측 그리드를 같은 함수로 만든다.
+  - 백엔드 동작 변경 0 — `AccountGridRow` 가 이미 `domainId`·`level` 포함. seed 메타(accounts) 형상만 변경(template·컬럼·버튼·detail).
+- **검증결과**: 게이트 전부 green — build·test **285**·test:it **244**·depcruise(L2 0·261+125)·dist 실재·demo:check(next build·경고는 기존 I-52 Pretendard @import뿐). 死메타0 grep: 도메인 모달·account-domain/activate/deactivate 핸들러·AccountRef.domainId 잔재 0. **데모 화면 시각 검증은 사용자 몫(§5.2·미수행)** — super/accounts 권한 계정으로 행 선택→우측 변경→저장→좌측 반영.
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: 권한 일반화 s3 — 위임 경계 표시(`grantableScreens`/`grantableActions`·역할 목록 `grantable`·모달/배정 목록 비-super 한정·데모 시나리오 it).
+
+---
+
 ## 2026-06-14 · 권한 시스템 일반화 s2 — can() L1 표면(순수 코어 + Provider/Scope/useCan) (ADR 0093)
 
 - **무엇을**:
