@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-06-20 · 그리드 셋업 고도화 s4 — master-detail 분리 비율 + 셋업 펼침 컨테인 (ADR 0105 F/G)
+
+- **무엇을**: 스펙 s4(F splitRatio + G 셋업 펼침 레이아웃 컨테인)를 한 사이클로 구현. 전부 additive·동작 변경 0(비율 미지정=현행 5:5 보존).
+  - **F splitRatio**(`menus.split_ratio` additive): ORM(nullable int)·도메인 Menu·NewMenu·매퍼(toDomain/fromNewMenu)·web Menu 타입·web MasterDetail props 에 노출. `lib/grid/split-ratio.ts` 신설(순수): `masterGrow(ratio)`(null/NaN=50·1~99 clamp)·`detailGrow(ratio,count)`((100-비율)/섹션수 동률). MasterDetail 이 마스터 div `flexGrow=masterGrow`, 상세 섹션 `flexGrow=detailGrow`(flex-basis 는 flex-1=0% 유지·좌우·상하 공통). grid-screen 이 `menu.splitRatio` 전달. 미지정=50(현행 5:5 보존=비파괴).
+  - **G 셋업 펼침 컨테인**: 빌더 MenuEditor 탭 콘텐츠 패널(`min-h-0 flex-1`)이 부모 `overflow-hidden` 섹션 안에서 긴 셋업(컬럼 셋업 grid)을 펼치면 잘려 안 보이던 것을, 패널에 `overflow-auto` 를 더해 **자기 pane 안에서 세로 스크롤**하도록 컨테인(ADR 0105 패턴·메타·동작 불변·순수 CSS). 내용이 들어차면 변화 없음·넘치면 클립 대신 스크롤(비파괴).
+- **검증결과**: 완료 게이트 전부 green — build(tsc→dist 실재)·test **286**(Menu 도메인 픽스처 4곳 splitRatio 보강·persistence int 에 split_ratio 70 라운드트립 단언)·test:it **265**·depcruise(L2 0·268+115)·dist 실재·web .mjs **145**(+3 split-ratio: 기본50·clamp·동률 분배)·demo:check(next build exit0). 死메타0: split_ratio ORM↔도메인↔메타 라운드트립 + masterGrow/detailGrow 단위로 못박음. **화면 미확인**(§5.2·web-gate-blindspot — 실제 비율 변경·셋업 펼침 스크롤 컨테인은 s5 데모 시각·G 의 정확한 깨짐 지점 확정도 데모 몫·ADR 0105 명시).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **s5 — 데모 시각 검증(사용자·§5.2)**: fresh seed 후 §11 성공 기준 전수 — A 빌더 드롭다운에 새 위젯 노출+런타임 적용·D readonly 코드콤보 라벨·B 범위 셀 2칸 편집/저장·notBetween 검색·E lookup 팝업 오픈→행선택 역류·F 비율 변경·G 셋업 펼침 스크롤. 별도 후속: 검색 lookup 위젯·범위 편집 date 피커 승격(필요 시).
+
+---
+
 ## 2026-06-20 · 그리드 셋업 고도화 s3 — 공통 lookup 팝업 + refUrl(I-43) 소생 (ADR 0104 E)
 
 - **무엇을**: 스펙 s3(E 공통 lookup 팝업 + 예약 메타 refUrl 소비)를 한 사이클로 구현. 컬럼 참조 메타로 띄우는 메타 주도 미니 그리드 1개(커스텀 화면 0).

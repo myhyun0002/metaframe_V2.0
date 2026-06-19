@@ -44,6 +44,8 @@ export interface Menu {
   fixedColumns: number | null;
   // master-detail 배치 키(공통코드 VIEW_LAYOUT 코드값 — 예 'left-right'·'top-bottom'). null=상세 섹션 없음/기본.
   detailLayout: string | null;
+  // master-detail 분리 비율(마스터 영역 백분율 0~100·상세 그룹은 100-비율). null=기본 50(5:5). 좌우·상하 공통.
+  splitRatio: number | null;
   // 접근 허용 role 목록. 강제는 인증(H) 도입 시 — 지금은 정의만(null=무제한).
   authority: string[] | null;
   // 메뉴 노출 여부. false 면 네비 트리에서 숨기되 라우트(엔진 조회)는 살아 있다.

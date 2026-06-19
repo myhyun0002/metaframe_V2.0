@@ -10,6 +10,7 @@ import { commitGridRows, fetchDetailRows, updateDetailColumn } from '@metaframe/
 import { toWireValues, type DefaultGridSort, type GridColumn, type SearchFilter } from '@metaframe/web/lib/grid/columns';
 import { toGridButtons } from '@metaframe/web/lib/grid/buttons';
 import { applyClientGridQuery, filterSortRows } from '@metaframe/web/lib/grid/client-query';
+import { detailGrow, masterGrow } from '@metaframe/web/lib/grid/split-ratio';
 import { initialFilterValues } from '@metaframe/web/lib/grid/search-init';
 import type { RowValues, WriteContract } from '@metaframe/web/lib/grid/types';
 import type { CellValue } from '@metaframe/web/lib/grid/field-types';
@@ -56,28 +57,35 @@ function bindMasterValue(url: string, value: CellValue): string {
 
 export function MasterDetail({
   layout,
+  splitRatio,
   master,
   details,
 }: {
   layout: string | null; // menus.detail_layout 코드값(VIEW_LAYOUT). null=상하 기본
+  splitRatio: number | null; // menus.split_ratio(마스터 영역 백분율). null=기본 50(5:5)
   master: ServerGridControlsProps; // 마스터 그리드(서버 소스) props — 기존 화면과 동일 계약
   details: DetailPane[];
 }) {
   // 마스터 활성 행 — 행이 바뀔 때만 갱신되고, 검색·페이지 전환(리마운트) 시 null 로 풀린다.
   const [activeRow, setActiveRow] = React.useState<RowValues | null>(null);
 
+  // 분리 비율 — 마스터 grow=비율, 상세 그룹 grow=100-비율(섹션 수 동률). flex-basis 는 flex-1(0%)이 유지.
+  const masterFlex = masterGrow(splitRatio);
+  const detailFlex = detailGrow(splitRatio, details.length);
+
   return (
     <div
       className={cn('flex h-full min-h-0 gap-4', LAYOUT_FLEX[layout ?? ''] ?? 'flex-col')}
       data-detail-layout={layout ?? 'top-bottom'}
     >
-      <div className="min-h-0 min-w-0 flex-1">
+      <div className="min-h-0 min-w-0 flex-1" style={{ flexGrow: masterFlex }}>
         <Grid source="server" {...master} onActiveRowChange={setActiveRow} />
       </div>
       {details.map((pane) => (
         <DetailGridSection
           key={pane.detail.id}
           pane={pane}
+          grow={detailFlex}
           masterRow={activeRow}
           masterIdField={master.idField}
           pageSize={master.pageSize}
@@ -106,11 +114,13 @@ function initialQuery(
  */
 function DetailGridSection({
   pane,
+  grow,
   masterRow,
   masterIdField,
   pageSize,
 }: {
   pane: DetailPane;
+  grow: number; // 이 섹션의 flex-grow(분리 비율의 상세 그룹 몫·동률 분배)
   masterRow: RowValues | null;
   masterIdField: string;
   pageSize: number;
@@ -232,6 +242,7 @@ function DetailGridSection({
   return (
     <div
       className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+      style={{ flexGrow: grow }}
       data-detail-section={detail.name}
     >
       {/* 조회 실패 안내 바 — 그리드를 대체하지 않고 위에 끼운다(무슨 일·다음 행동, §7.6) */}

@@ -74,6 +74,10 @@ export class MenuOrmEntity extends StandardOrmEntity {
   @Column({ name: 'detail_layout', type: 'varchar', nullable: true })
   detailLayout!: string | null;
 
+  // master-detail 분리 비율(마스터 영역이 차지하는 백분율 0~100). 상세 그룹은 100-비율. null=기본 50(5:5).
+  @Column({ name: 'split_ratio', type: 'int', nullable: true })
+  splitRatio!: number | null;
+
   // 접근 허용 role 목록(jsonb). 강제는 인증(H) 때 — 지금은 정의만. null=무제한.
   @Column({ name: 'authority', type: 'jsonb', nullable: true })
   authority!: string[] | null;

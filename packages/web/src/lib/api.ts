@@ -58,6 +58,8 @@ export interface Menu {
   fixedColumns: number | null;
   // master-detail 배치 키(공통코드 VIEW_LAYOUT 코드값 — 'left-right'·'top-bottom'). null=상세 없음/기본.
   detailLayout: string | null;
+  // master-detail 분리 비율(마스터 영역 백분율 0~100·상세 그룹은 100-비율). null=기본 50(5:5).
+  splitRatio: number | null;
   authority: string[] | null;
   visible: boolean;
 }

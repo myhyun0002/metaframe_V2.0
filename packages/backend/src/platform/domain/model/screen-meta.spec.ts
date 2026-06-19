@@ -23,6 +23,7 @@ const SCREEN: Menu = {
   pageSize: 20,
   fixedColumns: null,
   detailLayout: null,
+  splitRatio: null,
   authority: null,
   visible: true,
 };

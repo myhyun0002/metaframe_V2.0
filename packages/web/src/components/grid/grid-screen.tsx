@@ -121,6 +121,7 @@ export async function GridScreen({ meta, searchParams }: TemplateProps) {
       {meta.details.length > 0 ? (
         <MasterDetail
           layout={menu.detailLayout}
+          splitRatio={menu.splitRatio}
           master={masterProps}
           details={meta.details.map((section) => ({
             detail: section.detail,

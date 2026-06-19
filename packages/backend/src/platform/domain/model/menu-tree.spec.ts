@@ -20,6 +20,7 @@ function menu(over: Partial<Menu> & Pick<Menu, 'id'>): Menu {
     pageSize: 20,
     fixedColumns: null,
     detailLayout: null,
+    splitRatio: null,
     authority: null,
     visible: true,
     ...over,

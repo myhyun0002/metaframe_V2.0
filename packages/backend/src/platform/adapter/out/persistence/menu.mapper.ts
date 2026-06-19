@@ -131,6 +131,7 @@ export const MenuMapper = {
       pageSize: orm.pageSize,
       fixedColumns: orm.fixedColumns,
       detailLayout: orm.detailLayout,
+      splitRatio: orm.splitRatio,
       authority: orm.authority,
       visible: orm.visible,
     };
@@ -157,6 +158,7 @@ export const MenuMapper = {
     orm.pageSize = input.pageSize ?? 20;
     orm.fixedColumns = input.fixedColumns ?? null;
     orm.detailLayout = input.detailLayout ?? null;
+    orm.splitRatio = input.splitRatio ?? null;
     orm.authority = input.authority ?? null;
     orm.visible = input.visible ?? true;
     return orm;

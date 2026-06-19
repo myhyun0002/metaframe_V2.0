@@ -315,6 +315,7 @@ describe('platform 통합 (TypeORM/Postgres + Redis)', () => {
       menuType: 'SCREEN',
       template: 'grid',
       detailLayout: 'left-right',
+      splitRatio: 70,
     });
     // B2 부터 상세 쓰기 경로가 있다 — 쓰기 API 로 만들고 읽기 조립까지 한 번에 검증한다.
     const detail = await manage.createDetail({
@@ -335,6 +336,8 @@ describe('platform 통합 (TypeORM/Postgres + Redis)', () => {
 
     const screen = await getScreen.execute('/settings/codes');
     expect(screen?.menu.detailLayout).toBe('left-right');
+    expect(screen?.menu.splitRatio).toBe(70); // split_ratio ORM↔도메인↔메타 라운드트립
+
     expect(screen?.details).toHaveLength(1);
     expect(screen?.details[0].detail.searchUrl).toBe('/common-codes/:id');
     expect(screen?.details[0].detail.masterField).toBe('id');

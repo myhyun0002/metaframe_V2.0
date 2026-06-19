@@ -27,6 +27,7 @@ export interface NewMenu {
   pageSize?: number;
   fixedColumns?: number | null;
   detailLayout?: string | null;
+  splitRatio?: number | null;
   authority?: string[] | null;
   visible?: boolean;
 }
