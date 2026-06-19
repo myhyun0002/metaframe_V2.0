@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-20 · 그리드 셋업 고도화 s2 — 편집 가능 범위 필드타입 + 검색 notBetween 도달 (ADR 0103 B)
+
+- **무엇을**: 스펙 s2(B 편집 가능 날짜/숫자 범위 + 검색 between/notBetween 도달)를 한 사이클로 구현. 새 케이스는 분기 0 — 레지스트리 def·시드 코드값·연산자 데이터 추가만.
+  - **편집 저장형 범위 필드타입**(`lib/grid/range-envelope.ts` 신설·순수 + defs `rangePairDef` factory): 한 컬럼에 시작~끝 **두 값을 JSON envelope `{"from","to"}`** 로 담는다(file/array envelope 선례·CellValue=string 유지). 3종 등록 — `numberRangePair`(숫자 2칸)·`dateRangePair`·`dateTimeRangePair`(ISO 텍스트 2칸). 표시=`from ~ to`(열린 범위)·`paste`=envelope 만 수용·`validate`=range-validation `pairIssue`(from>to 안내) 공유·빈 양쪽=빈 값. `RangePairEdit` 는 컨테이너 onBlur 가 위젯 밖 포커스에서만 커밋(두 칸 이동에 편집 안 끊김). **키 충돌 회피**: 검색 전용 `range`/`dateRange` 는 그대로 두고 편집 저장형은 `*RangePair` 별 key. GRID_COLUMN_EDITOR 시드에 3종 추가.
+  - **검색 notBetween 도달**(死메타0): s1 이 추가한 SEARCH_OPER `notBetween` 을 실동작으로 연결. 구간 밖(< 시작 OR > 끝)은 AND 결합인 gte/lte 두 키로 못 풀어, **단일 키 `{name}_nbtw` 에 "시작~끝" 두 값**을 담아 백엔드 `notBetween` 연산자로 보낸다. urlKeysByOp +notBetween case·range/dateRange def 가 op 를 honor(between=2키·notBetween=1키)·`SearchRangePair` 가 단일/2키를 min/max 추상화로 흡수. 백엔드 `grid-to-spec` 에 `numberPair`/`datePair` value mode(“시작~끝”→[lo,hi]·한쪽 비면 버림)·`deriveGridSpec` 가 범위 컬럼에 `_nbtw` 키 추가. NOT BETWEEN SQL 은 operators/query-runner int 가 이미 못박음 — URL→Condition→SQL 전 구간 닫힘.
+  - **range-validation 공유**: `rangeIssue`(검색)에서 `pairIssue(min,max,numeric)` 순수 추출 — 검색·편집 범위가 같은 from>to/숫자 규칙 단일 출처(§3.5).
+  - **자율 결정**: ① 신규 colType(ENTITY_FIELD_TYPE dateRange 등)은 보류 — 범위는 text envelope 라 gridEditor 만으로 편집 동작(colType=string 그대로·DDL 무변경·YAGNI). ② date/datetime 범위 편집은 인라인 2피커 포커스 취약성을 피해 **ISO 텍스트 2칸**(datetime 필드 선례 동형)으로 — 피커 승격은 데모 시각 후 필요 시.
+- **검증결과**: 완료 게이트 전부 green — build(tsc→dist 실재)·test **286**(+1 grid-to-spec notBetween·grid-options _nbtw 단언)·test:it **265**·depcruise(L2 0·268+115)·dist 실재·web .mjs **138**(+4 range-envelope: 직렬화·분해·표시·판정)·demo:check(next build exit0). 死메타0: 범위 envelope 저장/표시/검증·notBetween URL→Condition 단위로 못박음. **화면 미확인**(§5.2·web-gate-blindspot — 범위 셀 2칸 편집·notBetween 검색 단일키 실동작은 s5 데모 시각). pairIssue 는 messages 의존(별칭)이라 .mjs 직접 테스트 불가 — build/타입·검색 플로우로 커버.
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **s3(E 공통 lookup 팝업)**: web MenuColumn 에 refUrl/refEntity/refValueField/refDisplayField 노출(백엔드 직렬화는 이미 도메인에 존재 — api.ts 타입만 추가 확인)·`LookupModal`(ActionModal+GridChrome) 공통 컴포넌트·`lookup` 편집/검색 위젯·refUrl(I-43) 소생. 이어 s4(F splitRatio+G 컨테인)·s5(데모 시각).
+
+---
+
 ## 2026-06-20 · 그리드 셋업 고도화 s1 — 死메타 시드 보강 + 값→라벨 resolver 단일화 + def_val 死메타0 (ADR 0102·0103 A/D/C)
 
 - **무엇을**: 스펙 2026-06-20 의 s1(A 死메타 시드 + D 변환 단일화 + C 초기값)을 한 사이클로 구현. 새 케이스는 분기 0 — 시드 코드값·순수 함수 추가만(§3.2).

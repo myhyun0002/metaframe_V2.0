@@ -19,6 +19,9 @@ describe('deriveGridSpec (entity_columns 파생 SQL 화이트리스트)', () => 
     expect(spec.filterable.price).toEqual({ field: 'price', op: 'eq', value: 'number' });
     expect(spec.filterable.price_gte).toEqual({ field: 'price', op: 'gte', value: 'number' });
     expect(spec.filterable.due_lte).toEqual({ field: 'due', op: 'lte', value: 'date' });
+    // 범위 밖(notBetween) — 두 값을 한 키에 담아 NOT BETWEEN 으로(숫자=numberPair·날짜=datePair).
+    expect(spec.filterable.price_nbtw).toEqual({ field: 'price', op: 'notBetween', value: 'numberPair' });
+    expect(spec.filterable.due_nbtw).toEqual({ field: 'due', op: 'notBetween', value: 'datePair' });
     // 메타에 없는 키는 화이트리스트에 없다 → 매퍼가 무시한다(테넌트·감사 컬럼으로 못 거른다).
     expect(spec.filterable.domain_id).toBeUndefined();
   });

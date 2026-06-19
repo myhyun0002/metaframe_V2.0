@@ -149,7 +149,11 @@ export function hasFieldType(key: string | null | undefined): boolean {
   return key != null && key !== '' && registry.has(resolveKey(key));
 }
 
-/** searchOper → 컬럼별 URL 키(들) — like/eq=컬럼명, gte/lte=접미사, between=_gte+_lte 2키. */
+/**
+ * searchOper → 컬럼별 URL 키(들) — like/eq=컬럼명, gte/lte=접미사, between=_gte+_lte 2키(gte AND lte),
+ * notBetween=_nbtw 단일 키. notBetween 은 "구간 밖"(< 시작 OR > 끝)이라 AND 결합인 gte/lte 두 키로 못 풀고,
+ * 두 값을 한 키에 `시작~끝` 으로 실어 백엔드 notBetween 연산자로 보낸다(단일 키).
+ */
 export function urlKeysByOp(name: string, op: string): string[] {
   switch (op) {
     case 'gte':
@@ -158,6 +162,8 @@ export function urlKeysByOp(name: string, op: string): string[] {
       return [`${name}_lte`];
     case 'between':
       return [`${name}_gte`, `${name}_lte`];
+    case 'notBetween':
+      return [`${name}_nbtw`];
     default:
       return [name];
   }

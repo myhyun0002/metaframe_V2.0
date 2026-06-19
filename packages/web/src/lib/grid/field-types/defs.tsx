@@ -30,6 +30,13 @@ import { dispatchCellAction, hasCellAction, parseButtonFormat } from '@metaframe
 import { deserializeByColType } from '@metaframe/web/lib/grid/types';
 import { arrayItems } from '@metaframe/web/lib/grid/display-ref';
 import { optionLabelOf, resolveCellText } from '@metaframe/web/lib/grid/value-resolver';
+import {
+  isRangeEnvelope,
+  parseRangeEnvelope,
+  rangeDisplayText,
+  serializeRange,
+} from '@metaframe/web/lib/grid/range-envelope';
+import { pairIssue } from '@metaframe/web/lib/grid/range-validation';
 import { fileDisplayText, fileUrl, isFileEnvelope, isImageMime, parseFileEnvelope } from '@metaframe/web/lib/grid/file-envelope';
 import { fileIconFor } from '@metaframe/web/lib/grid/file-icon';
 import { FileUploadCell } from '@metaframe/web/components/data-grid/file-upload-cell';
@@ -491,42 +498,59 @@ function SearchMultiSelect(p: SearchRenderProps) {
   );
 }
 
-/** 범위 검색 2칸(이상~이하) 공통 — keys[0]=_gte·keys[1]=_lte 를 각각 배선한다.
- *  number=숫자 input 2칸, date=날짜 popover 2칸(각각 from~to). 값 계약·URL 2키는 type 과 무관하게 동일.
- *  시각 라벨(검색폼 <label htmlFor>)은 min 칸(p.id)에만 연결되므로, 두 칸 다 aria-label 로 접근명을 준다
- *  (특히 라벨 연결이 끊긴 max 칸). placeholder 는 검색 term(무엇을 거르는지). */
+// 범위 단일 키(notBetween)에 두 값을 담는 구분자 — ISO 날짜·숫자에 없는 문자라 분해가 안전하다.
+const RANGE_PAIR_SEP = '~';
+
+/** 단일 키 "min~max" → [min, max](첫 구분자 기준·구분자 없으면 max 빈값). */
+function splitPair(packed: string): [string, string] {
+  const i = packed.indexOf(RANGE_PAIR_SEP);
+  return i < 0 ? [packed, ''] : [packed.slice(0, i), packed.slice(i + 1)];
+}
+
+/** [min, max] → 단일 키 값. 둘 다 비면 빈 값(필터 없음), 아니면 "min~max". */
+function joinPair(min: string, max: string): string {
+  return min === '' && max === '' ? '' : `${min}${RANGE_PAIR_SEP}${max}`;
+}
+
+/** 범위 검색 2칸(이상~이하) 공통 — between 은 keys[0]=_gte·keys[1]=_lte 2키, notBetween 은 단일 키에
+ *  "min~max" 로 담는다(구간 밖=OR 라 한 키). 두 형태를 min/max 값·세터로 추상화해 2칸 UI 는 동일하게 둔다.
+ *  number=숫자 input 2칸, date=날짜 popover 2칸. 시각 라벨(<label htmlFor>)은 min 칸(p.id)에만 연결되므로
+ *  두 칸 다 aria-label 로 접근명을 준다. placeholder 는 검색 term(무엇을 거르는지). */
 function SearchRangePair({ type, ...p }: SearchRenderProps & { type: 'number' | 'date' }) {
-  const [minKey, maxKey] = p.keys;
-  const ariaFor = (key: string) =>
-    key === minKey
-      ? messages.grid.search.rangeMinAria(p.placeholder)
-      : messages.grid.search.rangeMaxAria(p.placeholder);
-  const box = (key: string, placeholder: string) =>
-    type === 'date' ? (
-      <DatePopover
-        id={key === minKey ? p.id : undefined}
-        ariaLabel={ariaFor(key)}
-        value={p.values[key] ?? ''}
-        placeholder={placeholder}
-        onSelect={(iso) => p.onChange(key, iso)}
-      />
+  const single = p.keys.length === 1; // notBetween — 한 키에 두 값
+  const [packedMin, packedMax] = single ? splitPair(p.values[p.keys[0]] ?? '') : ['', ''];
+  const minVal = single ? packedMin : (p.values[p.keys[0]] ?? '');
+  const maxVal = single ? packedMax : (p.values[p.keys[1]] ?? '');
+  const setMin = (v: string) =>
+    single ? p.onChange(p.keys[0], joinPair(v, maxVal)) : p.onChange(p.keys[0], v);
+  const setMax = (v: string) =>
+    single ? p.onChange(p.keys[0], joinPair(minVal, v)) : p.onChange(p.keys[1], v);
+  const box = (which: 'min' | 'max', value: string, set: (v: string) => void, placeholder: string) => {
+    const aria =
+      which === 'min'
+        ? messages.grid.search.rangeMinAria(p.placeholder)
+        : messages.grid.search.rangeMaxAria(p.placeholder);
+    const id = which === 'min' ? p.id : undefined;
+    return type === 'date' ? (
+      <DatePopover id={id} ariaLabel={aria} value={value} placeholder={placeholder} onSelect={set} />
     ) : (
       <Input
-        id={key === minKey ? p.id : undefined}
-        aria-label={ariaFor(key)}
+        id={id}
+        aria-label={aria}
         type="number"
         inputMode="numeric"
-        value={p.values[key] ?? ''}
+        value={value}
         placeholder={placeholder}
-        onChange={(e) => p.onChange(key, e.target.value)}
+        onChange={(e) => set(e.target.value)}
         className="w-full"
       />
     );
+  };
   return (
     <div className="flex items-center gap-2">
-      {box(minKey, messages.grid.search.rangeMin)}
+      {box('min', minVal, setMin, messages.grid.search.rangeMin)}
       <span className="shrink-0 text-sm text-muted-foreground">~</span>
-      {box(maxKey, messages.grid.search.rangeMax)}
+      {box('max', maxVal, setMax, messages.grid.search.rangeMax)}
     </div>
   );
 }
@@ -683,29 +707,102 @@ registerFieldType({
   search: { defaultOp: 'in', urlKeys: urlKeysByOp, render: (p) => <SearchMultiSelect {...p} />, optionSource: true },
 });
 
-// 검색 전용 composite — 한 라벨 아래 숫자 2칸(이상~이하)이 _gte/_lte 2키를 만든다.
+// 검색 전용 composite — 한 라벨 아래 숫자 2칸(이상~이하). between=_gte/_lte 2키·notBetween=단일 키(op 따라).
 registerFieldType({
   key: 'range',
   display: formattedText,
   displayText: formattedText,
   search: {
     defaultOp: 'between',
-    urlKeys: (name) => urlKeysByOp(name, 'between'),
+    urlKeys: urlKeysByOp,
     render: (p) => <SearchRangePair type="number" {...p} />,
   },
 });
 
-// 검색 전용 composite — 날짜 2칸(시작~끝). 서버 비교는 모듈이 epoch 숫자 extract 로 받는다.
+// 검색 전용 composite — 날짜 2칸(시작~끝). between=_gte/_lte·notBetween=단일 키(op 따라).
 registerFieldType({
   key: 'dateRange',
   display: formattedText,
   displayText: formattedText,
   search: {
     defaultOp: 'between',
-    urlKeys: (name) => urlKeysByOp(name, 'between'),
+    urlKeys: urlKeysByOp,
     render: (p) => <SearchRangePair type="date" {...p} />,
   },
 });
+
+/** 편집 가능 범위 셀 — 한 컬럼에 두 값(시작~끝)을 input 2칸으로 편집해 JSON envelope 으로 직렬화한다.
+ *  컨테이너 onBlur 는 포커스가 위젯 밖으로 나갈 때만 커밋한다(두 칸 사이 이동에 편집이 끊기지 않게).
+ *  Enter=커밋(아래)·Esc=취소. 값 계약은 envelope 문자열(빈 양쪽=빈 값). number 칸은 type=number, 날짜·일시는
+ *  ISO 텍스트(datetime 필드와 동형 — 인라인 2칸 피커의 포커스 취약성을 피한다). */
+function RangePairEdit({ inputType, ...p }: EditRenderProps & { inputType: 'number' | 'text' }) {
+  const env = parseRangeEnvelope(p.value) ?? { from: '', to: '' };
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  const firstRef = React.useRef<HTMLInputElement>(null);
+  React.useEffect(() => {
+    firstRef.current?.focus();
+  }, []);
+  const update = (side: 'from' | 'to', v: string) =>
+    p.onChange(side === 'from' ? serializeRange(v, env.to) : serializeRange(env.from, v));
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      p.onCommit('down');
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      p.onCancel();
+    }
+  };
+  const cls = cn(cellControl, 'px-1', p.invalid && invalidRing);
+  return (
+    <div
+      ref={boxRef}
+      className="flex h-full items-center gap-1 px-1"
+      // 포커스가 위젯(두 칸+구분자) 밖으로 나갈 때만 커밋 — 칸 사이 이동에는 편집을 유지한다.
+      onBlur={(e) => {
+        if (!boxRef.current?.contains(e.relatedTarget as Node | null)) p.onCommit(null);
+      }}
+    >
+      <input
+        ref={firstRef}
+        type={inputType}
+        value={env.from}
+        aria-label={messages.grid.search.rangeMinAria(p.ariaLabel)}
+        className={cls}
+        onChange={(e) => update('from', e.target.value)}
+        onKeyDown={onKeyDown}
+      />
+      <span className="shrink-0 text-xs text-muted-foreground">~</span>
+      <input
+        type={inputType}
+        value={env.to}
+        aria-label={messages.grid.search.rangeMaxAria(p.ariaLabel)}
+        className={cls}
+        onChange={(e) => update('to', e.target.value)}
+        onKeyDown={onKeyDown}
+      />
+    </div>
+  );
+}
+
+// 편집 저장형 범위 — 한 컬럼에 시작~끝 두 값을 JSON envelope 으로 담는다(검색 전용 range/dateRange 와 키 분리).
+// 표시는 'from ~ to', 검증은 range-validation 의 pairIssue 공유(from>to 안내), 빈 양쪽은 빈 값.
+function rangePairDef(key: string, inputType: 'number' | 'text', numeric: boolean): FieldTypeDef {
+  return {
+    key,
+    display: (v) => rangeDisplayText(v),
+    displayText: (v) => rangeDisplayText(v),
+    edit: { render: (p) => <RangePairEdit inputType={inputType} {...p} />, emptyValue: '' },
+    paste: (c) => (isRangeEnvelope(c) ? c : null), // envelope 만 수용(타입 강제)
+    validate: (v) => {
+      const env = parseRangeEnvelope(v);
+      return env ? pairIssue(env.from, env.to, numeric) : null; // 빈/원문은 통과(빈 값 허용)
+    },
+  };
+}
+registerFieldType(rangePairDef('numberRangePair', 'number', true));
+registerFieldType(rangePairDef('dateRangePair', 'text', false));
+registerFieldType(rangePairDef('dateTimeRangePair', 'text', false));
 
 /** badge/tag 공통 — 값을 secondary 배지로(빈 값은 빈칸). */
 function badgeDef(key: string): FieldTypeDef {

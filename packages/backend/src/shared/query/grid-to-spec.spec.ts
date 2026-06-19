@@ -12,7 +12,9 @@ const SPEC: GridSpec<Widget> = {
     bundle: { field: 'bundle', op: 'ilike', value: 'exact' },
     price: { field: 'price', op: 'eq', value: 'number' },
     price_gte: { field: 'price', op: 'gte', value: 'number' },
+    price_nbtw: { field: 'price', op: 'notBetween', value: 'numberPair' },
     due_gte: { field: 'due', op: 'gte', value: 'date' },
+    due_nbtw: { field: 'due', op: 'notBetween', value: 'datePair' },
   },
   sortable: ['name', 'price'],
   defaultSort: 'name',
@@ -38,6 +40,24 @@ describe('gridRawToSpec', () => {
 
   it('숫자로 못 읽는 값·빈 값의 필터는 버린다(가짜 빈 결과·캐스팅 오류 방지)', () => {
     expect(gridRawToSpec({ price: 'abc', name: '  ' }, SPEC).where).toEqual([]);
+  });
+
+  it('범위 밖(notBetween) 단일 키는 "시작~끝" 을 [lo,hi] 쌍으로 — 한쪽 비거나 못 읽으면 버린다', () => {
+    expect(gridRawToSpec({ price_nbtw: '500~1000' }, SPEC).where).toContainEqual({
+      field: 'price',
+      op: 'notBetween',
+      value: [500, 1000],
+    });
+    // 한쪽만 채운 쌍·비숫자는 버린다(NOT BETWEEN 은 두 경계 필수)
+    expect(gridRawToSpec({ price_nbtw: '500~' }, SPEC).where).toEqual([]);
+    expect(gridRawToSpec({ price_nbtw: 'a~b' }, SPEC).where).toEqual([]);
+    // 날짜 쌍은 [Date,Date]
+    const dueCond = (gridRawToSpec({ due_nbtw: '2026-01-01~2026-12-31' }, SPEC).where as {
+      field: string;
+      value: unknown;
+    }[]).find((c) => c.field === 'due');
+    expect(Array.isArray(dueCond!.value)).toBe(true);
+    expect((dueCond!.value as Date[])[0]).toBeInstanceOf(Date);
   });
 
   it('화이트리스트 밖 키는 무시한다(클라 필드명 불신)', () => {

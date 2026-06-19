@@ -47,6 +47,12 @@ export function deriveGridSpec(
       // 숫자·날짜류는 범위 검색 키를 함께 연다(웹 range/dateRange 위젯의 URL 키 규약).
       filterable[`${column.name}_gte`] = { field: column.name, op: 'gte', value: range };
       filterable[`${column.name}_lte`] = { field: column.name, op: 'lte', value: range };
+      // 범위 밖(notBetween) — 두 값을 한 키("시작~끝")에 담아 NOT BETWEEN 으로(구간 밖=OR 라 gte/lte AND 로 못 푼다).
+      filterable[`${column.name}_nbtw`] = {
+        field: column.name,
+        op: 'notBetween',
+        value: range === 'number' ? 'numberPair' : 'datePair',
+      };
     }
   }
 

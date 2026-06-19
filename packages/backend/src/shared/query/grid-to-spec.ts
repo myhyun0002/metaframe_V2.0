@@ -11,8 +11,9 @@ import { Condition, QueryOp, QuerySpec, Sort } from './query-spec';
  *       (텍스트 like→ilike 부분일치·텍스트 eq→ilike 정확일치·숫자/날짜는 네이티브 비교).
  */
 
-/** 원시 문자열 값을 바인딩 값으로 바꾸는 방식 — 화이트리스트가 컬럼 타입·검색 의미에 맞춰 고른다. */
-export type GridValueMode = 'contains' | 'exact' | 'number' | 'date' | 'raw';
+/** 원시 문자열 값을 바인딩 값으로 바꾸는 방식 — 화이트리스트가 컬럼 타입·검색 의미에 맞춰 고른다.
+ *  numberPair/datePair=한 키에 담긴 "시작~끝" 두 값을 [lo,hi] 쌍으로(between/notBetween 단일 키 검색). */
+export type GridValueMode = 'contains' | 'exact' | 'number' | 'date' | 'raw' | 'numberPair' | 'datePair';
 
 /** 한 URL 키의 매핑 규칙 — 실제 컬럼(범위 키의 베이스명)·코드 연산자·값 변환 방식. */
 export interface GridFieldSpec<T> {
@@ -55,6 +56,22 @@ const VALUE_BUILDERS: Record<GridValueMode, (raw: string) => unknown | undefined
   date: (raw) => {
     const time = Date.parse(raw);
     return Number.isNaN(time) ? undefined : new Date(time);
+  },
+  // 숫자 쌍 — "시작~끝" 을 [lo,hi] 로(between/notBetween 단일 키). 한쪽이라도 비거나 못 읽으면 버린다.
+  numberPair: (raw) => {
+    const [lo, hi] = raw.split('~');
+    if (lo === undefined || hi === undefined) return undefined;
+    const a = Number(lo.trim());
+    const b = Number(hi.trim());
+    return lo.trim() === '' || hi.trim() === '' || Number.isNaN(a) || Number.isNaN(b) ? undefined : [a, b];
+  },
+  // 날짜 쌍 — "시작~끝" 을 [Date,Date] 로. 한쪽이라도 비거나 못 읽으면 버린다.
+  datePair: (raw) => {
+    const [lo, hi] = raw.split('~');
+    if (!lo || !hi) return undefined;
+    const a = Date.parse(lo.trim());
+    const b = Date.parse(hi.trim());
+    return Number.isNaN(a) || Number.isNaN(b) ? undefined : [new Date(a), new Date(b)];
   },
 };
 

@@ -303,6 +303,10 @@ const CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'file', description: '파일(업로드)', rank: 119 },
       // 배열 다값 — 원소를 칩으로 그리고 편집은 JSON 텍스트.
       { name: 'array', description: '배열(다값)', rank: 121 },
+      // 편집 저장형 범위 — 한 컬럼에 시작~끝 두 값을 JSON envelope 으로 담는다(검색 전용 범위 위젯과 별개).
+      { name: 'numberRangePair', description: '숫자 범위(편집)', rank: 123 },
+      { name: 'dateRangePair', description: '날짜 범위(편집)', rank: 125 },
+      { name: 'dateTimeRangePair', description: '일시 범위(편집)', rank: 127 },
       // 화면에 안 그리는 컬럼(메타·정렬 기준은 유지) — 예: created_at 을 기본 정렬로만 쓸 때.
       { name: 'hidden', description: '숨김', rank: 130 },
     ],
