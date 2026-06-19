@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-06-20 · 그리드 셋업 고도화 A~G 설계 (코드 0 — ADR 0102·0103·0104·0105)
+
+- **무엇을**: 그리드 편집/검색 위젯의 死메타 0 + 값→라벨 변환 단일화 + 날짜 범위 편집 + 초기값 + 공통 lookup 팝업 + master-detail 분리 비율 + 셋업 펼침 버그를 A~G 한 묶음으로 **설계만**(코드 0). 실측(grep/파일 전수) 후 고정:
+  - **A 死메타 감사표**(필드타입 레지스트리 `defs.tsx` 23종 × 빌더 시드 `platform-seed.ts` GRID_COLUMN_EDITOR/SEARCH_FIELD_EDITOR 대조·스펙 §2): 편집 가능 13종이나 빌더 드롭다운엔 11종(★`file`·`array` 누락 — colType 파생으로만 런타임 동작)·표시전용 `badge`/`tag`/`link`/`image` 빌더 경로 0·검색 `datetime` 드롭다운 누락·★`readonly` display=formattedText 라 options 무시(code-combo readonly=raw 코드). **메우기=시드 코드값 추가(분기 0·§3.2)**: GRID_COLUMN_EDITOR +file/array/badge/tag/link/image·SEARCH_FIELD_EDITOR +datetime·SEARCH_OPER +notBetween.
+  - **★D 값→라벨 변환 단일 resolver**(0102): 현재 `codeComboDisplay`·`optionLabel`(defs.tsx 로컬)+`refDisplay`(display-ref.ts) 분산을 `lib/grid/value-resolver.ts` 한 곳(`__display`→options 라벨→formattedText 합성)으로. 편집/읽기/**readonly**/상세/검색칩 전 상황이 이 함수 경유 — readonly 死메타 닫음.
+  - **B 편집 가능 범위**(0103): `range`/`dateRange` 는 검색 전용(edit 없음·실측) → 한 컬럼 JSON envelope `{from,to}` 두 값 저장하는 신규 편집 필드타입(file/array envelope 선례·colType dateRange/dateTimeRange/numberRange+동명 gridEditor def·표시 `from ~ to`·`range-validation.ts rangeIssue` 검증 공유). 검색=기존 between 재사용+notBetween 도달(연산자 16종 이미 존재).
+  - **C 초기값**(0103): def_val 은 draft-grid `defaultRowValues` 가 실적용(서버그리드=writeContract.newRow 미제공 실측 확인)·search_init_val I-41 해결 — 대부분 살아있음. 엣지=코드콤보 def_val 코드값→라벨(D 연계)·死메타0 단위.
+  - **E 공통 lookup 팝업**(0104): `LookupModal`(ActionModal 0090+GridChrome) 메타 주도 미니 그리드 1개(행선택→값 역류·중앙 모달 §7.5·커스텀 화면 0). 예약 메타 소비=web MenuColumn(현재 refType/refName 만)+백엔드 직렬화에 refUrl(I-43 死메타·"정의만 소비처0" 소생)/refEntity/refValueField/refDisplayField 노출(ADR 0043 참조 메타 재사용·같은 컬럼이 `__display` 표시도 lookup 소스도). 신규 `lookup` 편집/검색 위젯.
+  - **F splitRatio**(0105): master-detail.tsx 양 pane 모두 `flex-1`(5:5 고정·실측) → `menus.split_ratio`(ORM nullable·기본 50) additive·master/detail flex 비율.
+  - **G 셋업 펼침 컨테인**(0105): 상/하 분리 화면에서 셋업 펼침이 그리드 밀어내는 버그 → 펼친 패널 자기 pane 세로 스크롤(부모 `min-h-0`+패널 `overflow-auto`·동작 변경 0·web-gate-blindspot 라 데모 시각 최종).
+- **검증결과**: 코드 0(설계·문서만) — 완료 게이트 비대상. 핵심 사실은 grep/파일 전수 실측으로 고정(추측 0·design-verify-spike): 필드타입 런타임 적용 여부·변환 resolver 현 위치·master-detail flex·refUrl/refEntity ORM 존재 vs web 미노출·def_val 서버그리드 배선.
+- **관련 커밋**: (이 설계 커밋 — 스펙·ADR 0102~0105·OVERVIEW/STATUS/PROGRESS)
+- **다음 할 일**: `/next` s1(A 시드+D resolver+C 초기값)→s2(B 범위 편집)→s3(E lookup)→s4(F splitRatio+G 컨테인)→s5(데모 시각·사용자). 전 슬라이스 끝까지 몰아쳐 마무리(s1만 하고 멈춤 금지·slice-coarse-grained). 死메타0(감사표 ✅ 전수)이 합격 기준. 계약 전부 additive·미발송 묶음 0052~0101 합류(L2 통보는 사용자 지시 후).
+
+---
+
 ## 2026-06-14 · file 필드타입 편집 모달 팝업화 s1 — 셀 인라인 위젯 → 중앙 ActionModal (ADR 0101)
 
 - **무엇을**: ADR 0101/스펙 2026-06-14-file-upload-modal 의 **s1(web)** 을 한 사이클로 구현. `FileUploadCell` 을 셀 안 인라인 위젯(좁은 셀 썸네일+[변경][삭제]·OS 파일창 직열기)에서 **공용 `ActionModal`(ADR 0090) 기반 중앙 모달**로 재작성. UX(편집 화면 모양)만 바꾸고 envelope·즉시 업로드·HTTP·시드·필드타입 키 전부 불변.
