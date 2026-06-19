@@ -1,4 +1,5 @@
 import type { CellValue, Option } from '@metaframe/web/lib/grid/field-types';
+import type { LookupSource } from '@metaframe/web/lib/grid/lookup';
 import type { GridRow } from '@metaframe/web/lib/api';
 
 /**
@@ -41,6 +42,8 @@ export interface GridColumn {
   // --- 편집(편집 그리드 전용·옵셔널) ---
   editor?: string | null; // 필드 타입 레지스트리 키 — 셀 렌더·편집 위젯·붙여넣기·잠금을 그 def 가 정한다
   options?: Option[]; // select 류 선택지
+  lookup?: LookupSource | null; // lookup 위젯의 팝업 소스 — 참조 메타(refUrl/refEntity 등)를 해석한 결과
+
   // 같은 행의 다른 값에 따라 선택지가 달라지는 셀(예: 바인딩 종류에 따른 선택지 세트 목록). options 보다 우선.
   optionsFor?: (values: RowValues) => Option[];
   // 셀 값 검증 — 위반 메시지(없으면 null). siblings 로 같은 그리드 다른 행과 중복검사.

@@ -41,6 +41,7 @@ import { fileDisplayText, fileUrl, isFileEnvelope, isImageMime, parseFileEnvelop
 import { fileIconFor } from '@metaframe/web/lib/grid/file-icon';
 import { FileUploadCell } from '@metaframe/web/components/data-grid/file-upload-cell';
 import { GridThumbnail } from '@metaframe/web/components/data-grid/grid-thumbnail';
+import { LookupModal } from '@metaframe/web/components/data-grid/lookup-modal';
 
 /**
  * 내장 필드 타입 정의·등록 — 모든 타입의 표시·편집·붙여넣기·검색 동작이 모이는 한 곳.
@@ -803,6 +804,60 @@ function rangePairDef(key: string, inputType: 'number' | 'text', numeric: boolea
 registerFieldType(rangePairDef('numberRangePair', 'number', true));
 registerFieldType(rangePairDef('dateRangePair', 'text', false));
 registerFieldType(rangePairDef('dateTimeRangePair', 'text', false));
+
+/** lookup 편집 셀 — 편집 진입 시 중앙 LookupModal(참조 메타 그리드)을 열어 행을 고르면 값이 역류한다.
+ *  셀 값=refValueField 코드, 표시는 refDisplay(`__display`)/resolveCellText 가 사람이 읽는 값으로. 참조 메타가
+ *  없으면 死박스 대신 안내(§7.6). 모달이 닫히면(선택·바깥·ESC) 그 셀을 커밋한다(값 유지·이동 없음). */
+function LookupCell(p: EditRenderProps) {
+  const [open, setOpen] = React.useState(!!p.autoFocusOpen);
+  const src = p.lookup;
+  if (!src) {
+    // 참조 메타 미설정 — 무엇을 채워야 하는지 title 로 안내하고 잠금 룩으로 둔다.
+    return (
+      <div
+        className={cn(cellControl, 'flex items-center text-muted-foreground')}
+        title={messages.grid.lookup.notConfigured}
+      >
+        {String(p.value ?? '')}
+      </div>
+    );
+  }
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={p.ariaLabel}
+        className={cn(cellControl, 'flex items-center justify-between gap-1 text-left', p.invalid && invalidRing)}
+        onClick={() => setOpen(true)}
+      >
+        <span className="truncate">{String(p.value ?? '')}</span>
+        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </button>
+      <LookupModal
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (!o) p.onCommit(null); // 닫히면(선택·바깥·ESC) 그 셀 커밋
+        }}
+        titleNote={p.ariaLabel}
+        resourceUrl={src.resourceUrl}
+        valueField={src.valueField}
+        displayField={src.displayField}
+        onPick={(value) => p.onChange(value)} // 값 반영 — 커밋은 닫힘에서
+      />
+    </>
+  );
+}
+
+// lookup — 컬럼 참조 메타(refUrl/refEntity 등)로 띄우는 공통 팝업에서 값을 고른다. 셀 값=코드(refValueField),
+// 표시는 값→라벨 단일 resolver(refDisplay `__display` 포함)가 사람이 읽는 값으로. 편집 진입=팝업 자동 오픈(picker).
+registerFieldType({
+  key: 'lookup',
+  display: resolveCellText,
+  displayText: resolveCellText,
+  edit: { render: (p) => <LookupCell {...p} />, picker: true, emptyValue: '' },
+  paste: (c) => c.trim(), // 코드값 그대로(표시는 참조 해석)
+});
 
 /** badge/tag 공통 — 값을 secondary 배지로(빈 값은 빈칸). */
 function badgeDef(key: string): FieldTypeDef {

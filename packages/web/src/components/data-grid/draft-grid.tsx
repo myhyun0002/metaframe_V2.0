@@ -1234,6 +1234,7 @@ export function DraftGrid({
               ariaLabel: def.header,
               // 피커 류(select·date)는 어떤 진입이든 즉시 피커를 연다(목록/달력까지 1동작).
               autoFocusOpen: ft.edit.picker,
+              lookup: def.lookup, // lookup 위젯이 팝업 그리드를 띄울 참조 소스
             });
           } else {
             // 평시=값만 표시(드래프트 원시 문자열). 배경·텍스트 색은 td(fill)가 칠하고,

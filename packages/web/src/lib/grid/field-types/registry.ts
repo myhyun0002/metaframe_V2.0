@@ -1,4 +1,5 @@
 import type * as React from 'react';
+import type { LookupSource } from '@metaframe/web/lib/grid/lookup';
 
 /**
  * 필드 타입 레지스트리 — fieldType 키 → FieldTypeDef(표시·편집·붙여넣기·복사·검색·검증) 단일 계약.
@@ -47,6 +48,7 @@ export interface EditRenderProps {
   ariaLabel: string;
   disabled?: boolean; // modeless(토글) 위젯 전용 — 잠금 셀 비활성
   title?: string; // 잠금 사유 툴팁
+  lookup?: LookupSource | null; // lookup 위젯 전용 — 팝업 그리드 소스(참조 메타 해석 결과·미설정이면 안내)
 }
 
 /** 검색 위젯 렌더 프롭 — 한 컬럼이 URL 키 1~2개(keys)의 값을 키별로 읽고 쓴다. */

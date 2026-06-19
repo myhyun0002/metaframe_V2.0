@@ -307,6 +307,8 @@ const CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'numberRangePair', description: '숫자 범위(편집)', rank: 123 },
       { name: 'dateRangePair', description: '날짜 범위(편집)', rank: 125 },
       { name: 'dateTimeRangePair', description: '일시 범위(편집)', rank: 127 },
+      // 참조 팝업에서 값 선택 — 참조 메타(refEntity/refUrl)로 공통 lookup 그리드를 띄운다.
+      { name: 'lookup', description: '참조 선택(팝업)', rank: 129 },
       // 화면에 안 그리는 컬럼(메타·정렬 기준은 유지) — 예: created_at 을 기본 정렬로만 쓸 때.
       { name: 'hidden', description: '숨김', rank: 130 },
     ],

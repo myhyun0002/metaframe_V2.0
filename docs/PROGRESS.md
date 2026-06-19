@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-06-20 · 그리드 셋업 고도화 s3 — 공통 lookup 팝업 + refUrl(I-43) 소생 (ADR 0104 E)
+
+- **무엇을**: 스펙 s3(E 공통 lookup 팝업 + 예약 메타 refUrl 소비)를 한 사이클로 구현. 컬럼 참조 메타로 띄우는 메타 주도 미니 그리드 1개(커스텀 화면 0).
+  - **web MenuColumn ref\* 노출**(api.ts): `refUrl`·`refEntity`·`refValueField`·`refDisplayField` 옵셔널 추가. 백엔드 직렬화는 ScreenColumn=도메인 MenuColumn(이미 ref\* 보유)을 그대로 응답하므로 **와이어엔 이미 존재** — web 타입만 노출(추가 직렬화 0·additive).
+  - **lookup 소스 해석**(`lib/grid/lookup.ts` 신설·순수): `lookupSourceOf(col)` — refUrl 우선, 없으면 refEntity→`/data/:entity` 파생, 둘 다 없으면 null(미설정 안내). value=refValueField??'id'·display=refDisplayField??value. **I-43 refUrl 死메타("정의만·소비처 0") 소생**.
+  - **`LookupModal` 공통 컴포넌트**(data-grid/lookup-modal.tsx): `ActionModal`(0090·size='wide') + `GridChrome`(검색폼·표·페이저·3상태) 합성 — 팝업 자체가 "검색+그리드"의 메타 주도 미니 화면. 열릴 때 대상 데이터(resourceUrl)를 한 번 받아 클라이언트 쿼리(detail 그리드 동형·참조 데이터는 작아 한 번에·LOOKUP_FETCH_MAX 상한). 행 선택=GridChrome `onActiveRowChange` 통지→푸터 [선택]이 value(valueField)·표시(displayField)를 `onPick` 으로 역류·중앙 모달(0101 정합).
+  - **`lookup` 편집 필드타입**(defs): 편집 진입=팝업 자동 오픈(picker)·`LookupCell` 트리거([찾기])·닫힘에서 커밋. 셀 값=코드(refValueField), 표시는 값→라벨 단일 resolver(refDisplay `__display` 포함). 참조 메타 미설정은 死박스 대신 안내(§7.6). `lookup`·소스를 GridColumn(read·통합)·EditRenderProps 로 threading(draft-grid 가 `def.lookup` 전달). GRID_COLUMN_EDITOR 시드 +lookup.
+  - **자율 결정**: 검색 lookup 위젯은 **보류**(SEARCH_FIELD_EDITOR 미시드) — 검색칸 threading(SearchRenderProps)·search-filters 배선은 별개 분량이고, 死메타0 원칙상 "시드만 하고 미동작"을 피해 편집 lookup 만 완결. 팝업 그리드 컬럼은 displayField/valueField 2컬럼 최소 그리드(대상 화면 메타 재사용은 후속).
+- **검증결과**: 완료 게이트 전부 green — build(tsc→dist 실재)·test **286**·test:it **265**·depcruise(L2 0·268+115)·dist 실재·web .mjs **142**(+4 lookup: refUrl 우선·refEntity 파생·폴백·null)·demo:check(next build exit0 — defs→LookupModal→GridChrome→DraftGrid→field-types **순환 import 무해**·런타임 lazy 참조). 死메타0: refUrl/refEntity→소스 해석 단위로 못박음. **화면 미확인**(§5.2·web-gate-blindspot — 모달 오픈·팝업 그리드 검색·행선택→값 역류 실동작은 s5 데모 시각).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **s4(F splitRatio + G 셋업 펼침 컨테인)**: `menus.split_ratio`(ORM nullable·기본 50) ORM/매퍼/직렬화 + web MenuMeta/master-detail 비율 적용 + 셋업 펼친 패널 자기 pane 세로 스크롤 컨테인(min-h-0/overflow). 이어 s5(데모 시각·사용자). 검색 lookup 위젯은 별도 후속.
+
+---
+
 ## 2026-06-20 · 그리드 셋업 고도화 s2 — 편집 가능 범위 필드타입 + 검색 notBetween 도달 (ADR 0103 B)
 
 - **무엇을**: 스펙 s2(B 편집 가능 날짜/숫자 범위 + 검색 between/notBetween 도달)를 한 사이클로 구현. 새 케이스는 분기 0 — 레지스트리 def·시드 코드값·연산자 데이터 추가만.

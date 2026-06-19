@@ -101,6 +101,14 @@ export interface MenuColumn {
   refName: string | null;
   // CommonCode 바인딩 컬럼의 코드값 목록(rank 순) — 백엔드가 화면 메타에 bake-in 한다(클라 fetch 0).
   options?: CodeDetail[];
+  // lookup 팝업 그리드의 원격 resource URL(직접 지정). null=refEntity 로 /data/:entity 파생.
+  refUrl?: string | null;
+  // 참조 대상 엔티티명 — lookup 팝업 데이터·표시명 해석(ADR 0043 참조 메타 재사용). null=참조 아님.
+  refEntity?: string | null;
+  // 참조측 매칭 컬럼(선택 시 셀에 들어갈 값). null=대상 엔티티 id.
+  refValueField?: string | null;
+  // 참조측 표시 컬럼(lookup 그리드·셀에 보일 사람이 읽는 값). null=refValueField.
+  refDisplayField?: string | null;
 }
 
 /** 버튼이 놓이는 4분면 위치 — 그리드 묶음(검색폼·표·페이저) 기준 상/하 × 좌/우(코드그룹 BUTTON_POSITION). */

@@ -7,6 +7,7 @@ import {
   type Option,
 } from '@metaframe/web/lib/grid/field-types';
 import { omitIgnoredOnSave, type GridColumn as UnifiedGridColumn } from '@metaframe/web/lib/grid/types';
+import { lookupSourceOf, type LookupSource } from '@metaframe/web/lib/grid/lookup';
 import type { MenuColumn } from '@metaframe/web/lib/api';
 
 /**
@@ -32,6 +33,7 @@ export interface GridColumn {
   defVal: string | null; // 신규 행의 이 칸 기본값(메타 def_val) — null=타입의 빈 값
   ignoreOnSave: boolean; // true=저장 payload 에서 이 컬럼 키 제외(표시·편집은 유지) — 행 식별 필드는 면제
   options?: Option[]; // select 류 선택지 — 메타 refType/refName 바인딩을 해석한 결과
+  lookup?: LookupSource | null; // lookup 위젯의 팝업 소스 — 참조 메타(refUrl/refEntity 등)를 해석한 결과
 }
 
 /** 화면 초기(기본) 정렬 — URL 에 명시 sort 가 없을 때 쓸 정렬 키·방향. */
@@ -104,6 +106,7 @@ export function toGridColumns(columns: Array<Omit<MenuColumn, 'menuId'>>): GridC
       defVal: c.defVal,
       ignoreOnSave: c.ignoreOnSave,
       options: resolveOptions(c),
+      lookup: lookupSourceOf(c),
     }));
 }
 
