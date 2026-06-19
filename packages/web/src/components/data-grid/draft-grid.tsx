@@ -16,6 +16,7 @@ import { useRangeSelection, type CellPos, type CellRect } from '@metaframe/web/c
 import { cellStateClass, type CellFill } from '@metaframe/web/lib/grid/cell-state';
 import { parseTsv, rawCellValue, toTsv } from '@metaframe/web/lib/grid/clipboard';
 import { refDisplay } from '@metaframe/web/lib/grid/display-ref';
+import { applyDefVal } from '@metaframe/web/lib/grid/initial-values';
 import { isExternalAllSelected } from '@metaframe/web/lib/grid/selection';
 import { fieldType, type CellValue } from '@metaframe/web/lib/grid/field-types';
 import { typeKey } from '@metaframe/web/lib/grid/columns';
@@ -99,11 +100,10 @@ function lockedCell(def: GridColumn, serverId: string | undefined): boolean {
   return lock === 'always' || (lock === 'savedRow' && !!serverId);
 }
 
-/** 신규 행의 셀 기본값 — 메타 def_val 이 있으면 그 값(boolean 칸은 'true' 해석), 없으면 타입의 빈 값. */
+/** 신규 행의 셀 기본값 — 메타 def_val 적용(applyDefVal 단일 규칙)에 타입의 빈 값을 폴백으로 넘긴다. */
 function defaultCellValue(def: GridColumn): CellValue {
   const empty = fieldType(typeKey(def)).edit?.emptyValue ?? '';
-  if (def.defVal == null) return empty;
-  return typeof empty === 'boolean' ? def.defVal === 'true' : def.defVal;
+  return applyDefVal(def.defVal, empty);
 }
 
 /** 신규 행 한 벌의 기본값 — 행 추가·삽입이 공유한다(writeContract.newRow 가 없을 때의 메타 주도 기본). */
@@ -1063,6 +1063,7 @@ export function DraftGrid({
                 return fieldType(typeKey(def)).displayText(refDisplay(row.values, def.key).value, {
                   mode: 'read',
                   format: def.format,
+                  options: cellOptions(def, row.values),
                 });
               }
             : undefined

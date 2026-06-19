@@ -294,8 +294,17 @@ const CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'select', description: '선택(드롭다운)', rank: 90 },
       { name: 'code-combo', description: '코드 선택(공통코드)', rank: 100 },
       { name: 'icon-combo', description: '아이콘 선택(미리보기)', rank: 110 },
+      // 표시 전용 위젯 — 읽기 셀만 그리고 편집은 없다(빌더가 표시 렌더를 고를 수 있게).
+      { name: 'badge', description: '배지', rank: 112 },
+      { name: 'tag', description: '태그', rank: 114 },
+      { name: 'link', description: '링크', rank: 116 },
+      { name: 'image', description: '이미지(썸네일)', rank: 118 },
+      // 파일 업로드 — 셀이 즉시 업로드 모달·썸네일/다운로드 링크가 된다(envelope 저장).
+      { name: 'file', description: '파일(업로드)', rank: 119 },
+      // 배열 다값 — 원소를 칩으로 그리고 편집은 JSON 텍스트.
+      { name: 'array', description: '배열(다값)', rank: 121 },
       // 화면에 안 그리는 컬럼(메타·정렬 기준은 유지) — 예: created_at 을 기본 정렬로만 쓸 때.
-      { name: 'hidden', description: '숨김', rank: 120 },
+      { name: 'hidden', description: '숨김', rank: 130 },
     ],
   },
   {
@@ -305,9 +314,13 @@ const CODE_GROUPS: CodeGroupSpec[] = [
     bundle: 'system',
     details: [
       { name: 'text', description: '텍스트', rank: 10 },
+      // 여러 줄 텍스트 — 검색은 text 와 같은 like 규칙(편집 위젯만 textarea).
+      { name: 'textarea', description: '여러 줄 텍스트', rank: 15 },
       { name: 'number', description: '숫자', rank: 20 },
       { name: 'range', description: '숫자 범위', rank: 30 },
       { name: 'date', description: '날짜', rank: 40 },
+      // 날짜+시각 검색 — 날짜(YYYY-MM-DD) 단위로 거른다(date 위젯 공유).
+      { name: 'datetime', description: '일시', rank: 45 },
       { name: 'dateRange', description: '날짜 범위', rank: 50 },
       { name: 'boolean', description: '불리언', rank: 60 },
       { name: 'select', description: '선택(드롭다운)', rank: 70 },
@@ -326,6 +339,8 @@ const CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'gte', description: '이상(gte)', rank: 30 },
       { name: 'lte', description: '이하(lte)', rank: 40 },
       { name: 'between', description: '범위(between)', rank: 50 },
+      // 범위 밖(notBetween) — between 의 여집합(시작~끝 구간을 제외).
+      { name: 'notBetween', description: '범위 밖(notBetween)', rank: 55 },
       { name: 'in', description: '목록 포함(in)', rank: 60 },
     ],
   },

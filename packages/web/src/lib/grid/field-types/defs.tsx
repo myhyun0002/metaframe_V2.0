@@ -29,6 +29,7 @@ import { Button } from '@metaframe/web/components/ui/button';
 import { dispatchCellAction, hasCellAction, parseButtonFormat } from '@metaframe/web/lib/grid/cell-actions';
 import { deserializeByColType } from '@metaframe/web/lib/grid/types';
 import { arrayItems } from '@metaframe/web/lib/grid/display-ref';
+import { optionLabelOf, resolveCellText } from '@metaframe/web/lib/grid/value-resolver';
 import { fileDisplayText, fileUrl, isFileEnvelope, isImageMime, parseFileEnvelope } from '@metaframe/web/lib/grid/file-envelope';
 import { fileIconFor } from '@metaframe/web/lib/grid/file-icon';
 import { FileUploadCell } from '@metaframe/web/components/data-grid/file-upload-cell';
@@ -93,10 +94,9 @@ function formattedText(value: unknown, ctx: DisplayCtx): string {
   return String(value);
 }
 
-/** select 표시 — 메타 값(value)을 화면 라벨로(선택지에 없으면 값 그대로). */
+/** select 표시 — 메타 값(value)을 화면 라벨로(선택지에 없으면 값 그대로). 변환은 단일 resolver 경유. */
 function optionLabel(value: unknown, ctx: DisplayCtx): string {
-  const v = String(value ?? '');
-  return ctx.options?.find((o) => o.value === v)?.label ?? v;
+  return optionLabelOf(value, ctx.options);
 }
 
 /** select 류 붙여넣기 — 메타 값(value) 우선, 화면 라벨(label)로도 받아 준다(엑셀에 보이는 대로). */
@@ -543,11 +543,12 @@ registerFieldType({
 });
 
 // 항상 잠금 — 편집·복붙·비우기 전부 막히는 표시 전용 셀. 저장 payload 제외 여부는 별개로 ignoreOnSave 메타가 toWireValues 에서 결정한다.
+// 표시는 값→라벨 단일 resolver 경유 — options(코드콤보 바인딩)가 있으면 라벨로 보인다("편집 막되 변환은 그대로").
 registerFieldType({
   key: 'readonly',
   lock: 'always',
-  display: formattedText,
-  displayText: formattedText,
+  display: resolveCellText,
+  displayText: resolveCellText,
   cellClass: 'text-muted-foreground',
 });
 

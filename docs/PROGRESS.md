@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-06-20 · 그리드 셋업 고도화 s1 — 死메타 시드 보강 + 값→라벨 resolver 단일화 + def_val 死메타0 (ADR 0102·0103 A/D/C)
+
+- **무엇을**: 스펙 2026-06-20 의 s1(A 死메타 시드 + D 변환 단일화 + C 초기값)을 한 사이클로 구현. 새 케이스는 분기 0 — 시드 코드값·순수 함수 추가만(§3.2).
+  - **A 빌더 드롭다운 死메타 소생**(platform-seed): `GRID_COLUMN_EDITOR` += badge·tag·link·image·file·array(런타임 def 는 이미 존재 — 시드 코드값만 추가해 빌더 선택 가능해지고 런타임 표시/편집이 살아남), `SEARCH_FIELD_EDITOR` += textarea·datetime(text/date 가 가리던 ⚠ 닫음), `SEARCH_OPER` += notBetween(코드값만·urlKeys/위젯 도달은 s2). button 은 cell-action 전용이라 컬럼 에디터 제외 유지.
+  - **★D 값→라벨 변환 단일 resolver**(`lib/grid/value-resolver.ts` 신설·순수): `optionLabelOf(value, options)`·`resolveCellText(value, ctx)`(options 라벨→read number 천단위→원값 우선순위 합성). `readonly` def 의 display/displayText 를 `formattedText`→`resolveCellText` 로 교체 — **readonly 코드콤보 컬럼이 raw 코드 대신 라벨로 보인다**(死메타 닫음·"편집 막되 변환은 그대로"). `optionLabel`(defs)→`optionLabelOf` 로 환원(중복 제거 §3.5). draft-grid read cellTitle(넘침 툴팁)에도 options 전달해 readonly 툴팁도 라벨.
+  - **C def_val 死메타0**(`lib/grid/initial-values.ts` 신설·순수): `applyDefVal(defVal, emptyValue)` 로 신규 행 기본값 규칙 단일화(boolean='true' 해석). draft-grid `defaultCellValue` 가 경유. 코드콤보 def_val=코드값→표시는 D resolver 가 라벨 매칭(단위 연계). search_init_val 은 I-41 단일 출처 그대로(변경 없음).
+- **검증결과**: 완료 게이트 전부 green — build(tsc→dist 실재)·test **285**(백엔드 무변경)·test:it **265**·depcruise(L2 0·268+115)·dist 실재·web .mjs **134**(+10: value-resolver 7·initial-values 3)·demo:check(next build exit0·경고는 기존 Pretendard @import뿐). **死메타 닫힘**: A 시드 6+2+1 코드값·D readonly 라벨 변환·C def_val 적용을 단위로 못박음. **화면 미확인**(§5.2·web-gate-blindspot — 빌더 드롭다운에 실제로 새 위젯이 뜨고 readonly 셀이 라벨로 보이는지는 s5 데모 시각).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **s2(B 편집 가능 범위)**: 편집 저장형 범위 필드타입(numberRange·dateTimeRange·date 범위 — 검색 전용 range/dateRange 와 키 충돌 회피) envelope `{from,to}` 두 값 저장·표시 `from ~ to`·range-validation 재사용·GRID_COLUMN_EDITOR 시드 + notBetween urlKeys/위젯 도달. 이어 s3(E lookup)·s4(F splitRatio+G 컨테인)·s5(데모 시각).
+
+---
+
 ## 2026-06-20 · 그리드 셋업 고도화 A~G 설계 (코드 0 — ADR 0102·0103·0104·0105)
 
 - **무엇을**: 그리드 편집/검색 위젯의 死메타 0 + 값→라벨 변환 단일화 + 날짜 범위 편집 + 초기값 + 공통 lookup 팝업 + master-detail 분리 비율 + 셋업 펼침 버그를 A~G 한 묶음으로 **설계만**(코드 0). 실측(grep/파일 전수) 후 고정:
