@@ -208,8 +208,12 @@ export function SearchFilters({
   if (filters.length === 0) return null; // 검색칸이 없으면 폼 영역도 없다
 
   return (
-    <div className="shrink-0 rounded-lg border bg-muted/30 p-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    // 검색칸이 많거나(좁은 폭에서 1열로 쌓일 때) 펼쳤을 때 검색폼이 그리드 영역을 잠식하지 않게,
+    // 검색 카드를 컨테이너(검색+그리드)의 최대 절반(max-h-50%)으로 캡한다 — 그리드는 항상 절반
+    // 이상 확보된다. 카드가 캡에 닿으면 필드 영역만 내부 스크롤되고 더보기/리셋/조회 줄은 항상
+    // 보인다(드롭다운/피커는 포털이라 이 스크롤 박스에 잘리지 않는다).
+    <div className="flex max-h-[50%] min-h-0 shrink-0 flex-col rounded-lg border bg-muted/30 p-4">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((filter) => (
           <div key={filter.name} className="flex flex-col gap-1">
             {/* id 는 multiSelect 등 단일 컨트롤이 없는 위젯이 role="group" aria-labelledby 로 가리키는 대상.
@@ -242,7 +246,7 @@ export function SearchFilters({
         ))}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div className="mt-3 flex shrink-0 items-center justify-between gap-2">
         {/* 더보기/접기 — 검색칸이 기본 노출 개수를 넘을 때만 */}
         <div>
           {collapsible && (
