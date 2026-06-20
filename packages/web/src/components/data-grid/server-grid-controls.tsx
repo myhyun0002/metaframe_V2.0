@@ -13,6 +13,7 @@ import { GridChrome } from '@metaframe/web/components/data-grid/grid-chrome';
 import { commitGridRows, fetchAllGridRows, updateColumn } from '@metaframe/web/lib/admin-api';
 import { toWireValues, type DefaultGridSort, type GridColumn, type SearchFilter } from '@metaframe/web/lib/grid/columns';
 import { toGridButtons } from '@metaframe/web/lib/grid/buttons';
+import { setCellGridRefresh } from '@metaframe/web/lib/grid/cell-actions';
 import type { RowValues, WriteContract } from '@metaframe/web/lib/grid/types';
 import { messages } from '@metaframe/web/lib/messages';
 import type { GridRow, MenuButton } from '@metaframe/web/lib/api';
@@ -59,6 +60,12 @@ export function ServerGridControls({
   onActiveRowChange,
 }: ServerGridControlsProps) {
   const router = useRouter();
+  // 셀 액션(전역 핸들러·그리드 밖) 성공 후 이 그리드를 재조회하도록 자기 refresh 를 등록한다 — 토글/실행
+  // 같은 행 동작이 끝나면 행이 새 상태로 즉시 갱신된다(§7.5). 언마운트 시 해제(단일 읽기 그리드 가정).
+  React.useEffect(() => {
+    setCellGridRefresh(() => router.refresh());
+    return () => setCellGridRefresh(null);
+  }, [router]);
   const filterKeys = React.useMemo(() => searchFilters.flatMap((f) => f.keys), [searchFilters]);
   // 필터 키별 URL 기본값 — 하한 키(keys[0])는 메타 검색 초기값(searchInitVal), 나머지는 빈 값. nuqs 가
   // 기본값과 같은 값을 URL 에 쓰지 않아 초기 진입 URL 이 깨끗하고, 리셋(초기값 복귀)도 URL 키 제거로 수렴한다.

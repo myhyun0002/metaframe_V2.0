@@ -6,8 +6,10 @@ import { PlatformModule } from '../platform/adapter/platform.module';
 import { RunJobService } from './application/run-job.service';
 import { SchedulableRegistry } from './application/schedulable-registry';
 import { SyncJobsService } from './application/sync-jobs.service';
+import { ToggleJobService } from './application/toggle-job.service';
 import { RUN_JOB_USE_CASE } from './application/port/in/run-job.use-case';
 import { SYNC_JOBS_USE_CASE } from './application/port/in/sync-jobs.use-case';
+import { TOGGLE_JOB_USE_CASE } from './application/port/in/toggle-job.use-case';
 import { NestSchedulerAdapter } from './adapter/out/scheduler/nest-scheduler.adapter';
 import { JobOrmEntity } from './adapter/out/persistence/job.orm-entity';
 import { TypeormJobRepository } from './adapter/out/persistence/typeorm-job-repository';
@@ -33,6 +35,7 @@ const providers: Provider[] = [
   SchedulableRegistry,
   { provide: RUN_JOB_USE_CASE, useClass: RunJobService },
   { provide: SYNC_JOBS_USE_CASE, useClass: SyncJobsService },
+  { provide: TOGGLE_JOB_USE_CASE, useClass: ToggleJobService },
   JobBootstrap,
 ];
 

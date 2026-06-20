@@ -29,6 +29,22 @@ export function dispatchCellAction(action: string, value: string): void {
   handlers.get(action)?.(value);
 }
 
+// ── 그리드 재조회 브리지 ──────────────────────────────────────────────────────
+// 셀 액션(전역 핸들러)은 그리드 컴포넌트 밖이라 직접 재조회를 못 부른다 — 현재 읽기 그리드 크롬이 자기
+// 재조회(router.refresh)를 여기 등록해 두고, 셀 액션 성공 시 그걸 불러 행을 즉시 갱신한다(▶↔■·카운터·결과).
+// 단일 읽기 그리드 가정(마스터 1개) — 마운트 시 등록·언마운트 시 해제해 최신 1개만 가리킨다.
+let gridRefresh: (() => void) | null = null;
+
+/** 읽기 그리드 크롬이 자기 재조회 함수를 등록한다(언마운트 시 null 로 해제). */
+export function setCellGridRefresh(fn: (() => void) | null): void {
+  gridRefresh = fn;
+}
+
+/** 셀 액션 성공 후 그리드를 재조회한다 — 등록된 게 없으면 무시(그리드 밖 호출 안전). */
+export function requestCellGridRefresh(): void {
+  gridRefresh?.();
+}
+
 /** button 필드타입의 gridFormat 파싱 — `action:label`(라벨에 콜론 허용). 형식이 아니면 action 만·라벨은 빈값. */
 export function parseButtonFormat(format: string | null | undefined): { action: string; label: string } {
   const raw = format ?? '';

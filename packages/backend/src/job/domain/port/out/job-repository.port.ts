@@ -14,6 +14,8 @@ export interface JobRepository {
   findAll(): Promise<Job[]>;
   /** 잡 한 건을 id 로 찾는다(없으면 null) — 실행 직전 최신 카운터 확보용. */
   findById(id: string): Promise<Job | null>;
+  /** 활성 상태만 갱신한다 — 화면 [실행/중지] 토글이 is_active 를 뒤집어 저장한다(다른 컬럼 불변). */
+  setActive(id: string, isActive: boolean): Promise<void>;
   /** 실행/스킵 결과 패치를 기록한다 — 변한 카운터와 최근결과만 갱신(updated_at 은 자동). */
   recordResult(id: string, patch: JobResultPatch): Promise<void>;
 }

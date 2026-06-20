@@ -1,22 +1,44 @@
 import { toast } from 'sonner';
 import type { GridColumn } from './columns';
 import { rawCellValue } from './clipboard';
-import { registerCellAction } from './cell-actions';
+import { registerCellAction, requestCellGridRefresh } from './cell-actions';
 import type { RowValues } from './types';
 import { applyEntityDdl, clearPlatformCache, dispatchServerAction, syncEntityScreen } from '@metaframe/web/lib/admin-api';
 import type { ButtonPosition, GridRow, MenuButton, MenuDetailButton } from '@metaframe/web/lib/api';
 import { messages } from '@metaframe/web/lib/messages';
 
-// 잡 스케줄러(L1) 수동 실행 — 행 ▶ 버튼(button 필드타입·gridFormat='job.run:실행')이 부르는 내장 cell-action.
-// 셀이 행 식별자(잡 id)를 싣고, 서버 실행 액션(POST /actions/job.run)을 디스패치해 결과를 토스트로 보인다.
+// 잡 스케줄러(L1) 수동 실행 — 서버 실행 액션(POST /actions/job.run)을 디스패치해 결과를 토스트로 보이고,
+// 성공하면 그리드를 재조회해 카운터·최근결과를 즉시 반영한다(§7.5). 셀이 행 식별자(잡 id)를 싣는다.
 // 화이트리스트 밖/잡 없음은 서버가 400 으로 거부하고 그 안내가 catch 로 흘러 토스트된다(§7.6).
 registerCellAction('job.run', (jobId) => {
   void dispatchServerAction('job.run', null, { id: jobId })
-    .then((result) =>
-      result.ok
-        ? toast.success(result.message ?? messages.grid.serverAction.done('실행'))
-        : toast.error(result.message ?? messages.grid.serverAction.failed),
-    )
+    .then((result) => {
+      if (result.ok) {
+        toast.success(result.message ?? messages.grid.serverAction.done('실행'));
+        requestCellGridRefresh(); // ok_count·last_result 를 새 값으로 갱신
+      } else {
+        toast.error(result.message ?? messages.grid.serverAction.failed);
+      }
+    })
+    .catch((error) =>
+      toast.error(error instanceof Error && error.message ? error.message : messages.grid.serverAction.failed),
+    );
+});
+
+// 잡 활성 토글 — 맨 앞 [실행/중지] 버튼(toggle-action 필드타입·gridFormat='job.toggle')이 부르는 내장
+// cell-action. 셀이 행 식별자(잡 id)를 싣고, 서버 토글 액션(POST /actions/job.toggle)을 디스패치해 is_active 를
+// 뒤집고 스케줄러를 재동기화한다. 성공하면 그리드를 재조회해 버튼(▶↔■)과 결과를 즉시 반영한다(§7.5).
+// 잡 없음은 서버가 400 으로 거부하고 그 안내가 catch 로 흘러 토스트된다(§7.6).
+registerCellAction('job.toggle', (jobId) => {
+  void dispatchServerAction('job.toggle', null, { id: jobId })
+    .then((result) => {
+      if (result.ok) {
+        toast.success(result.message ?? messages.grid.serverAction.done('토글'));
+        requestCellGridRefresh(); // 버튼 상태(▶↔■)와 last_result 를 새 값으로 갱신
+      } else {
+        toast.error(result.message ?? messages.grid.serverAction.failed);
+      }
+    })
     .catch((error) =>
       toast.error(error instanceof Error && error.message ? error.message : messages.grid.serverAction.failed),
     );

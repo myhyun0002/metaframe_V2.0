@@ -18,6 +18,7 @@ import { JobModule } from './job.module';
 import { seedJobs } from './job-seed';
 import { RUN_JOB_USE_CASE, RunJobUseCase } from './application/port/in/run-job.use-case';
 import { SYNC_JOBS_USE_CASE, SyncJobsUseCase } from './application/port/in/sync-jobs.use-case';
+import { TOGGLE_JOB_USE_CASE, ToggleJobUseCase } from './application/port/in/toggle-job.use-case';
 import { SCHEDULER_PORT, SchedulerPort } from './domain/port/out/scheduler.port';
 
 /**
@@ -56,6 +57,7 @@ describe('job 모듈 통합 (K1 adopt·동적 엔진·화이트리스트·실행
   let data: GenericDataUseCase;
   let runJob: RunJobUseCase;
   let sync: SyncJobsUseCase;
+  let toggle: ToggleJobUseCase;
   let scheduler: SchedulerPort;
   let sample: TestSchedulableProvider;
   let baseUrl: string;
@@ -113,6 +115,7 @@ describe('job 모듈 통합 (K1 adopt·동적 엔진·화이트리스트·실행
     data = app.get<GenericDataUseCase>(GENERIC_DATA_USE_CASE, { strict: false });
     runJob = app.get<RunJobUseCase>(RUN_JOB_USE_CASE, { strict: false });
     sync = app.get<SyncJobsUseCase>(SYNC_JOBS_USE_CASE, { strict: false });
+    toggle = app.get<ToggleJobUseCase>(TOGGLE_JOB_USE_CASE, { strict: false });
     scheduler = app.get<SchedulerPort>(SCHEDULER_PORT, { strict: false });
     sample = app.get(TestSchedulableProvider);
 
@@ -186,6 +189,45 @@ describe('job 모듈 통합 (K1 adopt·동적 엔진·화이트리스트·실행
     // 다시 끄면 해제.
     await data.saveBulk('jobs', { updated: [{ id, is_active: false }] });
     expect(scheduler.names()).not.toContain(id);
+  });
+
+  it('활성 토글 — is_active 를 뒤집어 저장하고 스케줄러를 등록/해제한다(▶↔■)', async () => {
+    const id = await insertJob({ isActive: false, service: 'TestJobs', method: 'tick' });
+    expect(scheduler.names()).not.toContain(id);
+
+    // 비활성 → 토글 → 활성: is_active=true 저장 + 스케줄러 등록.
+    const on = await toggle.toggle(id);
+    expect(on.status).toBe('ok');
+    expect(on.isActive).toBe(true);
+    expect((await jobRow(id))!.isActive).toBe(true);
+    expect(scheduler.names()).toContain(id);
+
+    // 활성 → 토글 → 비활성: is_active=false 저장 + 스케줄러 해제.
+    const off = await toggle.toggle(id);
+    expect(off.status).toBe('ok');
+    expect(off.isActive).toBe(false);
+    expect((await jobRow(id))!.isActive).toBe(false);
+    expect(scheduler.names()).not.toContain(id);
+  });
+
+  it('토글 HTTP — 잡 있음=200 ok·메시지, 없는 id=400(설정 거부)', async () => {
+    const id = await insertJob({ isActive: false });
+
+    const okRes = await fetch(`${baseUrl}/actions/job.toggle`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ input: { id } }),
+    });
+    expect(okRes.status).toBe(200);
+    expect(((await okRes.json()) as { ok: boolean }).ok).toBe(true);
+    expect((await jobRow(id))!.isActive).toBe(true);
+
+    const badRes = await fetch(`${baseUrl}/actions/job.toggle`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ input: { id: randomUUID() } }),
+    });
+    expect(badRes.status).toBe(400);
   });
 
   // ── 화이트리스트(RCE 가드) ────────────────────────────────────────────────────

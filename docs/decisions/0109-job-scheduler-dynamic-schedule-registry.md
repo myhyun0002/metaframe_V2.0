@@ -81,6 +81,15 @@
 
 검증: build·단위 302(신규 schedule-strategy·job 패치 spec)·통합 279(신규 job.int-spec 11 — K1 adopt·등록/토글·화이트리스트 거부·수동 400·예외격리·FIXED_RATE 실주기)·depcruise(L2 0·dynamic-entity 경계 0)·dist 실재·demo:check(next build). 화면 시각 검증은 사용자(데모 fresh seed).
 
+## 구현 노트 (2026-06-21 — 상태 컬럼 토글 버튼화 + cell-action 후 그리드 자동 갱신, I-60 해결)
+
+데모 시각 검증에서 두 UX 결함이 드러나 후속 처리했다(전부 additive·계약 깨짐 0):
+
+1. **상태 컬럼 = 맨 앞 [실행/중지] 토글 버튼.** is_active 를 체크박스(`gridEditor='boolean'`) 대신 새 내장 field type `toggle-action`(defs.tsx)으로 렌더한다 — 셀 값(boolean=is_active)이 곧 상태라 버튼 모양을 데이터 주도로 정한다(false→▶실행·true→■중지·분기 하드코딩 0). 동작 키는 `gridFormat`(액션키만 `job.toggle`), 대상은 행 식별자(`ctx.rowId`). 표시 전용(lock always)이라 인라인 편집·저장 대상이 아니고, 토글 효과는 서버 cell-action 이 만든다. 라벨은 messages 단일 출처(`grid.toggleAction`), 아이콘은 lucide(Play/Square), 색은 토큰(실행=text-primary·중지=text-destructive·작은 아이콘 버튼이라 §7.3 큰 솔리드 채움 금지 위반 아님). 클릭=서버액션 `job.toggle`(`ToggleJobUseCase`/`ToggleJobService`+`JobRepository.setActive` — id 로 읽어 is_active 반전 저장 → `SyncJobsUseCase.resync()` 로 등록/해제 즉시 반영·도메인 중립 메시지 "활성화됨"/"중지됨"·잡 없음 400). 실행 메서드를 부르지 않으므로 RunJobService 와 달리 테넌트 컨텍스트를 감지 않는다(jobs 는 엔진 전역 테이블). 기존 ▶ 수동실행 button 컬럼은 제거(토글이 활성 시작/정지를 겸함)했으나 백엔드 `job.run` 서버액션·RunJobService 는 유지(스케줄 발화가 사용·it 화이트리스트 거부 테스트 보존).
+2. **cell-action 후 그리드 자동 갱신(I-60).** cell-action 핸들러는 전역(그리드 밖)이라 성공 후 재조회를 못 불렀다(▶실행·토글이 새로고침 전까지 화면 미반영). cell-actions.ts 에 모듈 스코프 refresh 브리지(`setCellGridRefresh`/`requestCellGridRefresh`)를 두고, 읽기 그리드 크롬(server-grid-controls.tsx)이 마운트 시 자기 `router.refresh` 를 등록·언마운트 시 해제한다(단일 읽기 그리드 가정·마스터 1개). `job.run`·`job.toggle` 둘 다 서버 액션 성공 후 `requestCellGridRefresh()` → 버튼(▶↔■)·ok_count·last_result 즉시 반영. ActionRegistry·EntityWriteNotifier 와 동형의 순수 등록형.
+
+검증: build·단위 302·통합 281(job +2 — 토글 use-case is_active 반전+스케줄러 등록/해제 실증·토글 HTTP 200/없는 id 400)·depcruise·dist 실재·demo:check(next build). 토글 버튼+자동 갱신 시각 검증은 코디네이터 후속(§5.2).
+
 ## 결과
 - 코드 `@Cron` 하드코딩 → DB 주도 동적 스케줄(SSOT=jobs). 운영 중 추가/중지/주기 변경이 행 편집으로.
 - 화면은 표준 그리드 재사용(신규 커스텀 0·(A))·RCE 가드(@Schedulable 화이트리스트)·分기 0(전략 레지스트리).

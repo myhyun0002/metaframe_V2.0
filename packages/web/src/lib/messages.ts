@@ -144,6 +144,12 @@ export const messages = {
       done: (text: string) => `‘${text}’ 동작을 실행했어요.`,
       failed: '동작을 실행하지 못했어요. 서버 연결과 액션 핸들러 등록을 확인하고 다시 시도해 주세요.',
     },
+    // 상태 토글 버튼(toggle-action 필드타입) — 셀 값(boolean)이 곧 상태. false=▶실행 가능·true=■중지 가능.
+    toggleAction: {
+      start: '실행', // 비활성 행 — 누르면 활성화(스케줄 시작)
+      stop: '중지', // 활성 행 — 누르면 비활성화(스케줄 정지)
+      notRegistered: '동작이 등록되지 않았어요',
+    },
     // 검색 조건과 일치하는 행이 없을 때(데이터 자체가 없는 빈 결과와 구분)
     noMatch: {
       title: '검색 결과가 없어요',

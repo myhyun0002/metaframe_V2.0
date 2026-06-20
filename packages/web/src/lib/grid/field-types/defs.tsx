@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { CalendarIcon, Search } from 'lucide-react';
+import { CalendarIcon, Play, Search, Square } from 'lucide-react';
 import { Badge } from '@metaframe/web/components/ui/badge';
 import { DynamicIcon, useLucideCatalog } from '@metaframe/web/components/ui/dynamic-icon';
 import { IconPicker } from '@metaframe/web/components/ui/icon-picker';
@@ -987,6 +987,43 @@ registerFieldType({
     );
   },
   displayText: (_v, ctx) => parseButtonFormat(ctx.format).label,
+});
+
+// 상태 토글 버튼 — 셀 값(boolean)이 곧 상태라 버튼 모양을 셀 값으로 정한다(분기 데이터 주도): false→▶실행
+// (누르면 활성화)·true→■중지(누르면 비활성화). 동작 키는 gridFormat(액션키만), 대상은 행 식별자(ctx.rowId).
+// 표시 전용(lock always)이라 인라인 편집·저장 대상이 아니다 — 토글 효과는 서버 cell-action 이 만든다.
+// 작은 아이콘 버튼이라 포인트색을 또렷하게 쓴다(실행=포인트·중지=위험). 동작 미등록이면 비활성으로 그려
+// 무엇을 붙여야 하는지 드러낸다(死버튼 0).
+registerFieldType({
+  key: 'toggle-action',
+  lock: 'always',
+  display: (v, ctx) => {
+    const action = (ctx.format ?? '').trim();
+    if (!action) return null;
+    const active = v === true; // 셀 값(is_active)이 곧 현재 상태
+    const target = ctx.rowId ?? '';
+    const enabled = hasCellAction(action) && !!target;
+    const Icon = active ? Square : Play;
+    const label = active ? messages.grid.toggleAction.stop : messages.grid.toggleAction.start;
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={!enabled}
+        title={enabled ? undefined : messages.grid.toggleAction.notRegistered}
+        className={active ? 'text-destructive' : 'text-primary'}
+        onClick={(e) => {
+          e.stopPropagation(); // 셀 선택과 버튼 클릭을 분리(첫 클릭에 바로 동작)
+          dispatchCellAction(action, target);
+        }}
+      >
+        <Icon className="h-4 w-4" aria-hidden />
+        {label}
+      </Button>
+    );
+  },
+  displayText: (v) => (v === true ? messages.grid.toggleAction.stop : messages.grid.toggleAction.start),
 });
 
 registerFieldType({

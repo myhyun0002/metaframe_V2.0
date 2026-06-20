@@ -8,7 +8,7 @@ import {
   seedAdoptEntity,
   seedScreen,
 } from '../platform/platform-seed';
-import { JOB_ENTITY_NAME, JOB_RUN_ACTION_KEY } from './job-bootstrap';
+import { JOB_ENTITY_NAME, JOB_TOGGLE_ACTION_KEY } from './job-bootstrap';
 
 const logger = new Logger('JobSeed');
 
@@ -57,26 +57,26 @@ const JOB_MENU: MenuSpec = {
   gridSaveUrl: JOB_ENTITY.saveUrl,
 };
 
-// 화면 컬럼(menu_columns) — 렌더/편집/검색 위젯. schedule_type=공통코드 코드콤보·is_active=불리언 토글·
-// 카운터/최근결과=읽기 전용·검색 3칸(설명/Service/Method). run=행 ▶ 수동 실행 버튼(cell-action·가상 컬럼).
+// 화면 컬럼(menu_columns) — 렌더/편집/검색 위젯. is_active=맨 앞 [실행/중지] 토글 버튼(toggle-action·셀
+// 값=상태·gridFormat=토글 액션키)·schedule_type=공통코드 코드콤보·카운터/최근결과=읽기 전용·검색 3칸
+// (설명/Service/Method). 토글이 활성 시작/정지를 겸하므로 별도 ▶ 수동 실행 버튼 컬럼은 두지 않는다.
 const JOB_COLUMNS: ColumnSpec[] = [
-  { name: 'description', term: 'label.jobDescription', label: '설명', colType: 'string', gridEditor: 'text', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
-  { name: 'service', term: 'label.jobService', label: 'Service', colType: 'string', gridEditor: 'text', gridRank: 2, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
-  { name: 'method', term: 'label.jobMethod', label: 'Method', colType: 'string', gridEditor: 'text', gridRank: 3, gridAlign: 'left', searchRank: 3, searchEditor: 'text', searchOper: 'like' },
-  { name: 'method_param', term: 'label.jobMethodParam', label: '파라미터', colType: 'string', gridEditor: 'text', gridRank: 4, gridAlign: 'left' },
-  { name: 'schedule_type', term: 'label.jobScheduleType', label: '주기 종류', colType: 'string', gridEditor: 'code-combo', gridRank: 5, gridAlign: 'center', refType: 'CommonCode', refName: 'SCHEDULE_TYPE' },
-  { name: 'sched_value', term: 'label.jobSchedValue', label: '주기 값', colType: 'string', gridEditor: 'text', gridRank: 6, gridAlign: 'left' },
-  { name: 'is_active', term: 'label.jobIsActive', label: '활성', colType: 'boolean', gridEditor: 'boolean', gridRank: 7, gridAlign: 'center' },
+  // 맨 앞 상태 토글 — toggle-action 필드타입이 셀 값(is_active)으로 버튼을 정한다(false→▶실행·true→■중지).
+  // 클릭하면 행 식별자(id)로 cell-action(job.toggle)을 부른다. 저장은 그대로(is_active boolean 컬럼).
+  { name: 'is_active', term: 'label.jobIsActive', label: '상태', colType: 'boolean', gridEditor: 'toggle-action', gridFormat: JOB_TOGGLE_ACTION_KEY, gridRank: 1, gridAlign: 'center' },
+  { name: 'description', term: 'label.jobDescription', label: '설명', colType: 'string', gridEditor: 'text', gridRank: 2, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
+  { name: 'service', term: 'label.jobService', label: 'Service', colType: 'string', gridEditor: 'text', gridRank: 3, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
+  { name: 'method', term: 'label.jobMethod', label: 'Method', colType: 'string', gridEditor: 'text', gridRank: 4, gridAlign: 'left', searchRank: 3, searchEditor: 'text', searchOper: 'like' },
+  { name: 'method_param', term: 'label.jobMethodParam', label: '파라미터', colType: 'string', gridEditor: 'text', gridRank: 5, gridAlign: 'left' },
+  { name: 'schedule_type', term: 'label.jobScheduleType', label: '주기 종류', colType: 'string', gridEditor: 'code-combo', gridRank: 6, gridAlign: 'center', refType: 'CommonCode', refName: 'SCHEDULE_TYPE' },
+  { name: 'sched_value', term: 'label.jobSchedValue', label: '주기 값', colType: 'string', gridEditor: 'text', gridRank: 7, gridAlign: 'left' },
   { name: 'ok_count', term: 'label.jobOkCount', label: '성공', colType: 'number', gridEditor: 'readonly', gridRank: 8, gridAlign: 'right' },
   { name: 'ng_count', term: 'label.jobNgCount', label: '실패', colType: 'number', gridEditor: 'readonly', gridRank: 9, gridAlign: 'right' },
   { name: 'last_result', term: 'label.jobLastResult', label: '최근 결과', colType: 'string', gridEditor: 'readonly', gridRank: 10, gridAlign: 'left' },
-  // 행 ▶ 수동 실행 — button 필드타입이 행 식별자(id)로 cell-action(job.run)을 부른다. 데이터에 안 묶인
-  // 가상 컬럼이라 저장에서 제외한다(virtualField·ignoreOnSave). gridFormat='액션키:라벨'.
-  { name: 'run', term: 'label.jobRun', label: '실행', colType: 'string', gridEditor: 'button', gridFormat: `${JOB_RUN_ACTION_KEY}:실행`, gridRank: 11, gridAlign: 'center', virtualField: true, ignoreOnSave: true },
 ];
 
 // 화면 버튼 — 표준 그리드(추가/삭제/저장). 저장이 /data/jobs/bulk 로 가면 쓰기 후속(EntityWriteNotifier)이
-// 스케줄러를 재동기화한다(토글·주기 변경·추가/삭제가 즉시 반영). 수동 실행은 행 ▶ 버튼(컬럼)이 담당한다.
+// 스케줄러를 재동기화한다(주기 변경·추가/삭제가 즉시 반영). 활성 시작/정지는 맨 앞 행 토글 버튼이 담당한다.
 const JOB_BUTTONS: ButtonSpec[] = [GRID_BUTTONS.add, GRID_BUTTONS.delete, GRID_BUTTONS.save];
 
 /**

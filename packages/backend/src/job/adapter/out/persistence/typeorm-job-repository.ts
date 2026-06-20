@@ -45,6 +45,11 @@ export class TypeormJobRepository implements JobRepository {
     return row ? toDomain(row) : null;
   }
 
+  async setActive(id: string, isActive: boolean): Promise<void> {
+    // 활성 컬럼만 부분 갱신한다 — 토글은 상태 변경이라 카운터·결과를 건드리지 않는다(updated_at 자동).
+    await this.repo.update({ id }, { isActive });
+  }
+
   async recordResult(id: string, patch: JobResultPatch): Promise<void> {
     // 변한 컬럼만 부분 갱신한다 — 카운터는 성공/실패일 때만, last_result 는 항상(updated_at 자동).
     await this.repo.update(
