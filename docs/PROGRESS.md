@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-06-21 · 범용 Job 스케줄러 데모 시각 검증 (ADR 0109 후속·화면 미확인 해소)
+
+- **무엇을**: 구현(aac623c) 시 사용자 몫으로 남긴 `/jobs` 화면 시각 검증을 fresh seed 후 라이브 데모에서 직접 수행. 부팅 로그·DB·네트워크·그리드 DOM 으로 전 경로 실측.
+- **검증결과**: 전부 green — ① `/jobs` 그리드가 데모 잡 행 렌더(설명·service=demo·method=heartbeat·schedule_type **코드콤보 라벨 "고정 간격(ms)"**·sched_value 60000·OK/NG·▶실행) ② 부팅 로그 `@Schedulable 화이트리스트 수집 1건: demo.heartbeat`·`수동 실행 액션 등록: job.run`·`재동기화 활성 등록 0/1`(비활성 미등록=정확) ③ **▶수동실행** → `POST /api/actions/job.run` 200 → DB `ok_count 0→1`+`last_result="OK demo.heartbeat ...Z"`(UTC) — 화이트리스트 호출+결과 기록 실증, 비활성에도 실행됨 ④ **is_active 토글→저장** → 서비스 로그 `잡 재동기화 — 활성 등록 1/1`(재시작 0·라이브 SchedulerRegistry 등록)·DB is_active=t ⑤ **FIXED_RATE 60s 자동 발화** → 등록(8:15:33) 정확히 +60s(8:16:33) 자동 실행 → `ok_count 1→2`+새 last_result. **갭 발견 I-60**: ▶수동실행 후 그리드가 자동 갱신 안 됨(새로고침 전까지 ok_count 0 표시·액션 자체는 정상) — STATUS 이슈 원장 등재.
+- **관련 커밋**: (이 문서 갱신 커밋)
+- **다음 할 일**: I-60(cell-action 성공 후 그리드 리프레시) 별도 /next 후보. 로드맵 다음 항목(차트/폼 엔진). L2 통보(@Cron→jobs 이전)는 인증+멀티테넌트 묶음과 함께 사용자 지시 후.
+
+---
+
 ## 2026-06-21 · 범용 Job 스케줄러 구현 — jobs(SSOT)+동적 SchedulerRegistry+@Schedulable 화이트리스트 (ADR 0109·s1~s5)
 
 - **무엇을**: 모든 주기 작업을 `jobs` 테이블 한 곳(SSOT)에서 등록·관리·실행하는 도메인 중립 L1 자산(opt-in `JobModule`). `@Cron` 하드코딩 대신 **DB 행이 런타임 스케줄을 구동**한다. 신규: `JobOrmEntity`(StandardOrmEntity+잡 10컬럼·`unique(domain_id,service,method)`)·`@Schedulable` 데코레이터+`SchedulableRegistry`(DiscoveryService/MetadataScanner 부팅 수집·화이트리스트=RCE 차단)·`SchedulerPort`/`NestSchedulerAdapter`(SchedulerRegistry/cron 격리·FIXED_DELAY=엔진 소유 자기 재예약 타임아웃)·`ScheduleStrategy` 전략 레지스트리(schedule_type→등록·분기 0)·`SyncJobsUseCase`(부팅·저장 후 재동기화)·`RunJobUseCase`(실행 결과 ok/ng·last_result UTC·예외 격리·domain_id 테넌트 바인딩)·`seedJobs`(jobs adopt+화면)·`SCHEDULE_TYPE` 공통코드 그룹. **K1=(A) 확정**: 코드 소유 jobs 테이블을 메타 adopt(DDL 0)해 `/data/jobs` 표준 그리드 경로 그대로 탐(신규 커스텀 화면 0). 정제: ModuleRef 대신 Discovery 수집 핸들 직접 호출·저장→재동기화는 신규 `EntityWriteNotifier`(shared·PlatformModule)·adopt 는 제네릭 `seedAdoptEntity`·▶ 수동실행은 web 내장 cell-action `job.run`(menu_buttons 에 logic 없음). 데모: `DemoHeartbeatJob`(@Schedulable 중립 샘플)+잡 1건 시드+JobModule 장착.
