@@ -59,6 +59,7 @@ function column(over: Partial<MenuColumn> & Pick<MenuColumn, 'id' | 'name'>): Me
     refEntity: null,
     refValueField: null,
     refDisplayField: null,
+    refFieldMap: null,
     ...over,
   };
 }

@@ -71,15 +71,19 @@ export class MenuController {
     return this.listMenus.execute(all === '1');
   }
 
-  // 제네릭 화면 엔진이 path 로 화면 1장의 렌더 메타를 받는다.
+  // 제네릭 화면 엔진이 path 로 화면 1장의 렌더 메타를 받는다. lookup 팝업은 대상 엔티티 화면을 그대로
+  // 재사용하므로 path 대신 resource(=resource_url)로도 조회한다(택일·둘 다 없으면 400).
   @Get('screen')
-  async screen(@Query('path') path?: string): Promise<ScreenMeta> {
-    if (!path) {
-      throw new BadRequestException('path 쿼리가 필요해요. 예: /menus/screen?path=/brands');
+  async screen(@Query('path') path?: string, @Query('resource') resource?: string): Promise<ScreenMeta> {
+    if (!path && !resource) {
+      throw new BadRequestException('path 또는 resource 쿼리가 필요해요. 예: /menus/screen?path=/brands');
     }
-    const meta = await this.getScreenMeta.execute(path);
+    const meta = path
+      ? await this.getScreenMeta.execute(path)
+      : await this.getScreenMeta.executeByResource(resource!);
     if (!meta) {
-      throw new NotFoundException(`'${path}' 화면 메타가 없어요. 메뉴를 먼저 등록하면 보여요.`);
+      const what = path ? `'${path}' 화면` : `resource '${resource}'`;
+      throw new NotFoundException(`${what} 메타가 없어요. 메뉴를 먼저 등록하면 보여요.`);
     }
     return meta;
   }

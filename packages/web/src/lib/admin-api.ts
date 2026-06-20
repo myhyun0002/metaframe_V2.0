@@ -266,6 +266,8 @@ export interface ColumnInput {
   refEntity?: string | null;
   refValueField?: string | null;
   refDisplayField?: string | null;
+  // 선택 시 다중 필드 자동 채움의 명시 매핑(JSON 문자열 `{현재컬럼:팝업필드}`). null=동명 컬럼 자동만.
+  refFieldMap?: string | null;
 }
 
 /** 빌더가 보내는 버튼 생성/수정 본문 — 백엔드 NewMenuButton 중 빌더가 다루는 필드(텍스트는 용어로 따로). */
@@ -283,6 +285,13 @@ export interface ButtonInput {
 /** 선택한 화면(SCREEN) 메뉴의 현재 컬럼·버튼 메타를 받아 셋업 탭 목록에 그린다. 실패는 throw(호출측 3상태). */
 export async function fetchScreenMeta(path: string): Promise<ScreenMeta> {
   const res = await apiFetch(`/api/menus/screen?path=${encodeURIComponent(path)}`, { cache: 'no-store' });
+  return unwrap<ScreenMeta>(res);
+}
+
+/** resource_url(예 /data/:entity)로 화면 메타를 받는다 — lookup 팝업이 대상 엔티티 화면을 그대로 쓸 때.
+ *  그 resource 를 가진 화면이 없으면 throw(호출측이 잡아 기본 2칸 팝업으로 폴백한다). */
+export async function fetchScreenMetaByResource(resourceUrl: string): Promise<ScreenMeta> {
+  const res = await apiFetch(`/api/menus/screen?resource=${encodeURIComponent(resourceUrl)}`, { cache: 'no-store' });
   return unwrap<ScreenMeta>(res);
 }
 

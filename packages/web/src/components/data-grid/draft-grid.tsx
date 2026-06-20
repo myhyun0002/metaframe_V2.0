@@ -1240,6 +1240,12 @@ export function DraftGrid({
               // 피커 류(select·date)는 어떤 진입이든 즉시 피커를 연다(목록/달력까지 1동작).
               autoFocusOpen: ft.edit.picker,
               lookup: def.lookup, // lookup 위젯이 팝업 그리드를 띄울 참조 소스
+              // lookup 선택 행을 현재 행 동명 컬럼(+명시 매핑)에 한 번에 채운다 — setCell 다중은 커밋 시 undo 1동작.
+              mergeRow: (values) => {
+                for (const [k, v] of Object.entries(values)) setCell(row.clientId, k, v);
+              },
+              gridColumnKeys: columns.map((c) => c.key),
+              refFieldMap: def.refFieldMap,
             });
           } else {
             // 평시=값만 표시(드래프트 원시 문자열). 배경·텍스트 색은 td(fill)가 칠하고,

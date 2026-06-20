@@ -82,6 +82,22 @@ const validateTermKey = (value: CellValue): string | null =>
 const validateInt = (value: CellValue): string | null =>
   str(value) === '' || /^-?\d+$/.test(str(value)) ? null : ce.intInvalid;
 
+// 채움 매핑(ref_field_map) — 비우면 OK(동명 자동만), 적으면 문자열→문자열 JSON 객체여야 한다.
+function validateRefFieldMap(value: CellValue): string | null {
+  const v = str(value);
+  if (v === '') return null;
+  try {
+    const parsed = JSON.parse(v) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return ce.refFieldMapInvalid;
+    if (!Object.values(parsed as Record<string, unknown>).every((x) => typeof x === 'string')) {
+      return ce.refFieldMapInvalid;
+    }
+    return null;
+  } catch {
+    return ce.refFieldMapInvalid;
+  }
+}
+
 // 순서 셀(gridRank·searchRank·sortRank) 검증기 팩토리 — 그 필드 key 를 잡아 같은 그리드 형제 행과 비교한다.
 // 0/빈칸 = 숨김(여러 개 허용). 음수 금지. 양수는 같은 필드 안에서 유일해야 한다(컬럼 순서가 결정적이게).
 const validateRank =
@@ -165,6 +181,8 @@ function columnsFor(mode: SetupMode, codes: CodeMap, groups: CodeGroup[]): GridC
       { key: 'refEntity', header: f.refEntity, hint: f.refEntityHint, editor: 'text', width: 150, align: 'left' },
       { key: 'refValueField', header: f.refValueField, hint: f.refValueFieldHint, editor: 'text', width: 130, align: 'left' },
       { key: 'refDisplayField', header: f.refDisplayField, hint: f.refDisplayFieldHint, editor: 'text', width: 130, align: 'left' },
+      // 다중 채움 명시 매핑(JSON) — lookup 선택 시 동명 외 컬럼을 매핑한다. 비우면 동명 자동만.
+      { key: 'refFieldMap', header: f.refFieldMap, hint: f.refFieldMapHint, editor: 'text', width: 160, align: 'left', validate: validateRefFieldMap },
       { key: 'sortRank', header: f.sortRank, hint: f.sortRankHint, editor: 'number', width: 100, align: 'center', validate: validateRank('sortRank') },
       { key: 'reverseSort', header: f.reverseSort, editor: 'checkbox', width: 90, align: 'center' },
     ];
@@ -212,6 +230,7 @@ function toRow(col: ColumnMeta, mode: SetupMode): GridRowEnvelope {
         refEntity: col.refEntity ?? '',
         refValueField: col.refValueField ?? '',
         refDisplayField: col.refDisplayField ?? '',
+        refFieldMap: col.refFieldMap ?? '',
         sortRank: numStr(col.sortRank),
         reverseSort: col.reverseSort,
       },
@@ -315,6 +334,7 @@ function toPatch(values: RowValues, mode: SetupMode): Partial<Omit<ColumnInput, 
       refEntity: nullStr(values.refEntity),
       refValueField: nullStr(values.refValueField),
       refDisplayField: nullStr(values.refDisplayField),
+      refFieldMap: nullStr(values.refFieldMap),
     };
   }
   return {

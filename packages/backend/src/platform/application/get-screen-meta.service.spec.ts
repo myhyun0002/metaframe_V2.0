@@ -81,6 +81,7 @@ function column(over: Partial<MenuColumn> & Pick<MenuColumn, 'id' | 'name'>): Me
     refEntity: null,
     refValueField: null,
     refDisplayField: null,
+    refFieldMap: null,
     ...over,
   };
 }
@@ -138,6 +139,26 @@ describe('GetScreenMetaService', () => {
 
     expect(meta).toBeNull();
     expect(cache.setScreenCalls).toBe(0);
+    expect(repo.findColumnsByMenuId).not.toHaveBeenCalled();
+  });
+
+  it('executeByResource 는 resource_url 로 메뉴를 찾아 같은 조립을 태운다', async () => {
+    const cache = new FakeCache();
+    const repo = fakeRepo({ findMenuByResourceUrl: jest.fn().mockResolvedValue(SCREEN) });
+    const service = new GetScreenMetaService(repo, cache, termMaps, fakeCodeMaps());
+
+    const meta = await service.executeByResource('/recommendations/brands');
+
+    expect(meta?.menu.path).toBe('/brands');
+    expect(repo.findMenuByResourceUrl).toHaveBeenCalledWith('/recommendations/brands');
+  });
+
+  it('executeByResource 는 그 resource 의 화면이 없으면 null', async () => {
+    const cache = new FakeCache();
+    const repo = fakeRepo({ findMenuByResourceUrl: jest.fn().mockResolvedValue(null) });
+    const service = new GetScreenMetaService(repo, cache, termMaps, fakeCodeMaps());
+
+    expect(await service.executeByResource('/data/nope')).toBeNull();
     expect(repo.findColumnsByMenuId).not.toHaveBeenCalled();
   });
 

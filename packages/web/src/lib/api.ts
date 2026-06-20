@@ -113,6 +113,8 @@ export interface MenuColumn {
   refValueField?: string | null;
   // 참조측 표시 컬럼(lookup 그리드·셀에 보일 사람이 읽는 값). null=refValueField.
   refDisplayField?: string | null;
+  // 선택 시 다중 필드 자동 채움의 명시 매핑(JSON 문자열 `{현재컬럼:팝업필드}`). null=동명 컬럼 자동만.
+  refFieldMap?: string | null;
 }
 
 /** 버튼이 놓이는 4분면 위치 — 그리드 묶음(검색폼·표·페이저) 기준 상/하 × 좌/우(코드그룹 BUTTON_POSITION). */

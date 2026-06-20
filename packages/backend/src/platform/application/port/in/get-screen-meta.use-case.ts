@@ -8,4 +8,7 @@ export const GET_SCREEN_META_USE_CASE = Symbol('GET_SCREEN_META_USE_CASE');
  */
 export interface GetScreenMetaUseCase {
   execute(path: string): Promise<ScreenMeta | null>;
+  // resource_url(예 /data/:entity)로 화면 메타를 찾는다 — lookup 팝업이 대상 엔티티 화면을 그대로 재사용할
+  // 때 쓴다. 그 resource 를 가진 메뉴를 찾아 같은 조립(execute)을 태운다. 없으면 null.
+  executeByResource(resourceUrl: string): Promise<ScreenMeta | null>;
 }

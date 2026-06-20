@@ -403,6 +403,8 @@ export const messages = {
         refValueFieldHint: '선택 시 셀에 들어갈 참조측 컬럼. 비우면 대상 엔티티 id.',
         refDisplayField: '참조 표시 필드',
         refDisplayFieldHint: '셀·팝업에 보일 사람이 읽는 참조측 컬럼. 비우면 값 필드와 같아요.',
+        refFieldMap: '채움 매핑',
+        refFieldMapHint: 'lookup 선택 시 다중 채움 명시 매핑. JSON `{"현재컬럼":"팝업필드"}`. 비우면 동명 컬럼만 자동으로 채워져요.',
         sortRank: '정렬 순위',
         sortRankHint: '가장 작은 순위 1개가 화면 기본 정렬이 돼요(숨김 컬럼도 가능). 비우면 기본 정렬 없음.',
         reverseSort: '기본 내림차순',
@@ -425,6 +427,7 @@ export const messages = {
         intInvalid: '숫자만 입력해 주세요.',
         rankNegative: '순서는 0 이상이어야 해요. 0=숨김, 1부터 표시 순서예요.',
         rankDuplicate: (rank: number) => `순서 ${rank} 이 중복됐어요. 컬럼마다 다른 순서를 주세요(0/빈칸=숨김은 여러 개 가능).`,
+        refFieldMapInvalid: '`{"현재컬럼":"팝업필드"}` 형식의 JSON 이어야 해요(값은 문자열). 비우면 동명 자동만.',
       },
       confirmDelete: '이 컬럼을 삭제할까요?',
       toast: {

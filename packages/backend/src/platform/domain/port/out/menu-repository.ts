@@ -65,6 +65,7 @@ export interface NewMenuColumn {
   refEntity?: string | null;
   refValueField?: string | null;
   refDisplayField?: string | null;
+  refFieldMap?: string | null;
 }
 
 export type MenuColumnPatch = Partial<Omit<NewMenuColumn, 'menuId'>>;
@@ -134,6 +135,9 @@ export interface MenuRepository {
   findAllMenus(): Promise<Menu[]>;
   findMenuById(id: string): Promise<Menu | null>;
   findMenuByPath(path: string): Promise<Menu | null>;
+  // resource_url(예 /data/:entity)로 화면 메뉴를 찾는다 — lookup 팝업이 refUrl/refEntity 로 대상 화면을
+  // 찾을 때 쓴다. 같은 resource 를 여러 메뉴가 가리키면 첫 매칭을 돌려준다(없으면 null).
+  findMenuByResourceUrl(resourceUrl: string): Promise<Menu | null>;
   findColumnsByMenuId(menuId: string): Promise<MenuColumn[]>;
   findButtonsByMenuId(menuId: string): Promise<MenuButton[]>;
 

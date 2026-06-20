@@ -59,6 +59,7 @@ function renderWidget(
     onChange,
     options,
     placeholder: filter.label,
+    lookup: filter.lookup,
   });
 }
 

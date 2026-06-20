@@ -8,6 +8,7 @@ import {
 } from '@metaframe/web/lib/grid/field-types';
 import { omitIgnoredOnSave, type GridColumn as UnifiedGridColumn } from '@metaframe/web/lib/grid/types';
 import { lookupSourceOf, type LookupSource } from '@metaframe/web/lib/grid/lookup';
+import { parseRefFieldMap, type RefFieldMap } from '@metaframe/web/lib/grid/lookup-fill';
 import type { MenuColumn } from '@metaframe/web/lib/api';
 
 /**
@@ -35,6 +36,7 @@ export interface GridColumn {
   ignoreOnSave: boolean; // true=저장 payload 에서 이 컬럼 키 제외(표시·편집은 유지) — 행 식별 필드는 면제
   options?: Option[]; // select 류 선택지 — 메타 refType/refName 바인딩을 해석한 결과
   lookup?: LookupSource | null; // lookup 위젯의 팝업 소스 — 참조 메타(refUrl/refEntity 등)를 해석한 결과
+  refFieldMap?: RefFieldMap | null; // lookup 선택 시 다중 필드 채움의 명시 매핑(현재컬럼→팝업필드) — null=동명 자동만
 }
 
 /** 화면 초기(기본) 정렬 — URL 에 명시 sort 가 없을 때 쓸 정렬 키·방향. */
@@ -109,6 +111,7 @@ export function toGridColumns(columns: Array<Omit<MenuColumn, 'menuId'>>): GridC
       ignoreOnSave: c.ignoreOnSave,
       options: resolveOptions(c),
       lookup: lookupSourceOf(c),
+      refFieldMap: parseRefFieldMap(c.refFieldMap),
     }));
 }
 
@@ -129,6 +132,7 @@ export interface SearchFilter {
   // 바인딩 이름(메타 ref_name) — 정적 해석(options)이 비었을 때 등록된 동적 소스(OptionSource) 룩업 키.
   refName: string | null;
   pending?: boolean; // 옵션 소스 미연결(미등록 바인딩) — 검색폼이 동적 소스 룩업 후에도 없으면 준비 중 안내로 그린다
+  lookup?: LookupSource | null; // lookup 검색 위젯의 팝업 소스 — 편집 lookup 과 같은 참조 메타 해석 결과(미설정이면 위젯이 안내)
 }
 
 /** 이 검색 위젯 키가 지금 검색폼에 실제로 그려지는 위젯인지(미구현 키는 조회셋업이 경고로 안내). */
@@ -183,6 +187,7 @@ export function toSearchFilters(columns: Array<Omit<MenuColumn, 'menuId'>>): Sea
         options,
         refName: c.refName,
         pending: c.refName !== null && options === undefined,
+        lookup: lookupSourceOf(c),
       };
     })
     .filter((f): f is SearchFilter => f !== null);

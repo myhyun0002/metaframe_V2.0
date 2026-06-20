@@ -66,6 +66,7 @@ export function columnFields(
     refEntity: orm.refEntity,
     refValueField: orm.refValueField,
     refDisplayField: orm.refDisplayField,
+    refFieldMap: orm.refFieldMap,
   };
 }
 
@@ -111,6 +112,7 @@ export function assignNewColumnFields(
   orm.refEntity = input.refEntity ?? null;
   orm.refValueField = input.refValueField ?? null;
   orm.refDisplayField = input.refDisplayField ?? null;
+  orm.refFieldMap = input.refFieldMap ?? null;
 }
 
 export const MenuMapper = {

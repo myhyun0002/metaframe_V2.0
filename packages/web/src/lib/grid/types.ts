@@ -43,6 +43,7 @@ export interface GridColumn {
   editor?: string | null; // 필드 타입 레지스트리 키 — 셀 렌더·편집 위젯·붙여넣기·잠금을 그 def 가 정한다
   options?: Option[]; // select 류 선택지
   lookup?: LookupSource | null; // lookup 위젯의 팝업 소스 — 참조 메타(refUrl/refEntity 등)를 해석한 결과
+  refFieldMap?: Record<string, string> | null; // lookup 선택 시 다중 필드 채움의 명시 매핑(현재컬럼→팝업필드)
 
   // 같은 행의 다른 값에 따라 선택지가 달라지는 셀(예: 바인딩 종류에 따른 선택지 세트 목록). options 보다 우선.
   optionsFor?: (values: RowValues) => Option[];

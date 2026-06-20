@@ -49,6 +49,10 @@ export interface EditRenderProps {
   disabled?: boolean; // modeless(토글) 위젯 전용 — 잠금 셀 비활성
   title?: string; // 잠금 사유 툴팁
   lookup?: LookupSource | null; // lookup 위젯 전용 — 팝업 그리드 소스(참조 메타 해석 결과·미설정이면 안내)
+  // lookup 위젯 전용 — 선택 행을 현재 편집 행 여러 컬럼에 한 번에 쓴다(동명+ref_field_map). 미전달=단일값만.
+  mergeRow?: (values: Record<string, CellValue>) => void;
+  gridColumnKeys?: string[]; // 현재 그리드 컬럼 key 목록 — lookup 다중 채움의 동명 매칭 대상(mergeRow 동반)
+  refFieldMap?: Record<string, string> | null; // lookup 다중 채움 명시 매핑(현재컬럼→팝업필드)
 }
 
 /** 검색 위젯 렌더 프롭 — 한 컬럼이 URL 키 1~2개(keys)의 값을 키별로 읽고 쓴다. */
@@ -59,6 +63,7 @@ export interface SearchRenderProps {
   onChange: (key: string, value: string) => void;
   options?: Option[];
   placeholder: string;
+  lookup?: LookupSource | null; // lookup 검색 위젯 전용 — 팝업 소스(참조 메타 해석 결과·미설정이면 안내)
 }
 
 /** 한 필드 타입의 모든 표면 정의. capability(edit·paste·search·validate)는 옵셔널 — 없으면 그 표면에 안 나온다. */

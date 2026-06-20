@@ -94,6 +94,11 @@ export class TypeOrmMenuRepository implements MenuRepository {
     return row ? MenuMapper.toMenu(row) : null;
   }
 
+  async findMenuByResourceUrl(resourceUrl: string): Promise<Menu | null> {
+    const row = await this.menus.findOne({ where: { resourceUrl, domainId: this.tenant.domainId() } });
+    return row ? MenuMapper.toMenu(row) : null;
+  }
+
   async findColumnsByMenuId(menuId: string): Promise<MenuColumn[]> {
     const rows = await this.columns.find({ where: { menuId, domainId: this.tenant.domainId() } });
     return rows.map((row) => MenuMapper.toColumn(row));

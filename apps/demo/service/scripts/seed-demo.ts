@@ -250,7 +250,12 @@ const SAMPLE_CATEGORY_ENTITY: EntitySeedSpec = {
     resourceUrl: '/data/sample_category',
     saveUrl: '/data/sample_category/bulk',
   },
-  columns: [{ name: 'name', description: '분류명', colType: 'string', nullable: false, rank: 1 }],
+  // name(분류명) + code(분류코드) — 두 컬럼이라 lookup 팝업이 2칸 fallback 이 아니라 이 화면대로(구성 가능
+  // 팝업) 그려지고, code 는 sample_doc 의 동명 컬럼 자동 채움 표본이 된다.
+  columns: [
+    { name: 'name', description: '분류명', colType: 'string', nullable: false, rank: 1 },
+    { name: 'code', description: '분류코드', colType: 'string', nullable: true, rank: 2 },
+  ],
 };
 
 const SAMPLE_FILE_ENTITY: EntitySeedSpec = {
@@ -276,10 +281,14 @@ const SAMPLE_FILE_ENTITY: EntitySeedSpec = {
       refValueField: 'id',
       refDisplayField: 'name',
     },
-    { name: 'score', description: '점수 범위', colType: 'text', nullable: true, rank: 4 },
-    { name: 'period', description: '기간', colType: 'text', nullable: true, rank: 5 },
-    { name: 'status', description: '상태', colType: 'string', nullable: true, rank: 6 },
-    { name: 'memo', description: '메모', colType: 'text', nullable: true, rank: 7 },
+    // 분류 선택 시 자동 채움 표본 — code 는 sample_category.code 와 동명(자동 매칭), categoryLabel 은 이름이
+    // 달라 category 컬럼의 ref_field_map 명시 매핑(categoryLabel←name)으로 채워진다.
+    { name: 'code', description: '분류코드', colType: 'string', nullable: true, rank: 4 },
+    { name: 'categoryLabel', description: '분류표시', colType: 'string', nullable: true, rank: 5 },
+    { name: 'score', description: '점수 범위', colType: 'text', nullable: true, rank: 6 },
+    { name: 'period', description: '기간', colType: 'text', nullable: true, rank: 7 },
+    { name: 'status', description: '상태', colType: 'string', nullable: true, rank: 8 },
+    { name: 'memo', description: '메모', colType: 'text', nullable: true, rank: 9 },
   ],
 };
 
@@ -316,9 +325,11 @@ async function seedGridSetupSamples(app: INestApplicationContext): Promise<void>
   const ds = app.get(DataSource);
   const menuId = `(SELECT id FROM menus WHERE name = 'sample_doc' LIMIT 1)`;
   // lookup 소스 행(분류) — 비어 있을 때만. id(uuid)·domain_id(홈 테넌트 1)는 앱 생성 컬럼이라 명시.
+  // 이름+코드 둘 다 채워 자동 채움(동명 code)·구성 가능 팝업(2칸 그리드)을 시각으로 실증한다.
   await ds.query(
-    `INSERT INTO sample_category (id, domain_id, name)
-     SELECT gen_random_uuid(), 1, v FROM (VALUES ('알파'), ('베타'), ('감마')) AS t(v)
+    `INSERT INTO sample_category (id, domain_id, name, code)
+     SELECT gen_random_uuid(), 1, v.name, v.code
+     FROM (VALUES ('알파', 'A'), ('베타', 'B'), ('감마', 'C')) AS v(name, code)
      WHERE NOT EXISTS (SELECT 1 FROM sample_category)`,
   );
   // 표본 문서 1행 — 분류(lookup 값=분류 id)·점수/기간 범위 envelope·상태 코드값을 채운다(비어 있을 때만).
@@ -329,9 +340,13 @@ async function seedGridSetupSamples(app: INestApplicationContext): Promise<void>
      WHERE NOT EXISTS (SELECT 1 FROM sample_doc)`,
   );
   // 편집기 특수 지정 — 분류=lookup(참조 메타)·점수=숫자범위·기간=날짜범위·상태=readonly 코드콤보.
+  // 분류 lookup: 행 선택 시 동명 code 는 자동, categoryLabel 은 ref_field_map 명시 매핑(←name)으로 채운다.
+  // 검색칸에서도 같은 팝업으로 분류를 고른다(search_editor='lookup'·search_rank).
   await ds.query(
     `UPDATE menu_columns SET grid_editor = 'lookup', ref_entity = 'sample_category',
-       ref_value_field = 'id', ref_display_field = 'name' WHERE name = 'category' AND menu_id = ${menuId}`,
+       ref_value_field = 'id', ref_display_field = 'name', ref_field_map = '{"categoryLabel":"name"}',
+       search_rank = 2, search_editor = 'lookup', search_oper = 'eq'
+       WHERE name = 'category' AND menu_id = ${menuId}`,
   );
   await ds.query(`UPDATE menu_columns SET grid_editor = 'numberRangePair' WHERE name = 'score' AND menu_id = ${menuId}`);
   await ds.query(`UPDATE menu_columns SET grid_editor = 'dateRangePair' WHERE name = 'period' AND menu_id = ${menuId}`);

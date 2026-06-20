@@ -97,4 +97,6 @@ export interface MenuColumn {
   refValueField: string | null;
   // 참조측 표시 컬럼 — 조회가 원본 식별자 대신(곁들여) 띄울 사람이 읽는 값.
   refDisplayField: string | null;
+  // 선택 시 다중 필드 자동 채움의 명시 매핑(JSON 문자열 `{현재컬럼:팝업필드}`). null=동명 컬럼 자동만.
+  refFieldMap: string | null;
 }

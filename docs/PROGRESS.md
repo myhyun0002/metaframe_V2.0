@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-06-21 · lookup 고도화 — 구성 가능 팝업·선택 시 행 다중 채움·검색 lookup (ADR 0108·s1~s5)
+
+- **무엇을**: ADR 0104 공통 LookupModal 의 (자동 2칸·단일값·검색 보류)를 설계대로 끌어올렸다. 전부 additive — 미지정 시 기존 동작 보존. keystone 3종 전부 코드 실측으로 전제 확인 후 구현(설계대로).
+  - **s1 구성 가능 팝업**: LookupModal 이 열릴 때 `resourceUrl` 로 대상 엔티티 자체 화면 메타를 시도 로드(`fetchScreenMetaByResource`)해 `toGridColumns`/`toSearchFilters` 로 그 화면대로 그린다(못 찾으면 표시/값 2칸 fallback·비파괴). 백엔드: menu out-port `findMenuByResourceUrl`·`GetScreenMeta.executeByResource`·컨트롤러 `GET /menus/screen?resource=`(택일·`?path=` 불변). 별도 팝업 빌더 0 — 그 엔티티 화면 컬럼/검색 셋업이 곧 팝업 구성.
+  - **s2 선택 시 행 다중 필드 채움**: 순수 `lib/grid/lookup-fill.ts`(`resolveLookupFill` 명시 매핑 우선→동명→없는 컬럼/필드 무시·`parseRefFieldMap`). `EditRenderProps.mergeRow`/`gridColumnKeys`/`refFieldMap` additive·`LookupModal.onPick(value,displayText,row?)` 3인자 additive·draft-grid 가 mergeRow 를 setCell 다중으로 구현(편집 진입-전 스냅샷 1개라 커밋 시 undo 1동작 자동 묶임). 신규 DB 컬럼 `ref_field_map`(varchar·JSON·`menu_columns`/`menu_detail_columns`·ORM/도메인/매퍼/port 전파·마이그레이션 0).
+  - **s3 검색 lookup**: `lookup` 필드 def 에 search capability 추가(`SearchLookup`=같은 LookupModal 공유)·`SearchFilter.lookup`/`SearchRenderProps.lookup` additive·`toSearchFilters` 가 `lookupSourceOf` 로 채움·`search-filters.tsx` 가 lookup 전달·`SEARCH_FIELD_EDITOR` 시드 +`lookup`(0104 가 보류한 검색 死메타 해소).
+  - **s4 빌더**: 컬럼셋업 grid 모드에 `ref_field_map` 입력칸(JSON·`validateRefFieldMap`)·검색 lookup 은 `searchEditor='lookup'` + 같은 ref* 공유(별도 입력 없음).
+  - **s5 데모 시드**: sample_category 에 `code` 추가(2칸 그리드=구성 가능 팝업 실증)·sample_doc 에 `code`(동명 자동)·`categoryLabel`(ref_field_map `{"categoryLabel":"name"}` 명시) 추가·category 컬럼 `search_editor='lookup'`. fresh seed 절차는 demo-db-reset 메모.
+- **검증결과**: 완료 게이트 전부 green — build(tsc→dist 실재)·test **291**(+5: executeByResource ok/null·resolveLookupFill/parseRefFieldMap)·test:it **268**·depcruise(L2 0·268+115)·dist 실재·web .mjs **150**(+5 lookup-fill)·demo:check(next build exit0·CSS 경고는 기존 I-52 Pretendard). 死메타0: 순수 fill 단위로 다중 주입 못박음·검색 lookup def 등록(isImplementedWidget)·by-resource 화면 메타 it. **화면 미확인**(§5.2·web-gate-blindspot — 팝업이 화면대로 렌더·선택 행 다중 주입·검색 픽은 데모 fresh seed 후 사용자).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **데모 fresh seed 후 사용자 시각 검증(§5.2)** — ① sample_doc 분류 셀 편집→팝업이 sample_category 화면대로(name+code 2칸) ② 행 선택→category(=id)·code(동명 자동)·categoryLabel(ref_field_map)·읽기 표시명 ③ 검색칸 분류 lookup 픽→필터 적용. 후속 후보: refEntity 등록 엔티티 드롭다운·resource 다대일 선택 UI·범위 date 피커 승격.
+
+---
+
 ## 2026-06-21 · 그리드 셀 mousedown 가드에 포털 모달 예외 추가 (파일/lookup 모달 즉시 닫힘 버그)
 
 - **무엇을**: `draft-grid` 의 `onCellMouseDown` 가드 selector(`[data-radix-popper-content-wrapper],[role="listbox"]`)에 `[role="dialog"]` 를 더했다. radix Dialog(파일·lookup 팝업)는 포털이라 DOM 은 body 에 있지만 React 이벤트는 셀로 버블한다 — 모달 안 클릭이 `commitEdit(null)` 을 타고 활성 편집을 커밋, 그 리렌더가 모달을 즉시 언마운트해 "열자마자 닫힘"으로 보이던 결함. 가드에 dialog 를 추가해 모달 내부 mousedown 만 셀 선택/커밋에서 제외(다른 셀 클릭 커밋은 그대로). DOM 가드 한 줄·메타/동작 변경 0·additive.

@@ -73,6 +73,16 @@ export class GetScreenMetaService implements GetScreenMetaUseCase {
     return meta;
   }
 
+  async executeByResource(resourceUrl: string): Promise<ScreenMeta | null> {
+    // resource 를 가진 메뉴를 먼저 찾아 그 path 로 조립을 위임한다(캐시·라벨·옵션 bake-in 경로 재사용).
+    const menu = await this.repository.findMenuByResourceUrl(resourceUrl);
+    if (!menu) {
+      this.logger.warn(`화면 메타 없음: resource=${resourceUrl}`);
+      return null;
+    }
+    return this.execute(menu.path);
+  }
+
   /** 용어 맵에 없는 키를 모아 한 번 warn 한다(없으면 조용). */
   private warnMissing(keys: string[], terms: TermMap): void {
     const missing = keys.filter((key) => !(key in terms));

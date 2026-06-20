@@ -332,6 +332,8 @@ const CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'select', description: '선택(드롭다운)', rank: 70 },
       { name: 'multiSelect', description: '다중 선택', rank: 80 },
       { name: 'code-combo', description: '코드 선택(공통코드)', rank: 90 },
+      // 참조 찾기(팝업) — 편집 lookup 과 같은 공통 팝업으로 검색칸에서 값을 고른다(컬럼 ref* 가 소스).
+      { name: 'lookup', description: '참조 찾기(팝업)', rank: 95 },
     ],
   },
   {

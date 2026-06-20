@@ -19,6 +19,7 @@ import { cn } from '@metaframe/web/lib/utils';
 import {
   registerFieldType,
   urlKeysByOp,
+  type CellValue,
   type DisplayCtx,
   type EditRenderProps,
   type FieldTypeDef,
@@ -42,6 +43,7 @@ import { fileIconFor } from '@metaframe/web/lib/grid/file-icon';
 import { FileUploadCell } from '@metaframe/web/components/data-grid/file-upload-cell';
 import { GridThumbnail } from '@metaframe/web/components/data-grid/grid-thumbnail';
 import { LookupModal } from '@metaframe/web/components/data-grid/lookup-modal';
+import { resolveLookupFill } from '@metaframe/web/lib/grid/lookup-fill';
 
 /**
  * 내장 필드 타입 정의·등록 — 모든 타입의 표시·편집·붙여넣기·검색 동작이 모이는 한 곳.
@@ -805,9 +807,16 @@ registerFieldType(rangePairDef('numberRangePair', 'number', true));
 registerFieldType(rangePairDef('dateRangePair', 'text', false));
 registerFieldType(rangePairDef('dateTimeRangePair', 'text', false));
 
+/** lookup 행 값(unknown)→셀 값(CellValue). null/undefined=빈문자열·boolean 유지·그 외 문자열화. */
+function toCellValue(v: unknown): CellValue {
+  if (v === null || v === undefined) return '';
+  return typeof v === 'boolean' ? v : String(v);
+}
+
 /** lookup 편집 셀 — 편집 진입 시 중앙 LookupModal(참조 메타 그리드)을 열어 행을 고르면 값이 역류한다.
  *  셀 값=refValueField 코드, 표시는 refDisplay(`__display`)/resolveCellText 가 사람이 읽는 값으로. 참조 메타가
- *  없으면 死박스 대신 안내(§7.6). 모달이 닫히면(선택·바깥·ESC) 그 셀을 커밋한다(값 유지·이동 없음). */
+ *  없으면 死박스 대신 안내(§7.6). 모달이 닫히면(선택·바깥·ESC) 그 셀을 커밋한다(값 유지·이동 없음).
+ *  선택 행은 현재 그리드 행의 동명 컬럼(+ref_field_map 명시 매핑)에도 한 번에 채운다(mergeRow·undo 1동작). */
 function LookupCell(p: EditRenderProps) {
   const [open, setOpen] = React.useState(!!p.autoFocusOpen);
   const src = p.lookup;
@@ -843,7 +852,57 @@ function LookupCell(p: EditRenderProps) {
         resourceUrl={src.resourceUrl}
         valueField={src.valueField}
         displayField={src.displayField}
-        onPick={(value) => p.onChange(value)} // 값 반영 — 커밋은 닫힘에서
+        onPick={(value, _displayText, row) => {
+          p.onChange(value); // lookup 컬럼 자신엔 valueField 코드(표시는 read 조인)
+          // 선택 행을 동명 컬럼(+명시 매핑)에 한 번에 채운다 — 편집 중 setCell 다중이라 커밋 시 undo 1동작.
+          if (row && p.mergeRow) {
+            const fill = resolveLookupFill(row, p.gridColumnKeys ?? [], p.refFieldMap);
+            const values: Record<string, CellValue> = {};
+            for (const [k, v] of Object.entries(fill)) values[k] = toCellValue(v);
+            p.mergeRow(values);
+          }
+        }}
+      />
+    </>
+  );
+}
+
+/** lookup 검색 위젯 — 편집 lookup 과 같은 중앙 팝업에서 값을 골라 필터 값(코드)으로 세팅한다. 참조 메타가
+ *  없으면 死박스 대신 안내(§7.6). 검색 버튼은 현재 값(코드)을 보이고 비면 placeholder 를 보인다. */
+function SearchLookup(p: SearchRenderProps) {
+  const key = p.keys[0];
+  const [open, setOpen] = React.useState(false);
+  const src = p.lookup;
+  const value = p.values[key] ?? '';
+  if (!src) {
+    return (
+      <div
+        className="flex h-10 items-center rounded-md border border-dashed border-input px-3 text-sm text-muted-foreground"
+        title={messages.grid.lookup.notConfigured}
+      >
+        {messages.grid.lookup.notConfigured}
+      </div>
+    );
+  }
+  return (
+    <>
+      <button
+        id={p.id}
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className={cn('truncate', !value && 'text-muted-foreground')}>{value || p.placeholder}</span>
+        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </button>
+      <LookupModal
+        open={open}
+        onOpenChange={setOpen}
+        titleNote={p.placeholder}
+        resourceUrl={src.resourceUrl}
+        valueField={src.valueField}
+        displayField={src.displayField}
+        onPick={(picked) => p.onChange(key, picked)}
       />
     </>
   );
@@ -857,6 +916,8 @@ registerFieldType({
   displayText: resolveCellText,
   edit: { render: (p) => <LookupCell {...p} />, picker: true, emptyValue: '' },
   paste: (c) => c.trim(), // 코드값 그대로(표시는 참조 해석)
+  // 검색칸에서도 같은 팝업으로 값을 고른다 — 선택 코드를 eq 필터로 보낸다(소스=컬럼 ref* 해석 결과).
+  search: { defaultOp: 'eq', urlKeys: urlKeysByOp, render: (p) => <SearchLookup {...p} /> },
 });
 
 /** badge/tag 공통 — 값을 secondary 배지로(빈 값은 빈칸). */
