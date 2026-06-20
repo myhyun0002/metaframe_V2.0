@@ -264,7 +264,18 @@ const SAMPLE_FILE_ENTITY: EntitySeedSpec = {
   columns: [
     { name: 'title', description: '제목', colType: 'string', nullable: false, rank: 1 },
     { name: 'attachment', description: '첨부파일', colType: 'file', nullable: true, rank: 2 },
-    { name: 'category', description: '분류', colType: 'string', nullable: true, rank: 3 },
+    // 분류 = sample_category 의 id(uuid)를 text 로 담는 참조 컬럼. 참조 메타를 엔티티 컬럼에 선언해
+    // 조회 시 표시명(name)이 category__display 로 인라인된다(읽기 모드에서 raw id 가 아닌 '알파' 표시).
+    {
+      name: 'category',
+      description: '분류',
+      colType: 'string',
+      nullable: true,
+      rank: 3,
+      refEntity: 'sample_category',
+      refValueField: 'id',
+      refDisplayField: 'name',
+    },
     { name: 'score', description: '점수 범위', colType: 'text', nullable: true, rank: 4 },
     { name: 'period', description: '기간', colType: 'text', nullable: true, rank: 5 },
     { name: 'status', description: '상태', colType: 'string', nullable: true, rank: 6 },

@@ -182,7 +182,8 @@ function arrayCorrelation(ref: RefSpec, index: number): { table: string; alias: 
   const value = assertSafeIdentifier(ref.valueField);
   const column = assertSafeIdentifier(ref.column);
   // 본 행 배열의 각 원소(text)가 참조측 매칭 컬럼과 같은 참조 행을 고른다(상관 서브쿼리).
-  const member = `${alias}.${value} = ANY(SELECT jsonb_array_elements_text(${arrayGuard(`${ALIAS}.${column}`)}))`;
+  // 참조키를 text 로 캐스팅해 매칭한다 — 원소는 text 라 참조키가 uuid·bigint 든 타입 충돌 없이 비교된다.
+  const member = `${alias}.${value}::text = ANY(SELECT jsonb_array_elements_text(${arrayGuard(`${ALIAS}.${column}`)}))`;
   return { table, alias, member };
 }
 
@@ -203,7 +204,8 @@ function applySingleDisplay<T extends ObjectLiteral>(
   const alias = assertSafeIdentifier(ref.displayAlias);
   const column = assertSafeIdentifier(ref.column);
   const { sql: scopeSql, params } = refScopeSql(j, scope, `ref_${index}`);
-  qb.leftJoin(table, j, `${j}.${value} = ${ALIAS}.${column}${scopeSql}`, params);
+  // 양쪽을 text 로 캐스팅해 매칭한다 — 본 컬럼이 참조키(uuid·bigint·text)를 text 로 담아도 타입 충돌이 없다.
+  qb.leftJoin(table, j, `${j}.${value}::text = ${ALIAS}.${column}::text${scopeSql}`, params);
   qb.addSelect(`${j}.${display}`, alias);
 }
 

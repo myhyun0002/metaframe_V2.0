@@ -45,7 +45,7 @@ import { EntityColumnDefOrmEntity } from '../persistence/entity-column-def.orm-e
 import { EntityDefOrmEntity } from '../persistence/entity-def.orm-entity';
 
 /** 테스트용 동적 테이블들 — 매 실행 전 깨끗이 지운다(동적 테이블은 synchronize 가 안 만지므로 수동). */
-const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders', 'it_tags', 'it_baskets', 'it_djl', 'it_djr', 'it_opts'];
+const IT_TABLES = ['it_widgets', 'it_counters', 'it_strict', 'it_refs', 'it_cust', 'it_orders', 'it_tags', 'it_baskets', 'it_djl', 'it_djr', 'it_opts', 'it_catsrc', 'it_docs'];
 
 /**
  * 동적 엔티티 엔진 통합 테스트 — 실제 Postgres('_test' DB)+Redis 위에서 엔진의 사활 경로 전부.
@@ -828,6 +828,55 @@ describe('dynamic-entity 통합 (전용 DataSource + EntitySchema 동적 등록)
     // 참조 컬럼 URL 키 검색은 표시명 부분일치로 내려간다(원본 code 가 아니라 cust_name 기준).
     const found = await data.getPage('it_orders', { cust_code: '에이스' });
     expect(found!.items.map((row) => row.title)).toEqual(['주문1']);
+  });
+
+  it('참조 표시 해석(uuid 식별자) — text 컬럼이 담은 참조 uuid id 가 표시명으로 읽힌다(lookup 읽기 표시·死 메타 아님)', async () => {
+    // 참조 대상(it_catsrc): id=uuid surrogate(기본 idType)·name=표시명. lookup 소스 표본과 같은 형상.
+    const catId = await seedEntity({
+      name: 'it_catsrc',
+      tableName: 'it_catsrc',
+      columns: [{ name: 'name', colType: 'string' }],
+    });
+    expect((await applyDdl.apply(catId, false))?.applied).toBe(true);
+
+    // 참조원(it_docs): category(string)가 it_catsrc.id(uuid)를 text 로 담고 표시는 name(값=uuid≠표시).
+    const docId = await seedEntity({
+      name: 'it_docs',
+      tableName: 'it_docs',
+      columns: [
+        { name: 'title', colType: 'string' },
+        {
+          name: 'category',
+          colType: 'string',
+          refEntity: 'it_catsrc',
+          refValueField: 'id',
+          refDisplayField: 'name',
+        },
+      ],
+    });
+    expect((await applyDdl.apply(docId, false))?.applied).toBe(true);
+
+    await data.saveBulk('it_catsrc', { created: [{ name: '알파' }, { name: '베타' }] });
+    // 저장된 분류의 uuid id 를 읽어 문서 category 에 text 로 담는다(lookup 편집기가 저장하는 꼴).
+    const cats = await data.getPage('it_catsrc', { sort: 'name', dir: 'asc' });
+    const alphaId = String(cats!.items.find((row) => row.name === '알파')!.id);
+    await data.saveBulk('it_docs', {
+      created: [
+        { title: '문서1', category: alphaId },
+        { title: '문서2', category: '00000000-0000-0000-0000-000000000000' },
+        { title: '문서3', category: null },
+      ],
+    });
+
+    const page = await data.getPage('it_docs', { sort: 'title', dir: 'asc' });
+    const display = (title: string): unknown =>
+      page!.items.find((row) => row.title === title)?.category__display;
+    // 매칭 행은 표시명(uuid 원값 아님), 없는 uuid·null 은 null 폴백 — uuid=varchar 캐스팅 조인이 실제로 돈 증거.
+    expect(display('문서1')).toBe('알파');
+    expect(display('문서2')).toBeNull();
+    expect(display('문서3')).toBeNull();
+    // 원본 식별자 컬럼(uuid text)은 응답에 그대로 남는다(인라인 추가만·비파괴).
+    expect(page!.items.find((row) => row.title === '문서1')?.category).toBe(alphaId);
   });
 
   it('배열 참조 표시 해석 — col_type array 컬럼이 다값 표시·EXISTS 검색을 구동한다(死 메타 아님)', async () => {

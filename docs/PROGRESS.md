@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-20 · I-60 수정 — lookup/참조 컬럼 읽기 표시를 표시 라벨로 (ADR 0106)
+
+- **무엇을**: 데모 시각 검증에서 발견된 I-60(lookup `category` 셀이 읽기 모드에서 raw uuid 노출)을 systematic-debugging 으로 근본부터 규명 후 한 사이클로 수정. **실측으로 두 원인 겹침**을 재현 스파이크로 확정:
+  - **원인①(데모 시드)**: 참조 메타가 entity_columns 아닌 menu_columns 에만(s3 SQL UPDATE) 박혀 `buildRefSpecs`(entity_columns ref 를 읽음)가 RefSpec 0개 → leftJoin 0 → `category__display` 부재 → `refDisplay` 가 raw 값 폴백.
+  - **원인②(엔진)**: lookup 이 저장하는 식별자(uuid)를 string 컬럼이 text 로 담아, 단일 참조 조인 ON `ref.id(uuid) = e.category(varchar)` 를 Postgres 가 거부(스파이크로 `operator does not exist: uuid = character varying` 확인). 0043 의 기존 it 는 업무키 text=text 만 검증해 이 경로가 안 드러났었다.
+  - **수정**: ⓐ엔진 `query-runner` 단일/배열 참조 매칭 키를 `::text` 로 캐스팅(`ref.{value}::text = e.{column}::text`·배열은 멤버 `a.{value}::text = ANY(...)`) — uuid·bigint·text 를 충돌 없이 흡수, text=text 기존 동작은 `text::text` 동치라 무변경. ⓑ데모 `sample_doc.category` 엔티티 컬럼에 ref*(refEntity='sample_category'·refValueField='id'·refDisplayField='name') 선언 — 참조 관계는 엔티티 성질이라 엔티티 컬럼이 단일 출처(sync 가 menu_columns 로 전파·표시·편집·검색 한 출처 구동). 데모 `seedGridSetupSamples` 의 menu_columns lookup SQL 은 비-fresh 재시드 보장 위해 유지.
+  - **web 코드 변경 0**: `refDisplay`/`resolveCellText` 는 행의 `${col}__display` 만 보면 되므로 백엔드가 실어주면 자동 표시.
+- **검증결과**: 완료 게이트 전부 green — build(tsc→dist 실재)·test **286**(백엔드 무변경)·test:it **268**(+3: dynamic-entity 엔티티 ref id→'알파' 전체 스택 1·query-runner-ref uuid 참조 표시/검색 2)·depcruise(L2 0·268+115)·dist 실재·web .mjs **145**(무변경)·demo:check(next build exit0·경고는 기존 I-52 Pretendard뿐). 死메타0: uuid 식별자 참조가 표시명으로 인라인·미매칭 null·표시명 검색을 it 로 못박음. **화면 미확인**(§5.2·web-gate-blindspot — 데모 fresh seed 후 분류 셀 '알파' 시각 확인은 사용자).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **그리드 셋업 s5 — 데모 시각 검증(사용자·§5.2)**: fresh seed 후 §11 성공 기준 전수(A 빌더 드롭다운 새 위젯·D readonly 코드콤보 라벨·B 범위 셀 편집/notBetween·E lookup 팝업 역류·**I-60 분류 셀 '알파' 읽기 표시**·F 비율·G 셋업 펼침 스크롤). 별도 후속: 검색 lookup 위젯·범위 date 피커 승격.
+
+---
+
 ## 2026-06-20 · 그리드 셋업 고도화 s4 — master-detail 분리 비율 + 셋업 펼침 컨테인 (ADR 0105 F/G)
 
 - **무엇을**: 스펙 s4(F splitRatio + G 셋업 펼침 레이아웃 컨테인)를 한 사이클로 구현. 전부 additive·동작 변경 0(비율 미지정=현행 5:5 보존).

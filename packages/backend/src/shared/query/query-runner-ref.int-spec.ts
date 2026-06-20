@@ -295,3 +295,98 @@ describe('query-runner 배열 참조 (TypeORM/Postgres)', () => {
     expect(page.items.map(display)).toEqual(['Apple', 'Apple, Banana', 'Cherry', null, null, null]);
   });
 });
+
+@Entity('q_cats')
+class QCatOrmEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
+  domain_id!: number;
+
+  @Column({ type: 'varchar' })
+  name!: string;
+}
+
+@Entity('q_papers')
+class QPaperOrmEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({ name: 'domain_id', type: 'bigint', transformer: bigintNumberTransformer })
+  domain_id!: number;
+
+  @Column({ type: 'varchar' })
+  title!: string;
+
+  // 분류 = q_cats 의 uuid id 를 text 로 담는다(lookup 편집기가 식별자를 저장하는 꼴).
+  @Column({ name: 'cat_id', type: 'varchar', nullable: true })
+  cat_id!: string | null;
+}
+
+describe('query-runner 단일 참조 — 본 컬럼(text)이 참조키(uuid)를 가리킬 때 타입 캐스팅 (TypeORM/Postgres)', () => {
+  let dataSource: DataSource;
+  let papers: Repository<QPaperOrmEntity>;
+  const scope = { domain_id: TENANT };
+
+  // cat_id(varchar) → q_cats.id(uuid) 로 매칭해 q_cats.name 을 cat_id__display 로 띄운다.
+  const refs: RefSpec[] = [
+    {
+      column: 'cat_id',
+      kind: 'single',
+      refTable: 'q_cats',
+      valueField: 'id',
+      displayField: 'name',
+      displayAlias: 'cat_id__display',
+    },
+  ];
+
+  let alphaId: string;
+
+  beforeAll(async () => {
+    dataSource = new DataSource(buildDataSourceOptions([QCatOrmEntity, QPaperOrmEntity]));
+    await dataSource.initialize();
+    await dataSource.synchronize(true);
+    papers = dataSource.getRepository(QPaperOrmEntity);
+  });
+
+  afterAll(async () => {
+    if (dataSource?.isInitialized) await dataSource.destroy();
+  });
+
+  beforeEach(async () => {
+    await dataSource.getRepository(QPaperOrmEntity).clear();
+    await dataSource.getRepository(QCatOrmEntity).clear();
+    const alpha = await dataSource.getRepository(QCatOrmEntity).save({ domain_id: TENANT, name: '알파' });
+    alphaId = alpha.id;
+    await papers.save([
+      { title: 'P1', cat_id: alpha.id, domain_id: TENANT },
+      { title: 'P2', cat_id: '00000000-0000-0000-0000-000000000000', domain_id: TENANT },
+      { title: 'P3', cat_id: null, domain_id: TENANT },
+    ]);
+  });
+
+  const display = (row: QPaperOrmEntity): unknown =>
+    (row as unknown as Record<string, unknown>).cat_id__display;
+
+  it('uuid 식별자 매칭 — text 컬럼이 담은 uuid 가 표시명으로 인라인된다(타입 충돌 0·미매칭 null)', async () => {
+    const page = await queryPage(papers, { orderBy: [{ field: 'title', dir: 'asc' }], size: 100 }, scope, refs);
+    // P1=알파(uuid 매칭), P2(없는 uuid)·P3(null)=null 폴백. 원본 식별자 컬럼은 그대로 남는다.
+    expect(page.items.map((row) => [row.title, display(row)])).toEqual([
+      ['P1', '알파'],
+      ['P2', null],
+      ['P3', null],
+    ]);
+    expect(page.items.find((row) => row.title === 'P1')?.cat_id).toBe(alphaId);
+  });
+
+  it('표시명 검색 — uuid 참조 컬럼도 표시명 부분일치(ILIKE)로 내려간다', async () => {
+    const page = await queryPage(
+      papers,
+      { where: [{ field: 'cat_id', op: 'ilike', value: '%알%' }], size: 100 },
+      scope,
+      refs,
+    );
+    expect(page.items.map((row) => row.title)).toEqual(['P1']);
+  });
+});
