@@ -16,6 +16,7 @@ function setup(all: EntityDef[]) {
     findAll: jest.fn().mockResolvedValue(all),
     findDefsPage: jest.fn().mockResolvedValue({ items: [], total: 0 }),
     findById: jest.fn((id: string) => Promise.resolve(all.find((d) => d.id === id) ?? null)),
+    findByName: jest.fn((name: string) => Promise.resolve(all.find((d) => d.name === name) ?? null)),
     findColumns: jest.fn().mockResolvedValue([{ name: 'title' }]),
     applyEntityChanges: jest.fn().mockResolvedValue(undefined),
     applyColumnChanges: jest.fn().mockResolvedValue(undefined),
@@ -68,5 +69,56 @@ describe('ManageEntityDefsService (엔티티 메타 관리)', () => {
     expect(crudPermissions.provisionForEntity).toHaveBeenCalledTimes(2);
     expect(crudPermissions.provisionForEntity).toHaveBeenCalledWith('orders');
     expect(crudPermissions.provisionForEntity).toHaveBeenCalledWith('items');
+  });
+
+  describe('setColumnRef (이름 기반 참조 메타 반영 — 死메타0 표시 조인 단일 출처)', () => {
+    it('엔티티·컬럼을 찾으면 그 컬럼만 참조 메타로 부분 갱신한다', async () => {
+      const { service, defs } = setup([def('sample_doc')]);
+      (defs.findColumns as jest.Mock).mockResolvedValue([
+        { id: 'c-category', name: 'category' },
+        { id: 'c-title', name: 'title' },
+      ]);
+
+      const result = await service.setColumnRef('sample_doc', 'category', {
+        refEntity: 'sample_category',
+        refValueField: 'id',
+        refDisplayField: 'name',
+      });
+
+      expect(result).toBe('ok');
+      expect(defs.applyColumnChanges).toHaveBeenCalledWith('e-sample_doc', {
+        created: [],
+        updated: [
+          {
+            id: 'c-category',
+            patch: { refEntity: 'sample_category', refValueField: 'id', refDisplayField: 'name' },
+          },
+        ],
+        deleted: [],
+      });
+    });
+
+    it('엔티티가 없으면 no-entity(저장소 쓰기 없음) — 시스템 화면 컬럼은 조용히 흘려보낸다', async () => {
+      const { service, defs } = setup([]);
+      const result = await service.setColumnRef('not_an_entity', 'category', {
+        refEntity: 'x',
+        refValueField: null,
+        refDisplayField: null,
+      });
+      expect(result).toBe('no-entity');
+      expect(defs.applyColumnChanges).not.toHaveBeenCalled();
+    });
+
+    it('컬럼이 없으면 no-column(저장소 쓰기 없음) — 미동기화 컬럼은 조용히 흘려보낸다', async () => {
+      const { service, defs } = setup([def('sample_doc')]);
+      (defs.findColumns as jest.Mock).mockResolvedValue([{ id: 'c-title', name: 'title' }]);
+      const result = await service.setColumnRef('sample_doc', 'category', {
+        refEntity: 'sample_category',
+        refValueField: 'id',
+        refDisplayField: 'name',
+      });
+      expect(result).toBe('no-column');
+      expect(defs.applyColumnChanges).not.toHaveBeenCalled();
+    });
   });
 });

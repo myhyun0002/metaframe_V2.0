@@ -76,6 +76,8 @@ export interface MenuColumn {
   name: string;
   // 명시 용어 키(예 'label.price'). null=관례 키 label.{name} 파생. 빌더가 편집한다.
   term: string | null;
+  // 컬럼 설명(이 컬럼/조회가 무엇인지). 헤더 도움말 툴팁·검색 라벨 힌트로 보인다. null=설명 없음.
+  description: string | null;
   // 해석된 헤더 라벨(백엔드가 용어 레지스트리에서 baked-in). 엔진은 이것만 본다.
   label: string;
   colType: 'string' | 'number' | 'boolean' | 'date' | 'datetime';

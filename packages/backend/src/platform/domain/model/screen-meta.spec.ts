@@ -33,6 +33,7 @@ function column(over: Partial<MenuColumn> & Pick<MenuColumn, 'id' | 'name'>): Me
   return {
     menuId: 'brands',
     term: null,
+    description: null,
     label: '',
     colType: 'string',
     rank: 0,

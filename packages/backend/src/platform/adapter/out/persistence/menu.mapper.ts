@@ -40,6 +40,7 @@ export function columnFields(
   return {
     name: orm.name,
     term: orm.term,
+    description: orm.description,
     label: '',
     colType: orm.colType as ColType,
     rank: orm.rank,
@@ -85,6 +86,7 @@ export function assignNewColumnFields(
   orm.updaterId = principalId;
   orm.name = input.name;
   orm.term = input.term ?? null;
+  orm.description = input.description ?? null;
   orm.colType = input.colType ?? 'string';
   orm.rank = input.rank ?? 0;
   orm.virtualField = input.virtualField ?? false;

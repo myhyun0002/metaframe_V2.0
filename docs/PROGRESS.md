@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-06-20 · 빌더 UX 보강 묶음 — 모달 닫힘 가드·컬럼 설명·분리 비율 UI·lookup 소스 UI (ADR 0107)
+
+- **무엇을**: 그리드 셋업 고도화(0102~0106) 후속 빌더 UX 갭 4종을 한 사이클로 구현. 전부 additive·도메인 중립·死메타0.
+  - **① 파일 모달 focus-outside 닫힘 가드**: `ActionModal` 에 옵셔널 dismiss 패스스루(`onFocusOutside`·`onInteractOutside`·`onPointerDownOutside`→Radix Dialog.Content) 추가(미전달=기본 닫힘 불변). `FileUploadCell` 이 [파일 선택]→OS 파일창 떠 있는 동안(`pickingRef`)만 `preventDefault`, 파일창 닫혀 창 포커스 복귀(window focus·input change)에 해제 → 파일창 중 모달 유지·기존 닫힘(ESC·바깥클릭·X·[닫기]) 불변.
+  - **② 컬럼 설명(description)**: menu_columns·menu_detail_columns ORM 의 기존 `description`(정의만) 소생 — **신규 DB 컬럼 0**. 도메인 `MenuColumn`·매퍼·`NewMenuColumn`·web `MenuColumn`·`ColumnInput` 노출 + 빌더 컬럼셋업(master) 설명 입력칸 + 표시(읽기 헤더 title 툴팁=read GridColumn.hint→draft-grid headerTitle·검색폼 라벨 title 힌트=SearchFilter.hint). 입력→PATCH→재조회→표시 한 체인.
+  - **③ 분리 비율 UI**: detail-setup 배치 드롭다운 옆 비율 입력칸(1~99·비우면 50)→blur·Enter 에 `updateMenu` PATCH(splitRatio·detailLayout 패턴 동형·실패 원복). `MenuInput.splitRatio` 추가(엔진은 0105 재사용).
+  - **④ lookup 소스 UI + entity_columns 정리**: 컬럼셋업(grid 모드)에 `refEntity`/`refValueField`/`refDisplayField` 텍스트 입력칸 추가→menu_columns 저장(web lookup 팝업 0104 소비). ★死메타 재발 방지: 참조 소비처 둘(팝업=menu_columns·표시 조인 buildRefSpecs=entity_columns)을 정리 — 빌더 저장 시 화면이 엔티티 화면(`entityOfMenu`)이면 web 가 같은 참조를 엔티티 컬럼에도 반영(신규 `PUT /entities/by-name/:name/columns/:column/ref`·엔티티/컬럼 없으면 no-op). web 가 menu↔entity 단일 출처라 오케스트레이션은 web·백엔드 모듈 경계 불변. 신규 in-port `setColumnRef`(ok/no-entity/no-column 단위 3).
+- **검증결과**: 완료 게이트 전부 green — build(tsc→dist 실재)·test **289**(+3 setColumnRef: ok/no-entity/no-column)·test:it **268**·depcruise(L2 0·268+115)·dist 실재·web .mjs **145**(무변경 — ①③④=DOM/오케스트레이션 글루·②=데이터 매핑·핵심 백엔드는 단위)·demo:check(next build exit0·경고는 기존 I-52 Pretendard). 死메타0: setColumnRef 엔티티 참조 반영 단위로 못박음·표시 조인 자체는 0043·0106 int. **화면 미확인**(§5.2·web-gate-blindspot — 모달 유지·헤더 툴팁·비율 변경·lookup 소스 표시명은 데모 시각=사용자).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: **데모 시각 검증(사용자·§5.2)**: fresh seed 후 — ① 파일 셀 편집 모달이 OS 파일창 떠도 안 닫힘 ② 컬럼 설명 입력→헤더 호버 툴팁·검색 라벨 호버 ③ 상세 셋업 비율 입력→master-detail 공간 비율 변경 ④ 그리드셋업 lookup 소스 입력→팝업 소스·읽기 표시명(엔티티 화면이면 entity_columns 자동 반영). 별도 후속(/design 필요): refEntity 등록 엔티티 드롭다운·구성 가능한 lookup 팝업 화면(팝업 칼럼/검색을 메타로).
+
+---
+
 ## 2026-06-20 · I-60 수정 — lookup/참조 컬럼 읽기 표시를 표시 라벨로 (ADR 0106)
 
 - **무엇을**: 데모 시각 검증에서 발견된 I-60(lookup `category` 셀이 읽기 모드에서 raw uuid 노출)을 systematic-debugging 으로 근본부터 규명 후 한 사이클로 수정. **실측으로 두 원인 겹침**을 재현 스파이크로 확정:

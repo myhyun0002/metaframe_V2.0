@@ -14,10 +14,12 @@ import {
   deleteColumn,
   deleteDetailColumn,
   fetchScreenMeta,
+  setEntityColumnRef,
   updateColumn,
   updateDetailColumn,
   type ColumnInput,
 } from '@metaframe/web/lib/admin-api';
+import { entityOfMenu } from '@metaframe/web/lib/menu-entity';
 import { draftGridButtons } from '@metaframe/web/lib/grid/buttons';
 import { searchEditorIssue } from '@metaframe/web/lib/grid/columns';
 import type { CellValue } from '@metaframe/web/lib/grid/field-types';
@@ -159,6 +161,10 @@ function columnsFor(mode: SetupMode, codes: CodeMap, groups: CodeGroup[]): GridC
       { key: 'gridEditor', header: f.gridEditor, hint: f.gridEditorHint, editor: 'select', options: codeOptions(codes, CODE_GROUP.gridEditor, f.gridEditorNone), width: 160 },
       { key: 'refType', header: fd.refType, editor: 'select', options: refTypeOptions(), width: 150 },
       { key: 'refName', header: f.refName, hint: f.refNameHint, editor: 'select', optionsFor: refNameOptionsFor(groups), width: 150 },
+      // lookup 소스(엔티티 참조) — gridEditor='lookup' 일 때 팝업·표시명을 정한다. 옵션 소스(refType/refName)와 별개.
+      { key: 'refEntity', header: f.refEntity, hint: f.refEntityHint, editor: 'text', width: 150, align: 'left' },
+      { key: 'refValueField', header: f.refValueField, hint: f.refValueFieldHint, editor: 'text', width: 130, align: 'left' },
+      { key: 'refDisplayField', header: f.refDisplayField, hint: f.refDisplayFieldHint, editor: 'text', width: 130, align: 'left' },
       { key: 'sortRank', header: f.sortRank, hint: f.sortRankHint, editor: 'number', width: 100, align: 'center', validate: validateRank('sortRank') },
       { key: 'reverseSort', header: f.reverseSort, editor: 'checkbox', width: 90, align: 'center' },
     ];
@@ -169,6 +175,7 @@ function columnsFor(mode: SetupMode, codes: CodeMap, groups: CodeGroup[]): GridC
     { key: 'rank', header: f.rank, editor: 'number', width: 100, align: 'center', validate: validateRank('rank') },
     { key: 'name', header: f.name, hint: f.nameHint, editor: 'key', width: 160, align: 'left', validate: validateName },
     { key: 'term', header: f.term, hint: f.termHint, editor: 'text', width: 150, align: 'left', validate: validateTermKey },
+    { key: 'description', header: f.description, hint: f.descriptionHint, editor: 'text', width: 180, align: 'left' },
     { key: 'colType', header: f.colType, editor: 'select', options: codeOptions(codes, CODE_GROUP.colType), width: 120 },
     { key: 'searchRank', header: f.searchRank, hint: f.searchRankHint, editor: 'number', width: 100, align: 'center', validate: validateRank('searchRank') },
     { key: 'gridRank', header: f.gridRank, hint: f.gridRankHint, editor: 'number', width: 100, align: 'center', validate: validateRank('gridRank') },
@@ -202,6 +209,9 @@ function toRow(col: ColumnMeta, mode: SetupMode): GridRowEnvelope {
         gridEditor: col.gridEditor ?? '',
         refName: col.refName ?? '',
         refType: col.refType ?? '',
+        refEntity: col.refEntity ?? '',
+        refValueField: col.refValueField ?? '',
+        refDisplayField: col.refDisplayField ?? '',
         sortRank: numStr(col.sortRank),
         reverseSort: col.reverseSort,
       },
@@ -212,6 +222,7 @@ function toRow(col: ColumnMeta, mode: SetupMode): GridRowEnvelope {
     {
       name: col.name,
       term: col.term ?? '',
+      description: col.description ?? '',
       colType: col.colType,
       // 컬럼 정의 자체 순서 — 0(미지정)은 빈칸으로 보여 노이즈를 줄인다(저장 시 다시 0).
       rank: col.rank ? String(col.rank) : '',
@@ -261,6 +272,7 @@ function toCreateInput(values: RowValues): ColumnInput {
   return {
     name: str(values.name),
     term: nullStr(values.term),
+    description: nullStr(values.description),
     colType: str(values.colType) as ColumnInput['colType'],
     rank: nullInt(values.rank) ?? 0,
     gridRank: nullInt(values.gridRank),
@@ -298,10 +310,16 @@ function toPatch(values: RowValues, mode: SetupMode): Partial<Omit<ColumnInput, 
       sortRank: nullInt(values.sortRank),
       reverseSort: values.reverseSort === true,
       ...refPatch(values),
+      // lookup 소스(엔티티 참조) — menu_columns 에 저장(웹 lookup 팝업·표시명). 엔티티 화면이면 commit 이
+      // 같은 값을 엔티티 컬럼에도 반영한다(표시 조인 단일 출처).
+      refEntity: nullStr(values.refEntity),
+      refValueField: nullStr(values.refValueField),
+      refDisplayField: nullStr(values.refDisplayField),
     };
   }
   return {
     term: nullStr(values.term),
+    description: nullStr(values.description),
     colType: str(values.colType) as ColumnInput['colType'],
     rank: nullInt(values.rank) ?? 0,
     searchRank: nullInt(values.searchRank),
@@ -385,6 +403,24 @@ export function ColumnSetup({
         }
       }
 
+      // lookup 소스 엔티티 반영 — 그리드셋업(master 스코프)에서 참조를 바꾼 컬럼을, 화면이 엔티티 화면이면
+      // 같은 참조로 엔티티 컬럼에도 맞춘다(표시 조인 buildRefSpecs 가 읽는 단일 출처·死메타 재발 방지).
+      // 엔티티/컬럼이 없으면 백엔드가 조용히 흘려보낸다(시스템 화면 컬럼=정상 no-op).
+      const entityName = mode === 'grid' && !detailId ? entityOfMenu(menu) : null;
+      if (entityName) {
+        for (const r of updated) {
+          try {
+            await setEntityColumnRef(entityName, str(r.values.name), {
+              refEntity: nullStr(r.values.refEntity),
+              refValueField: nullStr(r.values.refValueField),
+              refDisplayField: nullStr(r.values.refDisplayField),
+            });
+          } catch {
+            fail += 1;
+          }
+        }
+      }
+
       const fresh = await reload();
       router.refresh(); // RSC 엔진 화면(/brands 등) 갱신 → 즉시 반영
       if (fail === 0) toast.success(messages.builder.grid.toast.saved);
@@ -431,7 +467,7 @@ export function ColumnSetup({
         // 행 드래그 재정렬 — 드롭 시 그 모드의 순위 필드 드래프트에 1..N 재부여(저장으로 영속).
         // master=컬럼 정의 순서(rank)·search=검색 순서·grid=그리드 순서 — 3축 독립.
         reorder: { field: mode === 'master' ? 'rank' : mode === 'search' ? 'searchRank' : 'gridRank' },
-        newRow: () => ({ name: '', term: '', colType: 'string', rank: String(nextRank), searchRank: '', gridRank: String(nextGridRank), gridWidth: '' }),
+        newRow: () => ({ name: '', term: '', description: '', colType: 'string', rank: String(nextRank), searchRank: '', gridRank: String(nextGridRank), gridWidth: '' }),
       }}
     />
   );

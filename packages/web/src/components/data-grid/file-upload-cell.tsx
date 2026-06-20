@@ -30,9 +30,15 @@ import type { EditRenderProps } from '@metaframe/web/lib/grid/field-types/regist
  * 운영: 업로드 중에는 모달 셸이 스피너+"업로드 중…"으로 본문을 대신 그린다. 모달을 닫으면(바깥 클릭·ESC·닫기 X·
  *       [닫기]) 값을 유지한 채 편집을 끝낸다(취소=덮어쓰지 않음). 이전 temp 파일은 즉시 지우지 않는다(고아
  *       처리는 서버 GC 한 곳·undo 안전).
+ *
+ * 닫힘 가드: [파일 선택]→OS 파일창이 뜨면 모달이 포커스를 잃어 Radix 가 focus-outside 로 모달을 닫아버린다.
+ *       파일창이 떠 있는 동안만 ActionModal 의 dismiss 가드(onFocusOutside/onInteractOutside)로 닫힘을
+ *       막고, 파일창이 닫혀 창이 포커스를 돌려받으면 가드를 해제한다 — 기존 닫힘(ESC·바깥클릭·X·[닫기])은 불변.
  */
 export function FileUploadCell(p: EditRenderProps): React.ReactNode {
   const inputRef = React.useRef<HTMLInputElement>(null);
+  // OS 파일창이 떠 있는 동안 true — 그 사이의 focus-outside 닫힘만 막는다.
+  const pickingRef = React.useRef(false);
   const [open, setOpen] = React.useState<boolean>(!!p.autoFocusOpen);
   const [phase, setPhase] = React.useState<'idle' | 'uploading' | 'error'>('idle');
   const [message, setMessage] = React.useState('');
@@ -47,7 +53,21 @@ export function FileUploadCell(p: EditRenderProps): React.ReactNode {
   const env = parseFileEnvelope(p.value);
   const isEmpty = p.value === '' || p.value === null || p.value === undefined;
 
-  const openDialog = React.useCallback(() => inputRef.current?.click(), []);
+  // 파일창을 연다 — 그 사이의 모달 닫힘을 막고, 파일창이 닫혀 창이 포커스를 돌려받으면(선택·취소 모두) 가드를 푼다.
+  const openDialog = React.useCallback(() => {
+    pickingRef.current = true;
+    inputRef.current?.click();
+    const release = () => {
+      pickingRef.current = false;
+      window.removeEventListener('focus', release);
+    };
+    window.addEventListener('focus', release);
+  }, []);
+
+  // 파일창이 떠 있는 동안의 바깥 닫힘 시도만 막는다(미픽업 상태면 기본 닫힘 그대로 — ESC·바깥클릭·X 불변).
+  const guardDismiss = React.useCallback((event: Event): void => {
+    if (pickingRef.current) event.preventDefault();
+  }, []);
 
   // 고른 파일을 즉시 업로드한다 — 선택/교체/드롭이 모두 이 한 경로로 흐른다.
   async function upload(file: File): Promise<void> {
@@ -81,6 +101,7 @@ export function FileUploadCell(p: EditRenderProps): React.ReactNode {
 
   // 파일 다이얼로그 선택 — 고르면 업로드, 취소하면 모달을 유지한다(값 그대로).
   function onPick(event: React.ChangeEvent<HTMLInputElement>): void {
+    pickingRef.current = false; // 파일창이 닫혔다 — 가드 해제.
     const file = event.target.files?.[0];
     event.target.value = ''; // 같은 파일 재선택도 change 가 다시 뜨게 입력을 비운다.
     if (file) void upload(file);
@@ -140,6 +161,8 @@ export function FileUploadCell(p: EditRenderProps): React.ReactNode {
         status={status}
         statusText={{ loading: messages.grid.upload.uploading, error: '' }}
         size="lg"
+        onFocusOutside={guardDismiss}
+        onInteractOutside={guardDismiss}
         footer={
           <>
             {!isEmpty && (

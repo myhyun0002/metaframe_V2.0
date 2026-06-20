@@ -34,6 +34,8 @@ export interface MenuColumn {
   // 명시 용어 키(예 'label.price') — 헤더 라벨을 이 키로 해석한다. null 이면 관례 키 label.{name} 파생.
   // 여러 컬럼이 한 라벨을 공유하거나 name 과 다른 키를 쓸 때 빌더가 명시한다.
   term: string | null;
+  // 컬럼 설명(이 컬럼/조회가 무엇인지) — 헤더 도움말 툴팁·검색 라벨 힌트로 보인다. null 이면 설명 없음.
+  description: string | null;
   // 사람이 보는 컬럼 라벨(헤더 표시명). DB 에 저장하지 않고 용어 레지스트리에서 term(없으면 label.{name})
   // 키로 해석해 화면 메타 조립 때 채운다 — 미해석 원본 행에서는 빈 문자열, 미등록이면 ⚠ 마커.
   label: string;

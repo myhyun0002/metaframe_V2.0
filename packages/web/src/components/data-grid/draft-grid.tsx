@@ -1048,10 +1048,14 @@ export function DraftGrid({
         }}
         onCellMouseDown={onCellMouseDown}
         cellStateClass={(r, c) => cellStateClass(cellFill(r, c), selection.cellState(r, c))}
-        // 읽기 표시는 고정폭 컬럼의 헤더/셀 넘침 원문을 title 로 보인다(읽기 그리드 기존 동작).
+        // 읽기 표시 헤더 title — 컬럼 설명(description→hint)이 있으면 도움말 툴팁으로 보이고, 없으면
+        // 고정폭 컬럼의 헤더 넘침 원문을 보인다(읽기 그리드 기존 동작).
         headerTitle={
           displayMode === 'read'
-            ? (col) => (col.width != null ? colByKey.get(col.key)?.header : undefined)
+            ? (col) => {
+                const def = colByKey.get(col.key);
+                return def?.hint ?? (col.width != null ? def?.header : undefined);
+              }
             : undefined
         }
         cellTitle={

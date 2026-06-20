@@ -7,6 +7,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { GridPage } from '../../../../../shared/query/grid-query';
@@ -24,9 +25,11 @@ import {
   NewEntityDef,
 } from '../../../domain/port/out/entity-def-repository';
 import {
+  EntityColumnRef,
   EntityDefDetail,
   MANAGE_ENTITY_DEFS_USE_CASE,
   ManageEntityDefsUseCase,
+  SetColumnRefResult,
 } from '../../../application/port/in/manage-entity-defs.use-case';
 import {
   SYNC_ENTITY_SCREEN_USE_CASE,
@@ -219,6 +222,23 @@ export class EntitiesController {
     const saved = await this.manage.saveColumns(id, changes);
     if (!saved) throw unknownEntity(id);
     return { ok: true };
+  }
+
+  // 이름 기반 참조 메타 반영 — 빌더 컬럼셋업이 menu_columns 에 참조(lookup 소스)를 박을 때, 같은 참조를
+  // 엔티티 컬럼(참조의 단일 출처·표시 조인 buildRefSpecs 가 읽는 곳)에도 맞춰 둔다. 엔티티/컬럼이 없으면
+  // skipped 로 답해 시스템 화면 컬럼·미동기화 컬럼을 조용히 흘려보낸다(死박스 금지).
+  @Put('by-name/:name/columns/:column/ref')
+  async setColumnRef(
+    @Param('name') name: string,
+    @Param('column') column: string,
+    @Body() body: EntityColumnRef,
+  ): Promise<{ result: SetColumnRefResult }> {
+    const result = await this.manage.setColumnRef(name, column, {
+      refEntity: body?.refEntity ?? null,
+      refValueField: body?.refValueField ?? null,
+      refDisplayField: body?.refDisplayField ?? null,
+    });
+    return { result };
   }
 
   // 화면 동기화 — menus/menu_columns/menu_buttons 행 생성(있으면 새 컬럼만 추가 — 빌더 편집 우선).

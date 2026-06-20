@@ -217,6 +217,7 @@ export function SearchFilters({
               id={`${filter.keys[0]}-label`}
               htmlFor={filter.keys[0]}
               className="text-xs font-medium text-muted-foreground"
+              title={filter.hint}
             >
               {labelFor(filter)}
             </label>

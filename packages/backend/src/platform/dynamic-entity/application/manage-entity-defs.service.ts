@@ -14,8 +14,10 @@ import {
   EntityDefRepository,
 } from '../domain/port/out/entity-def-repository';
 import {
+  EntityColumnRef,
   EntityDefDetail,
   ManageEntityDefsUseCase,
+  SetColumnRefResult,
 } from './port/in/manage-entity-defs.use-case';
 
 /**
@@ -60,6 +62,28 @@ export class ManageEntityDefsService implements ManageEntityDefsUseCase {
     if (!def) return false;
     await this.guarded(() => this.defs.applyColumnChanges(entityId, changes));
     return true;
+  }
+
+  // 이름으로 엔티티·컬럼을 찾아 그 컬럼의 참조 메타만 부분 갱신한다(다른 컬럼 속성 불변).
+  // 엔티티/컬럼이 없으면 조용히 멈춘다 — 시스템 화면(엔티티 없는 menu 컬럼)이나 미동기화 컬럼은 정상 흐름.
+  async setColumnRef(
+    entityName: string,
+    columnName: string,
+    ref: EntityColumnRef,
+  ): Promise<SetColumnRefResult> {
+    const def = await this.defs.findByName(entityName);
+    if (!def) return 'no-entity';
+    const columns = await this.defs.findColumns(def.id);
+    const target = columns.find((column) => column.name === columnName);
+    if (!target) return 'no-column';
+    await this.guarded(() =>
+      this.defs.applyColumnChanges(def.id, {
+        created: [],
+        updated: [{ id: target.id, patch: { ...ref } }],
+        deleted: [],
+      }),
+    );
+    return 'ok';
   }
 
   /** DB 거부(중복 이름 등)를 raw 500 대신 사용자 안내(4xx)로 바꿔 던진다(§7.6 — 공유 헬퍼). */

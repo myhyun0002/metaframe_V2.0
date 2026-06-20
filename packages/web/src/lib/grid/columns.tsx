@@ -21,6 +21,7 @@ export interface GridColumn {
   id: string; // menu_columns id — 헤더 드래그 재정렬이 gridRank 를 PATCH 할 대상
   key: string; // 데이터 필드명(name)
   header: string; // 헤더 라벨(label — 용어 해석 결과)
+  hint?: string; // 컬럼 설명(description) — 헤더 도움말 툴팁으로 보인다(없으면 미표시)
   align: 'left' | 'center' | 'right';
   width: number | null; // px 너비(없으면 자동)
   sortable: boolean; // sortRank 가 있으면 정렬 가능
@@ -92,6 +93,7 @@ export function toGridColumns(columns: Array<Omit<MenuColumn, 'menuId'>>): GridC
       id: c.id,
       key: c.name,
       header: c.label,
+      hint: c.description ?? undefined,
       align: defaultAlign(c),
       width: c.gridWidth,
       // 모든 칼럼에 정렬 토글을 기본 제공한다(헤더 클릭=정렬 파라미터 토글). 정렬 허용 필드는 백엔드
@@ -118,6 +120,7 @@ export function toGridColumns(columns: Array<Omit<MenuColumn, 'menuId'>>): GridC
 export interface SearchFilter {
   name: string; // 컬럼 데이터 필드명
   label: string; // 라벨(무엇을 검색하는지 보임)
+  hint?: string; // 컬럼 설명(description) — 라벨 도움말 툴팁(없으면 미표시)
   widget: string; // 검색 위젯 타입 키(레지스트리 def 참조)
   op: string; // 연산자(like|eq|gte|lte|between|in) — URL 키·비교 의미 결정
   keys: string[]; // 이 컬럼이 만드는 URL 키(들). gte/lte 는 접미사, between 류는 2개.
@@ -172,6 +175,7 @@ export function toSearchFilters(columns: Array<Omit<MenuColumn, 'menuId'>>): Sea
       return {
         name: c.name,
         label: c.label,
+        hint: c.description ?? undefined,
         widget: c.searchEditor!,
         op,
         keys: search.urlKeys(c.name, op),

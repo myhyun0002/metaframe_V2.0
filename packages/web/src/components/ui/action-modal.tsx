@@ -24,6 +24,10 @@ import {
  * 운영: 열림/닫힘은 부모의 open·onOpenChange 로 제어한다(바깥 클릭·ESC 는 Dialog 가 보장). 폼 모달은 입력
  *       필드만 children 에 두고 제출/닫기 버튼은 footer 로 올린다 — footer 의 submit 버튼은 form 속성으로
  *       children 안 폼에 연결해 폼 밖에서도 제출되게 한다(예: form="account-create-form").
+ *
+ * 닫힘 가드: 기본은 Radix 가 바깥 클릭·포커스 이탈·ESC 로 닫는다. 모달 안에서 OS 창(파일 선택 등)을 띄우면
+ *       포커스가 모달 밖으로 빠져 의도치 않게 닫힐 수 있다 — 소비 화면이 onFocusOutside/onInteractOutside/
+ *       onPointerDownOutside 로 그 순간만 preventDefault 해 닫힘을 막을 수 있다(미전달=기본 동작 불변).
  */
 
 /** 모달 너비 — vben dialog(약 520px=lg)를 기본으로, 내용량에 따라 단계 선택. */
@@ -56,6 +60,14 @@ interface ActionModalProps {
   footer?: React.ReactNode;
   /** 너비 단계 — 기본 lg. */
   size?: keyof typeof sizeClass;
+  /**
+   * 닫힘 가드 패스스루 — Radix Dialog.Content 의 dismiss 이벤트를 그대로 소비 화면에 넘긴다.
+   * 모달 안에서 OS 창(파일 선택 등)을 띄울 때 그 순간 preventDefault 해 의도치 않은 닫힘을 막는 용도.
+   * 미전달이면 Radix 기본 동작(바깥 클릭·포커스 이탈로 닫힘)이 그대로다.
+   */
+  onFocusOutside?: React.ComponentProps<typeof DialogContent>['onFocusOutside'];
+  onInteractOutside?: React.ComponentProps<typeof DialogContent>['onInteractOutside'];
+  onPointerDownOutside?: React.ComponentProps<typeof DialogContent>['onPointerDownOutside'];
   /** 본문 내용. */
   children: React.ReactNode;
 }
@@ -71,11 +83,19 @@ export function ActionModal({
   statusText,
   footer,
   size = 'lg',
+  onFocusOutside,
+  onInteractOutside,
+  onPointerDownOutside,
   children,
 }: ActionModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn('flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0', sizeClass[size])}>
+      <DialogContent
+        className={cn('flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0', sizeClass[size])}
+        onFocusOutside={onFocusOutside}
+        onInteractOutside={onInteractOutside}
+        onPointerDownOutside={onPointerDownOutside}
+      >
         {/* 헤더 섹션: 타이틀 행 + 설명. 하단 구분선으로 본문과 가른다. pr-8 로 우상단 닫기 X 자리를 비운다. */}
         <div className="flex flex-col gap-1.5 border-b border-border px-5 py-4">
           <div className="flex items-center justify-between gap-3 pr-8">

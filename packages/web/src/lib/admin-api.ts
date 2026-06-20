@@ -42,6 +42,8 @@ export interface MenuInput {
   fixedColumns: number | null;
   // master-detail 배치(VIEW_LAYOUT 코드값). 메뉴 폼이 아니라 상세 탭의 배치 선택이 PATCH 한다(옵셔널).
   detailLayout?: string | null;
+  // master-detail 분리 비율(마스터 영역 백분율 0~100). 상세 탭의 비율 입력이 PATCH 한다(옵셔널·null=기본 50).
+  splitRatio?: number | null;
 }
 
 /** 응답이 실패면 본문 메시지를 실어 throw 한다(§7.6 — 호출측이 원인을 보이게). */
@@ -242,6 +244,8 @@ export interface ColumnInput {
   name: string;
   // 명시 용어 키(예 'label.price'). null 이면 백엔드가 label.{name} 으로 파생 해석.
   term: string | null;
+  // 컬럼 설명(이 컬럼/조회가 무엇인지). 헤더 도움말 툴팁·검색 힌트로 노출. null=설명 없음.
+  description: string | null;
   colType: MenuColumn['colType'];
   // 컬럼 정의 자체 순서(컬럼셋업 행 순서) — 그리드/검색 순서와 독립. 0=미지정(뒤로).
   rank: number;
@@ -258,6 +262,10 @@ export interface ColumnInput {
   // 옵션 소스 바인딩 — select 류 위젯의 선택지 출처('OptionSet'=정적 세트·'CommonCode'=공통코드 그룹).
   refType: MenuColumn['refType'];
   refName: string | null;
+  // 엔티티 참조(lookup) 소스 — 옵션 소스(refType/refName)와 별개. lookup 위젯 팝업·표시명 해석에 쓴다.
+  refEntity?: string | null;
+  refValueField?: string | null;
+  refDisplayField?: string | null;
 }
 
 /** 빌더가 보내는 버튼 생성/수정 본문 — 백엔드 NewMenuButton 중 빌더가 다루는 필드(텍스트는 용어로 따로). */
@@ -299,6 +307,21 @@ export async function updateColumn(columnId: string, patch: Partial<Omit<ColumnI
 
 export async function deleteColumn(columnId: string): Promise<void> {
   const res = await apiFetch(`/api/menus/columns/${columnId}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+}
+
+/** 엔티티 컬럼의 참조(lookup) 메타를 이름으로 맞춘다 — 빌더가 menu_columns 에 박은 참조를 엔티티 컬럼
+ *  (표시 조인 buildRefSpecs 가 읽는 단일 출처)에도 반영한다. 엔티티/컬럼이 없으면 백엔드가 skipped 로 답한다.
+ *  (시스템 화면 컬럼·미동기화 컬럼이면 정상적으로 아무 일도 안 한다 — 호출측은 결과를 그대로 흘려보낸다.) */
+export async function setEntityColumnRef(
+  entity: string,
+  column: string,
+  ref: { refEntity: string | null; refValueField: string | null; refDisplayField: string | null },
+): Promise<void> {
+  const res = await apiFetch(
+    `/api/entities/by-name/${encodeURIComponent(entity)}/columns/${encodeURIComponent(column)}/ref`,
+    { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(ref) },
+  );
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 }
 

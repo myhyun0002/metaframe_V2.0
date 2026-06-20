@@ -40,6 +40,7 @@ export interface NewMenuColumn {
   menuId: string;
   name: string;
   term?: string | null;
+  description?: string | null;
   colType?: ColType;
   rank?: number;
   virtualField?: boolean;

@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@metaframe/web/components/ui/select';
+import { Input } from '@metaframe/web/components/ui/input';
 import { Grid, makeRow } from '@metaframe/web/components/data-grid/grid';
 import { useUnsavedGuard } from '@metaframe/web/components/data-grid/unsaved-guard';
 import { ButtonSetup } from '@metaframe/web/components/settings/button-setup';
@@ -121,6 +122,9 @@ export function DetailSetup({
   const [error, setError] = React.useState(false);
   // 배치 선택값 — 저장 실패 시 원복할 수 있게 로컬로 든다(''=미지정).
   const [layout, setLayout] = React.useState(menu.detailLayout ?? '');
+  // 분리 비율 입력값(문자열·''=미지정/기본 50). 저장 실패 시 원복할 수 있게 직전 저장값을 따로 든다.
+  const [ratio, setRatio] = React.useState(menu.splitRatio == null ? '' : String(menu.splitRatio));
+  const savedRatio = React.useRef(menu.splitRatio == null ? '' : String(menu.splitRatio));
   const [sectionId, setSectionId] = React.useState('');
   const [subTab, setSubTab] = React.useState<SubTab>('columns');
 
@@ -161,6 +165,35 @@ export function DetailSetup({
     } catch {
       setLayout(prev);
       toast.error(t.layoutFailed);
+    }
+  }
+
+  // 분리 비율 커밋(blur·Enter) — 직전 저장값과 같으면 아무것도 안 한다. 빈값=기본(null)으로 저장.
+  // 형식 위반(1~99 밖)은 입력을 직전 저장값으로 원복하고 알린다(死박스 대신 즉시 안내·§7.6).
+  async function commitRatio() {
+    const raw = ratio.trim();
+    if (raw === savedRatio.current) return; // 변화 없음
+    if (raw !== '' && !/^\d+$/.test(raw)) {
+      setRatio(savedRatio.current);
+      toast.error(t.splitRatioInvalid);
+      return;
+    }
+    const value = raw === '' ? null : Number(raw);
+    if (value !== null && (value < 1 || value > 99)) {
+      setRatio(savedRatio.current);
+      toast.error(t.splitRatioInvalid);
+      return;
+    }
+    const normalized = value === null ? '' : String(value);
+    setRatio(normalized);
+    try {
+      await updateMenu(menu.id, { splitRatio: value });
+      savedRatio.current = normalized;
+      toast.success(t.splitRatioSaved);
+      router.refresh(); // 엔진 화면 비율 즉시 반영
+    } catch {
+      setRatio(savedRatio.current);
+      toast.error(t.splitRatioFailed);
     }
   }
 
@@ -231,23 +264,43 @@ export function DetailSetup({
     <div className="flex h-full min-h-0 flex-col gap-5 overflow-auto p-1">
       {leaveDialog}
 
-      {/* 배치(detail_layout) — VIEW_LAYOUT 공통코드 드롭다운, 고르면 즉시 저장 */}
-      <div className="max-w-xs shrink-0">
-        <Field label={t.layout} htmlFor="detail-layout" hint={t.layoutHint}>
-          <Select value={layout === '' ? NONE_VALUE : layout} onValueChange={(v) => void changeLayout(v)}>
-            <SelectTrigger id="detail-layout">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NONE_VALUE}>{t.layoutNone}</SelectItem>
-              {layoutOptions.map((code) => (
-                <SelectItem key={code.name} value={code.name}>
-                  {code.description}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+      {/* 배치(detail_layout)·분리 비율(split_ratio) — 둘 다 고르거나 입력하면 즉시 PATCH 저장 */}
+      <div className="flex shrink-0 flex-wrap items-start gap-4">
+        <div className="w-56">
+          <Field label={t.layout} htmlFor="detail-layout" hint={t.layoutHint}>
+            <Select value={layout === '' ? NONE_VALUE : layout} onValueChange={(v) => void changeLayout(v)}>
+              <SelectTrigger id="detail-layout">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE_VALUE}>{t.layoutNone}</SelectItem>
+                {layoutOptions.map((code) => (
+                  <SelectItem key={code.name} value={code.name}>
+                    {code.description}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <div className="w-40">
+          <Field label={t.splitRatio} htmlFor="detail-split-ratio" hint={t.splitRatioHint}>
+            <Input
+              id="detail-split-ratio"
+              type="number"
+              min={1}
+              max={99}
+              inputMode="numeric"
+              placeholder="50"
+              value={ratio}
+              onChange={(e) => setRatio(e.target.value)}
+              onBlur={() => void commitRatio()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+              }}
+            />
+          </Field>
+        </div>
       </div>
 
       {/* 상세 섹션(menu_details) 인라인 편집 그리드 */}
