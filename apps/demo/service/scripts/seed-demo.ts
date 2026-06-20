@@ -22,9 +22,11 @@ import {
   seedCommonCodes,
   seedDynamicEntities,
   seedEntities,
+  seedJobs,
   seedScreen,
   seedSettingsScreens,
 } from '@metaframe/backend';
+import { randomUUID } from 'crypto';
 import { AppModule } from '../src/app.module';
 import { demoDatabaseName, withDatabase } from '../src/demo-db';
 
@@ -375,6 +377,8 @@ async function main(): Promise<void> {
     await seedScreen(app, { ...ROLES_MENU, parentId: userMgmtId, rank: 3 }, ROLES_COLUMNS, ROLES_BUTTONS);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
+    // 잡 스케줄러 — jobs 편입(/data/jobs) + 화면 메타. 중립 데모 잡 1건(아래)이 DemoHeartbeatJob 을 가리킨다.
+    await seedJobs(app);
     // 파일 업로드 표본 + lookup 소스 — 실 테이블+화면을 멱등 생성(DDL 게이트+화면 동기화).
     await seedEntities(app, [SAMPLE_CATEGORY_ENTITY, SAMPLE_FILE_ENTITY]);
     // 그리드 셋업 고도화 표본 — sync 가 만든 기본 편집기를 특수 편집기(lookup·범위·readonly 코드콤보)로 덮고 표본 행을 채운다.
@@ -479,6 +483,15 @@ async function main(): Promise<void> {
     // 비-grantable(역할 배정 모달에서 비활성). 역할 목록 grantable 표시(서버 단일 출처)의 시각 표본.
     const docEditorRole = await accounts.ensureRole('doc-editor', '문서 화면 편집 역할(위임 경계 표적)');
     await grantBaseCrud(accounts, docEditorRole.id, 'sample_doc');
+    // 중립 데모 잡 1건 — DemoHeartbeatJob(@Schedulable service='demo'·method='heartbeat')을 가리킨다. 기본
+    // 도메인에 is_active=false(등록 안전)로 넣는다. 잡 스케줄러 화면에서 토글→실등록·▶→실호출을 시각 확인한다.
+    const dataSource = app.get(DataSource);
+    await dataSource.query(
+      `INSERT INTO jobs (id, domain_id, service, method, method_param, description, schedule_type, sched_value, is_active, ok_count, ng_count, created_at, updated_at)
+       VALUES ($1, $2, 'demo', 'heartbeat', null, '데모 하트비트(중립 샘플)', 'FIXED_RATE', '60000', false, 0, 0, now(), now())
+       ON CONFLICT (domain_id, service, method) DO NOTHING`,
+      [randomUUID(), tenant.domainId()],
+    );
     console.log(
       '완료 — http://localhost:4001 (admin/admin1234 · super/super1234 · dadmin/dadmin1234 · ' +
         'opadmin/opadmin1234 · viewer/viewer1234).',

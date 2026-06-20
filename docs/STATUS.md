@@ -27,6 +27,7 @@
 | 버튼 커스텀 로직(logic) 핸들러 | ✅ | **전 경로 구현 완료(0048 골격 + 2026-06-10 와이어)** — `POST /actions/:key` 컨트롤러(미등록 404 안내·ActionRegistry DI 제공+exports)·web custom 액션 핸들러(logic 키→디스패치·로딩 스피너+비활성·성공/실패 토스트·logic 미설정 안내)·데모 에코 핸들러 등록(sample_echo). **데모 시각 스모크는 사용자 확인 대기(§5.2)** |
 | 화면 검증 하니스(apps/demo 데모 앱) | ✅ | 스모크 통과(2026-06-07 — 셸·self-hosting 1바퀴·빌더·死 메타 실증·에러 UX) — §5.2 개정 완료. 화면 변경은 데모에서 확인 |
 | ORM 표준 엔티티 베이스(StandardOrmEntity) | ✅ | 구현 완료(2026-06-07) — 12종 상속 전환+api_credential surrogate id+표준 정합 단위 테스트(ADR 0039·스펙 2026-06-07). L2 상속 표면 공개 |
+| 범용 Job 스케줄러(DB 주도 동적 스케줄·@Schedulable 화이트리스트) | ✅(코드 게이트·화면 미확인) | **구현 완료(2026-06-21·ADR 0109·s1~s5)** — opt-in `JobModule`. `jobs`(StandardOrmEntity+잡 10컬럼·`unique(domain_id,service,method)`)가 SSOT, 행이 런타임 스케줄을 구동(`@nestjs/schedule` SchedulerRegistry add/remove·저장→재동기화). **K1=(A)**: 코드 소유 jobs 테이블을 메타 adopt(DDL 0·신규 `seedAdoptEntity`)해 `/data/jobs` 표준 그리드 그대로(신규 화면 0)·insert 가 id/domain_id/audit 채움 it 실증. `schedule_type→등록`=전략 레지스트리(분기 0·CRON/FIXED_RATE/FIXED_DELAY[엔진 소유 자기 재예약]/INITIAL_DELAY). **@Schedulable 화이트리스트(RCE 차단·비협상)**=DiscoveryService 수집 핸들만 실행·밖이면 등록 거부+수동 **400**(it 실증). 실행=ok/ng·last_result(UTC)·예외 격리·domain_id 테넌트 바인딩. 저장→resync 후크=신규 `EntityWriteNotifier`(shared·PlatformModule). ▶ 수동실행=web 내장 cell-action `job.run`(buttons.ts). 데모=`DemoHeartbeatJob` 중립 샘플+잡 1건. test 302·test:it 279(job 11)·demo:check. **데모 시각 검증은 사용자(§5.2·fresh seed)**. L2 통보(@Cron→jobs 이전 가이드)는 사용자 지시 후 |
 
 ## 2. 이슈 원장 (미해결만 — 해결 시 줄을 "해결(날짜·커밋)"로 갱신)
 

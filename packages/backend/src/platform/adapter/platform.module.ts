@@ -1,6 +1,7 @@
 import { Module, Provider } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ActionRegistry } from '../../shared/action/action-registry';
+import { EntityWriteNotifier } from '../../shared/dynamic-write/entity-write-notifier';
 import { CURRENT_PRINCIPAL, CurrentPrincipalContext } from '../../shared/auth/current-principal';
 import {
   CRUD_PERMISSION_PROVISIONER,
@@ -104,6 +105,8 @@ const providers: Provider[] = [
   { provide: MANAGE_COMMON_CODES_USE_CASE, useClass: ManageCommonCodesService },
   // 서버 액션 확장점 — 소비 서비스가 부팅 시 핸들러를 register 하고, /actions/:key 가 dispatch 한다.
   ActionRegistry,
+  // 엔티티 쓰기 후속 확장점 — 제네릭 데이터 엔진(쓰기)과 그 엔티티를 adopt 한 모듈(구독)이 공유한다.
+  EntityWriteNotifier,
   // CRUD 권한 자동 시드 확장점(1-슬롯) — dynamic-entity 가 토큰으로 소비하고 AuthModule 이 구현을 등록한다.
   // 인스턴스 공유를 위해 공통 기반인 platform 에 둔다(미등록=no-op·인증 미도입 파리티).
   CrudPermissionProvisionerRegistry,
@@ -124,6 +127,7 @@ const providers: Provider[] = [
     GET_SCREEN_META_USE_CASE,
     LIST_MENUS_USE_CASE,
     ActionRegistry,
+    EntityWriteNotifier,
     CrudPermissionProvisionerRegistry,
     CRUD_PERMISSION_PROVISIONER,
   ],

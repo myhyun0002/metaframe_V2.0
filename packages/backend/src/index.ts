@@ -68,6 +68,14 @@ export { StoragePortRegistry } from './file/adapter/out/storage/storage-port-reg
 export { CLEANUP_ORPHAN_FILES } from './file/application/port/in/cleanup-orphan-files.use-case';
 export type { CleanupOrphanFiles } from './file/application/port/in/cleanup-orphan-files.use-case';
 
+// 잡 스케줄러 — DB 주도 동적 스케줄러(opt-in). @Schedulable 화이트리스트 메서드만 실행 대상이 된다.
+export { JobModule } from './job/job.module';
+export { Schedulable } from './job/decorator/schedulable.decorator';
+export type { SchedulableOptions } from './job/decorator/schedulable.decorator';
+export type { ScheduleType } from './job/domain/model/schedule-type';
+export { SCHEDULE_TYPES, isScheduleType } from './job/domain/model/schedule-type';
+export { seedJobs } from './job/job-seed';
+
 // credential — 외부 API 키 보관소 포트(값은 런타임에만 읽는다).
 export { CREDENTIAL_STORE } from './credential/domain/port/out/credential-store';
 export type { CredentialStore } from './credential/domain/port/out/credential-store';
@@ -98,6 +106,7 @@ export * from './shared/query/grid-to-spec';
 export {
   GRID_BUTTONS,
   cleanupRetiredScreens,
+  seedAdoptEntity,
   seedCommonCodes,
   seedDynamicEntities,
   seedEntities,

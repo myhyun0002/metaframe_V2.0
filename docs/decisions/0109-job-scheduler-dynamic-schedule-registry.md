@@ -1,6 +1,6 @@
 # 0109 — 범용 Job 스케줄러: jobs 테이블 SSOT + 동적 SchedulerRegistry + @Schedulable 화이트리스트
 
-- 상태: 채택(설계·코드 0)
+- 상태: 구현 완료(2026-06-21·s1~s5 한 묶음)
 - 날짜: 2026-06-21
 - 관련 스펙: [docs/specs/2026-06-21-job-scheduler.md](../specs/2026-06-21-job-scheduler.md)
 - 참조: [ADR 0048](0048-action-framework-and-reserved-meta.md)(ActionRegistry)·[ADR 0072](0072-seed-entities-helper.md)(seedEntities)·[ADR 0039](0039-standard-orm-entity-base.md)(StandardOrmEntity)
@@ -69,6 +69,17 @@
 
 ## 의존성 추가(§3.20)
 - **`@nestjs/schedule`(+`cron`)**: 표준 NestJS 동적 스케줄러. 런타임 add/remove(`SchedulerRegistry`)가 이 기능의 핵심이라 정당. L2 전체로 전파되나 opt-in 모듈이라 올린 호스트만 영향. `cron` 은 그 peer(`CronJob`).
+
+## 구현 노트 (2026-06-21 — 설계 대비 정합·소소한 정제)
+
+설계대로 구현했고, 다음 셋은 설계 의도 안에서 더 단순·안전한 길을 택한 정제다(전부 additive·계약 깨짐 0):
+
+1. **호출 = ModuleRef 대신 DiscoveryService 수집 인스턴스 핸들 직접 호출.** `SchedulableRegistry` 가 부팅 시 이미 `{service,method}→{instance, methodName}` 를 들고 있으므로, 실행은 그 핸들을 직접 부른다(`instance[method](param)`). 화이트리스트(=@Schedulable 수집분)만 호출 가능하다는 RCE 경계는 그대로다 — ModuleRef 재조회가 불필요해 더 단순.
+2. **저장→재동기화 후크 = 신규 `EntityWriteNotifier`(shared·PlatformModule 제공·export).** `/data/jobs` 저장은 `GenericDataService` 를 타는데, 거기 도메인별 후속 동작을 붙일 지점이 없었다. ActionRegistry 와 동형의 순수 등록형 알림기를 shared 에 두고(경계 규칙: 다른 모듈은 dynamic-entity 내부를 import 못 함), `GenericDataService` 가 쓰기 후 `notify(엔티티명)` 하면 JobBootstrap 이 'jobs' 리스너로 `SyncJobsUseCase.resync()` 한다. 리스너 없으면 무동작(타 엔티티 영향 0).
+3. **adopt = 제네릭 `seedAdoptEntity(app, {entity, columns})` 헬퍼(platform-seed·공개 export).** `seedDynamicEntities`(terminology)의 편입 부분을 일반화 — 코드 소유 StandardOrmEntity 테이블을 DDL 0 으로 `/data` 경로에 올린다. `seedJobs` 가 이걸로 adopt + `seedScreen` 으로 화면을 시드한다. JobModule 은 dynamic-entity 내부를 import 하지 않는다(경계 보존).
+4. **▶ 수동 실행 = web 내장 cell-action `job.run`(buttons.ts).** screen 레벨 `menu_buttons` 엔 `logic` 컬럼이 없어(detail 만 있음) custom 버튼으로 서버 액션을 못 가리킨다. 그래서 button 필드타입 컬럼(`gridEditor='button'`·`gridFormat='job.run:실행'`)이 행 식별자(잡 id)로 cell-action 을 부르고, 그 핸들러가 `POST /actions/job.run` 을 디스패치한다. 화이트리스트 밖/잡 없음은 서버가 400 으로 거부(가드 실증).
+
+검증: build·단위 302(신규 schedule-strategy·job 패치 spec)·통합 279(신규 job.int-spec 11 — K1 adopt·등록/토글·화이트리스트 거부·수동 400·예외격리·FIXED_RATE 실주기)·depcruise(L2 0·dynamic-entity 경계 0)·dist 실재·demo:check(next build). 화면 시각 검증은 사용자(데모 fresh seed).
 
 ## 결과
 - 코드 `@Cron` 하드코딩 → DB 주도 동적 스케줄(SSOT=jobs). 운영 중 추가/중지/주기 변경이 행 편집으로.

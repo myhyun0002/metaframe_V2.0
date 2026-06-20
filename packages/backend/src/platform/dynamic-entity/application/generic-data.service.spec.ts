@@ -3,6 +3,7 @@ import { ManagePlatformUseCase } from '../../application/port/in/manage-platform
 import { EntityColumnDef, EntityDef } from '../domain/model/entity-def';
 import { DynamicEntityStore } from '../domain/port/out/dynamic-entity-store';
 import { EntityDefRepository } from '../domain/port/out/entity-def-repository';
+import { EntityWriteNotifier } from '../../../shared/dynamic-write/entity-write-notifier';
 import { GenericDataService } from './generic-data.service';
 import { RegisterEntityUseCase } from './port/in/register-entity.use-case';
 
@@ -33,7 +34,8 @@ function setup(over: { def?: EntityDef | null; rows?: Record<string, unknown>[] 
   } as unknown as DynamicEntityStore;
   const clearCaches = jest.fn().mockResolvedValue(undefined);
   const platform = { clearCaches } as unknown as ManagePlatformUseCase;
-  return { register, defs, store, clearCaches, service: new GenericDataService(defs, register, store, platform) };
+  const writes = new EntityWriteNotifier();
+  return { register, defs, store, clearCaches, writes, service: new GenericDataService(defs, register, store, platform, writes) };
 }
 
 describe('GenericDataService (제네릭 /data 본체)', () => {

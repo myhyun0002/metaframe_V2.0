@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-06-21 · 범용 Job 스케줄러 구현 — jobs(SSOT)+동적 SchedulerRegistry+@Schedulable 화이트리스트 (ADR 0109·s1~s5)
+
+- **무엇을**: 모든 주기 작업을 `jobs` 테이블 한 곳(SSOT)에서 등록·관리·실행하는 도메인 중립 L1 자산(opt-in `JobModule`). `@Cron` 하드코딩 대신 **DB 행이 런타임 스케줄을 구동**한다. 신규: `JobOrmEntity`(StandardOrmEntity+잡 10컬럼·`unique(domain_id,service,method)`)·`@Schedulable` 데코레이터+`SchedulableRegistry`(DiscoveryService/MetadataScanner 부팅 수집·화이트리스트=RCE 차단)·`SchedulerPort`/`NestSchedulerAdapter`(SchedulerRegistry/cron 격리·FIXED_DELAY=엔진 소유 자기 재예약 타임아웃)·`ScheduleStrategy` 전략 레지스트리(schedule_type→등록·분기 0)·`SyncJobsUseCase`(부팅·저장 후 재동기화)·`RunJobUseCase`(실행 결과 ok/ng·last_result UTC·예외 격리·domain_id 테넌트 바인딩)·`seedJobs`(jobs adopt+화면)·`SCHEDULE_TYPE` 공통코드 그룹. **K1=(A) 확정**: 코드 소유 jobs 테이블을 메타 adopt(DDL 0)해 `/data/jobs` 표준 그리드 경로 그대로 탐(신규 커스텀 화면 0). 정제: ModuleRef 대신 Discovery 수집 핸들 직접 호출·저장→재동기화는 신규 `EntityWriteNotifier`(shared·PlatformModule)·adopt 는 제네릭 `seedAdoptEntity`·▶ 수동실행은 web 내장 cell-action `job.run`(menu_buttons 에 logic 없음). 데모: `DemoHeartbeatJob`(@Schedulable 중립 샘플)+잡 1건 시드+JobModule 장착.
+- **검증결과**: 게이트 green — `build`(tsc→dist 실재)·`test` **302**(신규 schedule-strategy·job 패치 spec)·`test:it` **279**(신규 `job.int-spec` 11 — K1 adopt: `/data/jobs` insert 가 id/domain_id/audit 채움 실증·is_active 토글→실등록/해제·화이트리스트 밖 등록 거부+수동 실행 **400**·예외 격리·**FIXED_RATE 50ms 실주기 발화** 실증)·`depcruise`(L2 0·dynamic-entity 경계 0)·`demo:check`(next build 6/6). 계약 전부 additive(opt-in JobModule·exports: JobModule/Schedulable/ScheduleType/seedJobs/seedAdoptEntity·새 의존성 `@nestjs/schedule`+`cron`). **화면 미확인**(이 repo 소비 앱 없음 §5.2 — 데모 fresh seed 후 토글·▶·저장 재동기화 시각 검증은 사용자).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: 데모 fresh seed 시각 검증(사용자) → 차트/폼 엔진 등 로드맵 다음 항목. L2 통보(기존 `@Cron`→jobs 이전 가이드·ADR 0109)는 인증+멀티테넌트 묶음과 함께 사용자 지시 후 발송.
+
+---
+
 ## 2026-06-21 · 검색폼이 그리드 잠식하는 문제 — 검색 카드 높이 최대 절반 캡
 
 - **무엇을**: 검색칸이 많거나(좁은 폭에서 1열로 쌓일 때) 펼치면(더보기) 검색폼이 무한정 길어져 그리드 영역을 화면 밖으로 밀던 문제 수정. `search-filters.tsx` 검색 카드를 GridChrome 컨테이너(검색+그리드)의 **최대 절반(`max-h-[50%]`)**으로 캡하고 `flex-col` 로 만들어, 필드 영역(`flex-1 min-h-0 overflow-y-auto`)만 내부 스크롤되고 더보기/리셋/조회 줄(`shrink-0`)은 항상 보이게 함 → 그리드 영역이 항상 절반 이상 확보됨. 짧으면 캡 무동작(자연 높이). 드롭다운/피커는 포털이라 스크롤 박스에 안 잘림.

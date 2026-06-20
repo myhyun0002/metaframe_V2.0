@@ -413,6 +413,19 @@ const CODE_GROUPS: CodeGroupSpec[] = [
     details: [{ name: 'grid', description: '그리드(표)', rank: 10 }],
   },
   {
+    // 잡 주기 종류(jobs.schedule_type) — 잡 스케줄러 화면 코드콤보의 선택지. 코드값마다 등록 전략
+    // (ScheduleStrategy) 구현체가 하나씩 있다(死메타0 — 전략 없는 종류는 시드하지 않는다).
+    name: 'SCHEDULE_TYPE',
+    description: '잡 주기 종류',
+    bundle: 'system',
+    details: [
+      { name: 'CRON', description: 'Cron(식)', rank: 10 },
+      { name: 'FIXED_RATE', description: '고정 간격(ms)', rank: 20 },
+      { name: 'FIXED_DELAY', description: '완료 후 지연(ms)', rank: 30 },
+      { name: 'INITIAL_DELAY', description: '1회 지연 실행(ms)', rank: 40 },
+    ],
+  },
+  {
     // 용어 분류(terminologies.category) — /settings/terms 분류 칸의 code-combo 바인딩용.
     // 코드값=백엔드 TermCategory 전수(menu/label/button) — 분류가 늘면 여기 코드값 행도 함께 추가한다.
     name: 'TERMINOLOGY_CATEGORY',
@@ -665,6 +678,43 @@ export async function seedDynamicEntities(app: INestApplicationContext): Promise
 export interface EntitySeedSpec {
   entity: NewEntityDef;
   columns: NewEntityColumnDef[];
+}
+
+// 외부에서 adopt 컬럼을 정의할 때 쓰는 타입 재노출 — 다른 모듈이 dynamic-entity 내부 경로를 직접 import
+// 하지 않고(경계 규칙) 이 헬퍼와 타입만으로 코드 소유 테이블을 편입하게 한다.
+export type { NewEntityColumnDef, NewEntityDef } from './dynamic-entity/domain/port/out/entity-def-repository';
+
+/**
+ * 코드 소유 테이블을 제네릭 엔진에 편입(adopt)한다 — entity_defs/entity_columns 메타만 멱등 upsert(DDL 0).
+ *
+ * 무엇: seedDynamicEntities(terminology)의 편입 부분을 일반화한 헬퍼. 화면은 만들지 않는다 — 호출자가
+ *       seedScreen 으로 자기 컬럼 구성(코드콤보·토글·버튼 등)을 시드한다. 테이블은 이미 코드가 소유하므로
+ *       (TypeORM synchronize 생성) DDL 게이트를 타지 않는다.
+ * 역할: jobs 처럼 StandardOrmEntity 를 상속한 코드 소유 테이블이 /data/:entity 표준 그리드 경로를 그대로
+ *       타게 한다 — 표준 컬럼(id·domain_id·감사)은 엔진이 실존 컬럼만 자동 매핑하고 insert 가 채운다.
+ * 운영: 부팅 컨텍스트에서 호출한다. 엔티티는 name 기준, 컬럼은 name 기준 수렴 upsert(관리 화면 추가분 보존).
+ */
+export async function seedAdoptEntity(app: INestApplicationContext, spec: EntitySeedSpec): Promise<void> {
+  const defs = app.get<EntityDefRepository>(ENTITY_DEF_REPOSITORY);
+
+  const existing = await defs.findByName(spec.entity.name);
+  if (existing) {
+    await defs.applyEntityChanges({ created: [], updated: [{ id: existing.id, patch: spec.entity }], deleted: [] });
+  } else {
+    await defs.applyEntityChanges({ created: [spec.entity], updated: [], deleted: [] });
+  }
+  const entity = existing ?? (await defs.findByName(spec.entity.name))!;
+
+  const current = await defs.findColumns(entity.id);
+  const byName = new Map(current.map((column) => [column.name, column.id]));
+  await defs.applyColumnChanges(entity.id, {
+    created: spec.columns.filter((column) => !byName.has(column.name)),
+    updated: spec.columns
+      .filter((column) => byName.has(column.name))
+      .map((column) => ({ id: byName.get(column.name)!, patch: column })),
+    deleted: [],
+  });
+  logger.log(`엔티티 편입 시드 완료 (${spec.entity.name}: 컬럼 ${spec.columns.length} — DDL 0)`);
 }
 
 /**

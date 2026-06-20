@@ -1,8 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthModule, CredentialModule, DynamicEntityModule, PlatformModule } from '@metaframe/backend';
+import { AuthModule, CredentialModule, DynamicEntityModule, JobModule, PlatformModule } from '@metaframe/backend';
 import { DemoActionRegistrar } from './demo-actions';
+import { DemoHeartbeatJob } from './demo-jobs';
 import { buildDemoDataSourceOptions } from './demo-db';
 
 /**
@@ -27,8 +28,10 @@ import { buildDemoDataSourceOptions } from './demo-db';
     DynamicEntityModule,
     CredentialModule,
     AuthModule,
+    // 잡 스케줄러(opt-in) — DB 주도 동적 스케줄러. 데모 @Schedulable 샘플(DemoHeartbeatJob)이 화이트리스트에 든다.
+    JobModule,
   ],
-  // 서버 액션 핸들러 등록(스모크용 에코) — 프레임워크 확장점(ActionRegistry) 소비 배선의 표본.
-  providers: [DemoActionRegistrar],
+  // 서버 액션 핸들러 등록(스모크용 에코) + 데모 @Schedulable 샘플 provider(잡 스케줄러 화이트리스트 대상).
+  providers: [DemoActionRegistrar, DemoHeartbeatJob],
 })
 export class AppModule {}

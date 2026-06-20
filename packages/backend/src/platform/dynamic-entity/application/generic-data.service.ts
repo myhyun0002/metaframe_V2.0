@@ -9,6 +9,7 @@ import {
 import { EntityColumnDef, EntityDef } from '../domain/model/entity-def';
 import { deriveGridSpec } from '../domain/model/grid-options';
 import { sanitizeWriteValues, stripHiddenColumns } from '../domain/model/row-codec';
+import { EntityWriteNotifier } from '../../../shared/dynamic-write/entity-write-notifier';
 import {
   DYNAMIC_ENTITY_STORE,
   DynamicBulkChanges,
@@ -48,6 +49,7 @@ export class GenericDataService implements GenericDataUseCase {
     @Inject(REGISTER_ENTITY_USE_CASE) private readonly register: RegisterEntityUseCase,
     @Inject(DYNAMIC_ENTITY_STORE) private readonly store: DynamicEntityStore,
     @Inject(MANAGE_PLATFORM_USE_CASE) private readonly platform: ManagePlatformUseCase,
+    private readonly writes: EntityWriteNotifier,
   ) {}
 
   async getPage(
@@ -145,11 +147,13 @@ export class GenericDataService implements GenericDataUseCase {
     return { def, columns };
   }
 
-  /** 쓰기 공통 경로 — 단일 트랜잭션 반영 후 캐시 플래그 엔티티면 platform 캐시 전체 무효화. */
+  /** 쓰기 공통 경로 — 단일 트랜잭션 반영 후 캐시 플래그 엔티티면 platform 캐시 무효화 + 쓰기 후속 통지. */
   private async write(def: EntityDef, changes: DynamicBulkChanges): Promise<void> {
     await this.guarded(def, () => this.store.applyBulk(def.name, changes));
     // terminology 류는 값이 화면 메타 캐시에 baked-in — 저장 즉시 라벨이 반영되게 전체 무효화.
     if (def.clearPlatformCacheOnSave) await this.platform.clearCaches();
+    // 이 엔티티에 붙은 쓰기 후속 동작(예: jobs 저장 → 스케줄러 재동기화)을 호출한다(리스너 없으면 무동작).
+    await this.writes.notify(def.name);
   }
 
   /** DB 거부를 행동 안내(4xx)로 바꿔 던진다 — 테이블 미존재(apply 전)·제약 위반·형식 불일치(§7.6). */
