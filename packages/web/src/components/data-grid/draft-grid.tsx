@@ -625,7 +625,13 @@ export function DraftGrid({
     // 편집 위젯의 드롭다운(radix Select)·모달(radix Dialog — 파일/lookup 팝업)은 포털이라 DOM 은
     // body 에 있지만 React 이벤트는 셀로 버블한다. 그 안에서 일어난 mousedown 은 셀 선택/커밋으로
     // 가로채지 않는다 — 항목 선택이 유실되거나(드롭다운), 커밋이 모달을 즉시 언마운트(모달)하지 않게.
-    if (el.closest('[data-radix-popper-content-wrapper],[role="listbox"],[role="dialog"]')) return;
+    // 단 "이 그리드 자기 컨테이너 밖" 포털만 무시한다 — lookup 팝업은 자기 그리드를 다이얼로그 안에
+    // 두므로, 자기 셀 mousedown 까지 막으면 그 팝업 그리드의 행 선택이 죽는다.
+    if (
+      el.closest('[data-radix-popper-content-wrapper],[role="listbox"],[role="dialog"]') &&
+      !selection.containerRef.current?.contains(el)
+    )
+      return;
     if ((el.tagName === 'INPUT' || el.tagName === 'SELECT') && el === document.activeElement) return;
     const a = selection.active;
     reclickRef.current = !editing && !!a && a.row === rowIndex && a.col === colIndex;

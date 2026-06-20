@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-06-21 · lookup 팝업 행 선택 불가 버그 수정 — onCellMouseDown 가드 컨테이너 스코프화
+
+- **무엇을**: lookup 팝업(LookupModal·ADR 0108)에서 행을 클릭해도 푸터 [선택]이 영구 disabled 라 행 선택·다중 채움·검색 픽이 전혀 안 되던 결함 수정. 근본 원인=`draft-grid.tsx` `onCellMouseDown` 가드(`el.closest('[role="dialog"]…')` 면 return)가 포털 모달 mousedown 의 바깥 그리드 가로채기를 막으려던 것인데, lookup 팝업은 자기 그리드도 다이얼로그 안에 둬서 그 팝업 그리드 자기 셀 mousedown 까지 삼켜 활성 행이 영영 안 잡혔다. **수정**: 가드를 "이 그리드 자기 컨테이너 밖 포털만 무시"로 좁힘(`&& !selection.containerRef.current?.contains(el)`) — 팝업 자기 셀은 컨테이너 안이라 통과, 바깥 그리드로 React-버블된 모달/드롭다운 이벤트는 컨테이너 밖이라 그대로 차단(원래 파일 모달 닫힘·드롭다운 항목 유실 방지 보존).
+- **검증결과**: 게이트 green — depcruise 위반 0·web .mjs 150·demo:check(next build) Compiled successfully 6/6·dist 불변·backend 무관(web 단일 파일). **★실브라우저 확인(데모 fresh seed)**: sample_doc 분류 셀 편집→팝업이 sample_category 화면대로(분류명·분류코드 2칸+검색)·베타 행 클릭→[선택] 활성화→픽→분류코드=B(동명 자동)·분류표시=베타(ref_field_map) 다중 채움·"변경 1건" dirty. s1(구성 가능 팝업)+s2(다중 채움)+s3(검색 lookup 동일 팝업) 픽 경로 전부 실동작.
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: L2 통보(0052~0108 묶음·발송 사용자 지시 후). 후속 후보: refEntity 등록 엔티티 드롭다운·resource 다대일 선택 UI·범위 date 피커 승격.
+
+---
+
 ## 2026-06-21 · lookup 고도화 — 구성 가능 팝업·선택 시 행 다중 채움·검색 lookup (ADR 0108·s1~s5)
 
 - **무엇을**: ADR 0104 공통 LookupModal 의 (자동 2칸·단일값·검색 보류)를 설계대로 끌어올렸다. 전부 additive — 미지정 시 기존 동작 보존. keystone 3종 전부 코드 실측으로 전제 확인 후 구현(설계대로).
