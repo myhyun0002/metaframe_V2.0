@@ -1,4 +1,5 @@
 import '../src/demo-env';
+import { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import {
@@ -239,6 +240,19 @@ const RETIRED_MENU_PATHS: string[] = ['/super-console', '/domain-admin', '/accou
 // 파일 업로드 UX 표본 엔티티(도메인 중립) — col_type='file' 컬럼이 있는 실 테이블·화면을 만들어, fresh seed
 // 후 빌더를 거치지 않고도 파일 업로드(빈 셀 자동 오픈→업로드→썸네일·값셀 미리보기+[변경]/[삭제]·비이미지
 // 아이콘·크기 표시)를 바로 시각 검증하게 한다. 데이터 엔진의 빌더 생성 루프 검증은 그대로 빌더 스모크가 맡는다.
+// lookup 팝업 소스 표본 — 분류 한 컬럼(name)짜리 참조 엔티티. sample_doc 의 분류 컬럼이 이 행들을
+// 공통 lookup 팝업으로 띄워 고르게 한다(refEntity 로 /data/sample_category 파생).
+const SAMPLE_CATEGORY_ENTITY: EntitySeedSpec = {
+  entity: {
+    name: 'sample_category',
+    tableName: 'sample_category',
+    description: '분류 표본(lookup 소스)',
+    resourceUrl: '/data/sample_category',
+    saveUrl: '/data/sample_category/bulk',
+  },
+  columns: [{ name: 'name', description: '분류명', colType: 'string', nullable: false, rank: 1 }],
+};
+
 const SAMPLE_FILE_ENTITY: EntitySeedSpec = {
   entity: {
     name: 'sample_doc',
@@ -250,7 +264,11 @@ const SAMPLE_FILE_ENTITY: EntitySeedSpec = {
   columns: [
     { name: 'title', description: '제목', colType: 'string', nullable: false, rank: 1 },
     { name: 'attachment', description: '첨부파일', colType: 'file', nullable: true, rank: 2 },
-    { name: 'memo', description: '메모', colType: 'text', nullable: true, rank: 3 },
+    { name: 'category', description: '분류', colType: 'string', nullable: true, rank: 3 },
+    { name: 'score', description: '점수 범위', colType: 'text', nullable: true, rank: 4 },
+    { name: 'period', description: '기간', colType: 'text', nullable: true, rank: 5 },
+    { name: 'status', description: '상태', colType: 'string', nullable: true, rank: 6 },
+    { name: 'memo', description: '메모', colType: 'text', nullable: true, rank: 7 },
   ],
 };
 
@@ -278,6 +296,40 @@ async function grantBaseCrud(
   for (const key of crudPermissionKeys(base)) await accounts.grantPermissionToRole(roleId, key);
 }
 
+/**
+ * 그리드 셋업 고도화 시각 표본 — sample_doc 화면의 자동 생성 편집기를 특수 위젯으로 덮고 표본 행을 채운다.
+ * sync 는 colType 으로 기본 편집기만 만들므로(lookup·범위·readonly 코드콤보는 메타에 직접 지정), 시드 끝에서
+ * menu_columns 를 한 번 덮는다(데모 전용·멱등). 채운 행으로 readonly 코드콤보 라벨·범위 표시가 바로 보인다.
+ */
+async function seedGridSetupSamples(app: INestApplicationContext): Promise<void> {
+  const ds = app.get(DataSource);
+  const menuId = `(SELECT id FROM menus WHERE name = 'sample_doc' LIMIT 1)`;
+  // lookup 소스 행(분류) — 비어 있을 때만. id(uuid)·domain_id(홈 테넌트 1)는 앱 생성 컬럼이라 명시.
+  await ds.query(
+    `INSERT INTO sample_category (id, domain_id, name)
+     SELECT gen_random_uuid(), 1, v FROM (VALUES ('알파'), ('베타'), ('감마')) AS t(v)
+     WHERE NOT EXISTS (SELECT 1 FROM sample_category)`,
+  );
+  // 표본 문서 1행 — 분류(lookup 값=분류 id)·점수/기간 범위 envelope·상태 코드값을 채운다(비어 있을 때만).
+  await ds.query(
+    `INSERT INTO sample_doc (id, domain_id, title, category, score, period, status, memo)
+     SELECT gen_random_uuid(), 1, '표본 문서', (SELECT id::text FROM sample_category WHERE name = '알파' LIMIT 1),
+       '{"from":"1","to":"10"}', '{"from":"2026-01-01","to":"2026-12-31"}', 'active', '표본 메모'
+     WHERE NOT EXISTS (SELECT 1 FROM sample_doc)`,
+  );
+  // 편집기 특수 지정 — 분류=lookup(참조 메타)·점수=숫자범위·기간=날짜범위·상태=readonly 코드콤보.
+  await ds.query(
+    `UPDATE menu_columns SET grid_editor = 'lookup', ref_entity = 'sample_category',
+       ref_value_field = 'id', ref_display_field = 'name' WHERE name = 'category' AND menu_id = ${menuId}`,
+  );
+  await ds.query(`UPDATE menu_columns SET grid_editor = 'numberRangePair' WHERE name = 'score' AND menu_id = ${menuId}`);
+  await ds.query(`UPDATE menu_columns SET grid_editor = 'dateRangePair' WHERE name = 'period' AND menu_id = ${menuId}`);
+  await ds.query(
+    `UPDATE menu_columns SET grid_editor = 'readonly', ref_type = 'CommonCode', ref_name = 'sample_status'
+       WHERE name = 'status' AND menu_id = ${menuId}`,
+  );
+}
+
 async function main(): Promise<void> {
   await ensureDemoDatabase();
   // 앱 컨텍스트 부팅이 synchronize 로 스키마를 만들고, 시드 헬퍼가 유스케이스를 주입받아 메타를 채운다.
@@ -297,8 +349,10 @@ async function main(): Promise<void> {
     await seedScreen(app, { ...ROLES_MENU, parentId: userMgmtId, rank: 3 }, ROLES_COLUMNS, ROLES_BUTTONS);
     await seedSettingsScreens(app);
     await seedDynamicEntities(app);
-    // 파일 업로드 표본 — 실 테이블+화면(file 컬럼 포함)을 멱등 생성(DDL 게이트+화면 동기화).
-    await seedEntities(app, [SAMPLE_FILE_ENTITY]);
+    // 파일 업로드 표본 + lookup 소스 — 실 테이블+화면을 멱등 생성(DDL 게이트+화면 동기화).
+    await seedEntities(app, [SAMPLE_CATEGORY_ENTITY, SAMPLE_FILE_ENTITY]);
+    // 그리드 셋업 고도화 표본 — sync 가 만든 기본 편집기를 특수 편집기(lookup·범위·readonly 코드콤보)로 덮고 표본 행을 채운다.
+    await seedGridSetupSamples(app);
     await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
     // 운영 화면(계정·역할 관리) 접근은 엔드포인트 권한 키로 결정된다 — 두 화면 CRUD 4키를 카탈로그에 선시드해,
     // 바로 아래 seedAuthAdmin 의 전 권한 'admin' 역할이 그 키까지 묶어 운영자(admin/dadmin)가 깡통이 아니게 한다.
