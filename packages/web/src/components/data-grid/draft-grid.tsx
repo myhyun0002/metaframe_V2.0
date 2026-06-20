@@ -622,9 +622,10 @@ export function DraftGrid({
   function onCellMouseDown(rowIndex: number, colIndex: number, e: React.MouseEvent) {
     if (colIndex < selOffset) return;
     const el = e.target as HTMLElement;
-    // 편집 위젯의 드롭다운(radix Select)은 포털이라 DOM 은 body 에 있지만 React 이벤트는 셀로 버블한다.
-    // 그 안에서 일어난 mousedown 은 셀 선택/커밋으로 가로채지 않는다(항목 선택이 유실되지 않게).
-    if (el.closest('[data-radix-popper-content-wrapper],[role="listbox"]')) return;
+    // 편집 위젯의 드롭다운(radix Select)·모달(radix Dialog — 파일/lookup 팝업)은 포털이라 DOM 은
+    // body 에 있지만 React 이벤트는 셀로 버블한다. 그 안에서 일어난 mousedown 은 셀 선택/커밋으로
+    // 가로채지 않는다 — 항목 선택이 유실되거나(드롭다운), 커밋이 모달을 즉시 언마운트(모달)하지 않게.
+    if (el.closest('[data-radix-popper-content-wrapper],[role="listbox"],[role="dialog"]')) return;
     if ((el.tagName === 'INPUT' || el.tagName === 'SELECT') && el === document.activeElement) return;
     const a = selection.active;
     reclickRef.current = !editing && !!a && a.row === rowIndex && a.col === colIndex;

@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-06-21 · 그리드 셀 mousedown 가드에 포털 모달 예외 추가 (파일/lookup 모달 즉시 닫힘 버그)
+
+- **무엇을**: `draft-grid` 의 `onCellMouseDown` 가드 selector(`[data-radix-popper-content-wrapper],[role="listbox"]`)에 `[role="dialog"]` 를 더했다. radix Dialog(파일·lookup 팝업)는 포털이라 DOM 은 body 에 있지만 React 이벤트는 셀로 버블한다 — 모달 안 클릭이 `commitEdit(null)` 을 타고 활성 편집을 커밋, 그 리렌더가 모달을 즉시 언마운트해 "열자마자 닫힘"으로 보이던 결함. 가드에 dialog 를 추가해 모달 내부 mousedown 만 셀 선택/커밋에서 제외(다른 셀 클릭 커밋은 그대로). DOM 가드 한 줄·메타/동작 변경 0·additive.
+- **검증결과**: 완료 게이트 전부 green — build(tsc→dist 실재)·test **289**·test:it **268**·depcruise(L2 0·268+115)·dist 실재·web .mjs **145**·demo:check(next build exit0·경고는 기존 I-52 Pretendard). web .mjs 무변경(DOM 이벤트 가드는 jsdom 외 브라우저 포털 동작이라 단위 비대상). **화면 미확인**(§5.2·web-gate-blindspot — 파일/lookup 셀 편집 시 모달이 떠 있고 모달 안 클릭에 안 닫히는지 실브라우저 확인은 사용자).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: 데모 fresh seed 후 사용자 실브라우저 재검증 — 파일 셀·lookup 셀 편집 모달 열림 유지·모달 안 상호작용 정상·바깥 셀 클릭 시 정상 커밋. 그 후 그리드 셋업 s5 시각 검증(§11 성공 기준 전수) 잔여 항목.
+
+---
+
 ## 2026-06-20 · 빌더 UX 보강 묶음 — 모달 닫힘 가드·컬럼 설명·분리 비율 UI·lookup 소스 UI (ADR 0107)
 
 - **무엇을**: 그리드 셋업 고도화(0102~0106) 후속 빌더 UX 갭 4종을 한 사이클로 구현. 전부 additive·도메인 중립·死메타0.
