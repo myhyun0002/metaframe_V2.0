@@ -1,6 +1,6 @@
 # 0111 — 디자인 시스템 고도화: spacing·shadow·motion 토큰 + 마이크로 인터랙션 + 로그인 브랜딩
 
-- 상태: 채택(설계) · 2026-06-21
+- 상태: 구현 완료(s1~s4·데모 시각 검증 대기) · 2026-06-21
 - 관련 스펙: [2026-06-21-design-system-enhancement](../specs/2026-06-21-design-system-enhancement.md)
 - 선행: [0017](0017-frontend-introduction-tokens-wiring.md)(토큰 도입) · [0076](0076-dynamic-theme-engine-and-dark-mode.md)(테마 엔진·다크) · [0079](0079-micro-interactions-and-animation.md) · [0080](0080-vben-interaction-parity-sortable-and-motion.md)
 

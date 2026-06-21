@@ -16,8 +16,10 @@ import { loginRequiredError, loginFailureKey } from '@metaframe/web/lib/auth/aut
  *       단일 출처)·성공 시 next 경로 복귀. 백엔드 호출(쿠키/CSRF)은 auth-client.login 한 곳이 맡는다.
  * 운영: 소비 앱의 공개 /login 라우트가 렌더한다. 성공하면 세션 쿠키가 same-origin 프록시로 내려오고,
  *       next(로그인 전 보던 화면)로 이동한다. next 는 같은 오리진 경로만 허용한다(오픈 리다이렉트 방지).
+ *
+ * brand 는 폼 제목 위에 띄울 로고/브랜드 마크 슬롯(소비 앱이 상호 브랜딩을 주입하는 지점·없으면 미표시).
  */
-export function LoginForm({ next = '/' }: { next?: string }) {
+export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.ReactNode }) {
   const router = useRouter();
   const [loginId, setLoginId] = React.useState('');
   const [password, setPassword] = React.useState('');
@@ -56,8 +58,10 @@ export function LoginForm({ next = '/' }: { next?: string }) {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="w-full max-w-sm rounded-lg border border-border bg-card p-8 shadow-sm"
+      className="w-full max-w-sm rounded-lg border border-border bg-card p-8 shadow-lg"
     >
+      {/* 브랜드 마크 슬롯 — 소비 앱이 로고/상호를 주입하면 제목 위에 띄운다. */}
+      {brand && <div className="mb-6">{brand}</div>}
       <h1 className="text-xl font-bold tracking-tight text-foreground">{messages.login.title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{messages.login.subtitle}</p>
 
@@ -99,7 +103,7 @@ export function LoginForm({ next = '/' }: { next?: string }) {
         <p
           role="alert"
           aria-live="assertive"
-          className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive animate-in fade-in slide-in-from-top-1 duration-(--duration-base) motion-reduce:animate-none"
         >
           {error}
         </p>

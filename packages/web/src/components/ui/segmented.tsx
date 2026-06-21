@@ -49,7 +49,7 @@ export function Segmented<T extends string | number>({
       {/* 슬라이딩 인디케이터 — 활성 칸 위로 미끄러진다(칸 너비 = (트랙폭 - 좌우 패딩) / 칸 수) */}
       <span
         aria-hidden
-        className="absolute inset-y-1 left-1 z-0 rounded-md bg-background shadow-sm transition-transform duration-300"
+        className="absolute inset-y-1 left-1 z-0 rounded-md bg-background shadow-sm transition-transform duration-(--duration-base)"
         style={{
           width: `calc((100% - 0.5rem) / ${count})`,
           transform: `translateX(calc(${activeIndex} * 100%))`,

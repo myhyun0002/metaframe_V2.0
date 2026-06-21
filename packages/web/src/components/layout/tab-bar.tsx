@@ -235,7 +235,7 @@ function TabItemView({
         // tab-item/affix-tab = SortableJS 드래그 단위·고정 탭 식별 클래스(드래그 로직이 셀렉터로 쓴다).
         'tab-item group relative -mr-3 flex h-full select-none items-center',
         // 새 탭이 열릴 때 왼쪽에서 페이드+슬라이드로 등장(vben slide-left enter 동형).
-        'animate-in fade-in slide-in-from-left-2 duration-300',
+        'animate-in fade-in slide-in-from-left-2 duration-(--duration-base)',
         tab.affixTab && 'affix-tab',
         active ? 'z-[2]' : 'z-[1]',
       )}
@@ -248,17 +248,17 @@ function TabItemView({
           <div className="absolute left-[var(--gap)] top-1/2 z-0 h-4 w-px -translate-y-1/2 bg-border" />
         )}
         {/* 배경 + 곡선 코너 2개 */}
-        <div className="absolute inset-0 z-[-1] px-[calc(var(--gap)-1px)] transition-opacity duration-150">
+        <div className="absolute inset-0 z-[-1] px-[calc(var(--gap)-1px)] transition-opacity duration-(--duration-fast)">
           <div
             className={cn(
-              'h-full rounded-t-[var(--gap)] duration-150',
+              'h-full rounded-t-[var(--gap)] duration-(--duration-fast)',
               active ? 'bg-primary/15' : 'group-hover:mx-0.5 group-hover:rounded-md group-hover:bg-accent',
             )}
           />
-          <svg className={cn('absolute -left-px bottom-0 transition-all duration-150', fill)} height="7" width="7">
+          <svg className={cn('absolute -left-px bottom-0 transition-all duration-(--duration-fast)', fill)} height="7" width="7">
             <path d="M 0 7 A 7 7 0 0 0 7 0 L 7 7 Z" />
           </svg>
-          <svg className={cn('absolute -right-px bottom-0 transition-all duration-150', fill)} height="7" width="7">
+          <svg className={cn('absolute -right-px bottom-0 transition-all duration-(--duration-fast)', fill)} height="7" width="7">
             <path d="M 0 0 A 7 7 0 0 0 7 7 L 0 7 Z" />
           </svg>
         </div>
@@ -287,7 +287,7 @@ function TabItemView({
         {/* 본문 — 아이콘 + 라벨 */}
         <div
           className={cn(
-            'z-[2] mx-[calc(var(--gap)*2)] flex h-full items-center overflow-hidden rounded-t-[5px] pl-2 pr-4 text-sm duration-150',
+            'z-[2] mx-[calc(var(--gap)*2)] flex h-full items-center overflow-hidden rounded-t-[5px] pl-2 pr-4 text-sm duration-(--duration-fast)',
             active ? 'text-primary' : 'text-foreground/80',
           )}
         >

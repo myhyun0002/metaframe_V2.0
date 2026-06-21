@@ -28,7 +28,7 @@ export function WorkbenchProject({ title, items }: { title: string; items: Proje
           <div
             key={item.title}
             className={cn(
-              'group w-full cursor-pointer border-t border-r border-border p-4 transition-all hover:shadow-md md:w-1/2 lg:w-1/3',
+              'group w-full cursor-pointer border-t border-r border-border p-4 transition-[box-shadow] duration-(--duration-base) ease-emphasized hover:shadow-md motion-reduce:transition-none md:w-1/2 lg:w-1/3',
               // 첫 줄(lg 3열 기준)은 상단 테두리를 빼고, 매 줄 끝 셀은 우측 테두리를 뺀다(겹선 정리).
               index < 3 && 'lg:border-t-0',
               index % 3 === 2 && 'lg:border-r-0',

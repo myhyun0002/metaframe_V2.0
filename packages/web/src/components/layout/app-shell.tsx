@@ -292,7 +292,7 @@ function ShellSidebar({
   return (
     <>
       {/* 자리차지 스페이서 — 콘텐츠를 사이드바 폭만큼 민다(fixed aside 는 떠 있음). */}
-      <div className="h-full shrink-0 transition-all duration-150" style={{ width: spacerWidth }} />
+      <div className="h-full shrink-0 transition-all duration-(--duration-fast)" style={{ width: spacerWidth }} />
       <aside
         ref={asideRef}
         onMouseEnter={(e) => {
@@ -301,7 +301,7 @@ function ShellSidebar({
         }}
         onMouseLeave={() => !pinned && setHovering(false)}
         className={cn(
-          'fixed left-0 top-0 flex h-full flex-col bg-sidebar transition-all duration-150',
+          'fixed left-0 top-0 flex h-full flex-col bg-sidebar transition-all duration-(--duration-fast)',
           drawerHidden && '-translate-x-full',
         )}
         style={{ width: asideWidth, zIndex: Z_INDEX_BASE + (isMobile ? 1 : 0) }}
@@ -344,7 +344,7 @@ function ShellSidebar({
                 onClick={() => setLayout({ sidebarExpandOnHover: !pinned })}
                 title={pinned ? messages.nav.unpin : messages.nav.pin}
                 aria-label={pinned ? messages.nav.unpin : messages.nav.pin}
-                className="absolute bottom-2 right-3 z-10 flex items-center justify-center rounded-sm bg-accent p-1 text-foreground/60 transition-all duration-300 hover:bg-accent-hover hover:text-foreground"
+                className="absolute bottom-2 right-3 z-10 flex items-center justify-center rounded-sm bg-accent p-1 text-foreground/60 transition-all duration-(--duration-base) hover:bg-accent-hover hover:text-foreground"
               >
                 {pinned ? <Pin className="size-3.5" /> : <PinOff className="size-3.5" />}
               </button>
@@ -459,7 +459,7 @@ function ShellContent({
       <div
         key={pathname}
         className={cn(
-          'flex h-full flex-col p-6 duration-300 animate-in fade-in-0 slide-in-from-left-8',
+          'flex h-full flex-col p-6 duration-(--duration-base) animate-in fade-in-0 slide-in-from-left-8',
           compact && 'mx-auto',
         )}
         style={compact ? { width: CONTENT_COMPACT_WIDTH, maxWidth: '100%' } : undefined}

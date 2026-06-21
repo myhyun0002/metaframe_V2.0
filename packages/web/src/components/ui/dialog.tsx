@@ -46,16 +46,16 @@ function DialogContent({
   showClose?: boolean;
   side?: 'left' | 'right';
 }) {
-  // 측면 시트: vben sheet 와 동형 — side 별 slide·열림 500ms/닫힘 300ms·ease-in-out.
+  // 측면 시트: side 별 slide·열림(slow)/닫힘(base)·표준 가속 곡선.
   const sidePositions = {
-    left: 'inset-y-0 left-0 h-full w-72 border-r ease-in-out data-[state=open]:duration-500 data-[state=closed]:duration-300 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
+    left: 'inset-y-0 left-0 h-full w-72 border-r ease-standard data-[state=open]:duration-(--duration-slow) data-[state=closed]:duration-(--duration-base) data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
     right:
-      'inset-y-0 right-0 h-full w-80 border-l sm:w-96 ease-in-out data-[state=open]:duration-500 data-[state=closed]:duration-300 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
+      'inset-y-0 right-0 h-full w-80 border-l sm:w-96 ease-standard data-[state=open]:duration-(--duration-slow) data-[state=closed]:duration-(--duration-base) data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
   };
-  // 가운데 모달: vben dialog 와 동형 — fade+zoom95+위에서 살짝 내려오는 slide·300ms.
+  // 가운데 모달: fade+zoom95+위에서 살짝 내려오는 slide·기본 전환 시간.
   const positionClass = side
     ? sidePositions[side]
-    : 'left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border duration-300 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-top-[48%]';
+    : 'left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border duration-(--duration-base) data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-top-[48%]';
   return (
     <DialogPortal>
       <DialogOverlay />

@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-06-21 · 디자인 시스템 고도화 — motion·shadow 토큰 단일 출처 + 마이크로 인터랙션 + 로그인 브랜딩 (ADR 0111 s1~s4·한 사이클 통합)
+
+- **무엇을**: vben 이식(0076~0080)으로 흩어진 그림자·모션 하드코딩을 `tokens.css` 단일 출처 토큰으로 체계화하고, 그 위에 마이크로 인터랙션·로그인 브랜딩을 얹었다. **s1 토큰**: `@theme` 에 `--ease-standard/emphasized`(→`ease-*` 유틸)·`--duration-fast/base/slow`(150/300/500ms·`duration-(--duration-base)` 커스텀 프로퍼티 문법으로 참조)·`--shadow-sm/md/lg/xl`(순흑 대신 색조 `--shadow-color`+농도 `--shadow-opacity` 런타임 변수 기반 부드러운 elevation·다크에서 `:root`/`.dark` 가 농도를 키워 보강) 신설 → 기존 `shadow-*` 사용처(card·popover·dialog·dropdown·select·switch·segmented·grid-chrome·login 등)가 자동 승계(단일 출처·추가 컴포넌트 편집 0). 흩어진 `duration-150/300/500`·`ease-in-out` 하드코딩(dialog 측면시트/가운데모달·segmented·tab-bar·app-shell)을 토큰으로 수렴(값 동일=모션 비파괴). 200ms 레이아웃 값(드로어 마스크·서브메뉴·아이콘 scale)은 토큰 3단계와 미매칭 vben 고유라 유지. **s2~s3 컴포넌트·마이크로 인터랙션**: Card `interactive` opt-in prop 신설(hover lift=미세 translate + shadow 한 단계 승급, `ease-emphasized`+`duration-base`, `motion-reduce:` 로 reduced-motion 존중, 색 불변)·dialog 가속곡선 `ease-standard` 토큰화·workbench 프로젝트 셀 hover 그림자를 토큰 전환으로·AnalysisOverview 통계카드 `interactive`(실소비). **s4 로그인**: login-form 에 `brand` 슬롯 prop(additive·소비 앱 상호 브랜딩 주입 지점)·실패 안내 fade-in(`animate-in`·motion-reduce 존중)·카드 표면 `shadow-lg` 승급 + 데모 로그인 페이지를 좌우 분할(가라앉은 표면 위 포인트색 광막 브랜드 패널 + 폼·좁은 화면=폼만+브랜드 슬롯). ★색·radius·폰트는 테마 엔진이 런타임 소유하므로 한 줄도 안 건드림(색 불변).
+- **검증결과**: 완료 게이트 전부 green — ① `build`(tsc→dist 실재) ② `test` **310** ③ `test:it` **291** ④ `depcruise`(L2 0·경계 0·301+120 모듈) ⑤ `dist` 실재 ⑥ `demo:check`(next build 6/6 — 커스텀 유틸 `duration-(--duration-fast)`·`ease-standard`·`ease-emphasized`·신규 shadow 토큰이 실제 CSS 로 컴파일됨을 검증). 死메타 점검: 추가 토큰 전부 컴포넌트가 실사용함을 grep 으로 증명(ease-standard=dialog·ease-emphasized=card/workbench·duration-fast/base/slow=dialog/segmented/tab-bar/app-shell/card/login·shadow-color/opacity=shadow 토큰 값 내부·shadow-sm~xl=기존 다수 사용처). 잔여 하드코딩 `duration-300/500` 0(grep). **코드 게이트 통과 + 화면 미확인(§5.2 — 소비 앱 없어 브라우저 불가, s5 데모 시각=사용자)**. 계약 전부 additive(새 토큰·Card `interactive`·LoginForm `brand`)·시각 비파괴(룩만·기존 props/형상/동작 불변·색 토큰 불변).
+- **참고**: demo:check 의 `@import` 순서 경고는 tokens.css 의 Pretendard `@import`에 대한 기존 무해 경고(이번 변경은 `@import` 추가·이동 0) — 빌드 성공. 별도 정리 대상.
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: s5 데모 시각 검증(사용자·fresh seed 불요·룩 변경만) — 카드 hover lift·버튼/입력 그림자 디테일·다크 그림자 보강·로그인 좌우 분할 브랜딩·reduced-motion 존중 라이브 확인. L2 통보(룩 갱신·0111)는 사용자 지시 후. 로드맵 다음(모바일 앱 프레임워크 또는 차트/폼 엔진).
+
+---
+
 ## 2026-06-21 · 쿼리 화면 노출 구현 — 등록 (조인) 쿼리 → GET /query/:name → 표준 그리드 (ADR 0110 s1~s2)
 
 - **무엇을**: 0045/0046 이 미룬 "join HTTP·화면 미노출" 갭을 닫는 노출 층. **s1(백엔드)**: 신규 `platform/query-exposure` 모듈(dynamic-entity 영역 형제·헥사고날) — `ExposedQueryRegistry`(ActionRegistry 동형 화이트리스트·미등록 404·SQLi/RCE 경계)에 소비측이 타입드 join 쿼리를 register 하면 `GET /query/:name` 이 검색·정렬·페이징을 얹어 `{items,total}`(/data 동형) 반환. 변환은 순수 `exposedRawToJoinSpec`(grid-to-spec 0042 로 평면 푼 뒤 디스크립터 key→(alias,field) 로 alias 한정 JoinWhereNode/JoinSort 로 옮김·분기 0·값변환/연산자/clamp 재사용·디스크립터 밖 컬럼 거부). 빌더에 터미널 `pageWith(spec)` 1개 additive(누적 select·join·scope 에 외부 스펙 얹어 기존 `queryJoinPage` 위임·새 엔진 0·서브쿼리 래핑 불요). **s2(화면+데모)**: 데모에 중립 정적 엔티티 2개(sample_order↔sample_customer)+등록기(`DemoQueryRegistrar`)+메뉴(`template='grid'`·`resource_url=/query/sample_orders`)+menu_columns(별칭 매핑)+표본 행 멱등 시드 — 커스텀 화면 0(표준 grid 그대로).

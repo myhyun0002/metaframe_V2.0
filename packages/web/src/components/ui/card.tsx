@@ -8,11 +8,25 @@ import { cn } from '@metaframe/web/lib/utils';
  *  섹션을 맨 나열하지 않고 카드로 감싸 위계를 만드는 게 목적 — Header(제목/설명)·Content·Footer 조각을
  *  조합해 어떤 화면이든 같은 룩으로 영역을 짠다. 색·간격·모서리는 전부 토큰(card·border·radius)에서 온다.
  * 운영: 상태 없는 표현 컴포넌트 묶음. 각 조각은 className 으로 확장 가능하되 기본 간격을 한 곳에서 정한다.
+ *
+ * interactive=true 면 "살아있는 카드"로 — hover 시 미세하게 떠오르고(translate) 그림자가 한 단계 승급한다
+ *  (강조 가속 곡선·기본 전환 시간). 색은 바뀌지 않는다. "동작 줄이기"(prefers-reduced-motion)를 켠
+ *  사용자에겐 전환·이동을 끈다(motion-reduce). 클릭 가능한 카드면 소비자가 cursor-pointer·onClick 을 함께
+ *  준다. 정적 컨테이너(그리드 패널 등)는 기본값 false 로 둬 떠오르지 않는다.
  */
-function Card({ className, ...props }: React.ComponentProps<'div'>) {
+function Card({
+  className,
+  interactive,
+  ...props
+}: React.ComponentProps<'div'> & { interactive?: boolean }) {
   return (
     <div
-      className={cn('rounded-lg border border-border bg-card text-card-foreground shadow-sm', className)}
+      className={cn(
+        'rounded-lg border border-border bg-card text-card-foreground shadow-sm',
+        interactive &&
+          'transition-[transform,box-shadow] duration-(--duration-base) ease-emphasized hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+        className,
+      )}
       {...props}
     />
   );

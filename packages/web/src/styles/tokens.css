@@ -69,6 +69,31 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/*
+ * 모션·그림자 토큰(단일 출처) — 색·radius·폰트와 달리 라이트/다크 정체성과 무관한 시각 규율이다.
+ * 컴포넌트는 흩어진 duration/shadow 하드코딩 대신 이 토큰만 참조한다(drift 방지).
+ *  - 모션: 전환 시간 3단계(fast/base/slow = 150/300/500ms)와 가속 곡선 2종(표준/강조). `ease-standard`·
+ *    `ease-emphasized` 유틸리티로 생성되고, 시간은 `duration-(--duration-base)` 형태로 참조한다.
+ *  - 그림자: 4단계 elevation. 순흑 대신 약한 색조(--shadow-color)를 깔아 부드럽게, 단계별로 더 멀리 퍼진다.
+ *    다크에선 그림자가 잘 안 보이므로 --shadow-color·--shadow-opacity 를 .dark 에서 키워 보강한다(아래 :root/.dark).
+ */
+@theme {
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* 일반 전환(색·열림/닫힘) — 부드럽게 들고 난다 */
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1); /* 강조 전환(hover lift 등) — 빠르게 떠올라 천천히 안착 */
+
+  --duration-fast: 150ms; /* 색·작은 토글 — 즉각적인 미세 전환 */
+  --duration-base: 300ms; /* 기본 — 모달 열림·메뉴 펼침·hover lift */
+  --duration-slow: 500ms; /* 큰 표면 — 측면 시트 슬라이드 */
+
+  --shadow-sm: 0 1px 2px 0 hsl(var(--shadow-color) / var(--shadow-opacity)); /* 카드·입력 — 살짝 떠 보이는 정도 */
+  --shadow-md: 0 2px 4px -1px hsl(var(--shadow-color) / var(--shadow-opacity)),
+    0 4px 10px -2px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 팝오버·드롭다운·hover 카드 */
+  --shadow-lg: 0 4px 8px -2px hsl(var(--shadow-color) / var(--shadow-opacity)),
+    0 12px 24px -4px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 모달·시트 */
+  --shadow-xl: 0 8px 16px -4px hsl(var(--shadow-color) / var(--shadow-opacity)),
+    0 24px 40px -8px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 가장 떠 있는 표면(로그인 카드 등) */
+}
+
 :root {
   --radius: 0.5rem; /* 기본 둥근 정도 — 버튼·카드·인풋 공통(테마 엔진 기본 radius 와 같은 값) */
 
@@ -111,6 +136,9 @@
   --background-deep: 216 20% 95%; /* 콘텐츠 바닥 — 사이드바·헤더보다 살짝 가라앉혀 카드가 떠 보이게 */
   --header: 0 0% 100%; /* 셸 상단 헤더 배경(본문 흰색과 같게·아래 구분선으로 가름) */
   --overlay: 0 0% 0% / 45%; /* 모바일 사이드바 드로어 뒤 어둠막(반투명) */
+
+  --shadow-color: 220 43% 11%; /* 그림자 색조 — 순흑 대신 차가운 슬레이트로 부드럽게(라이트) */
+  --shadow-opacity: 0.05; /* 그림자 농도(라이트) — 옅게 깔아 border 우선 미감 유지 */
 }
 
 .dark {
@@ -153,6 +181,9 @@
   --background-deep: 240 10% 4%; /* 콘텐츠 바닥(다크) — 본문 배경과 같게 */
   --header: 240 6% 10%; /* 셸 상단 헤더 배경(다크) — 카드처럼 살짝 떠 보이게 */
   --overlay: 0 0% 0% / 40%; /* 모바일 드로어 뒤 어둠막(다크·살짝 옅게) */
+
+  --shadow-color: 0 0% 0%; /* 그림자 색조(다크) — 순흑으로 */
+  --shadow-opacity: 0.4; /* 그림자 농도(다크) — 어두운 표면에선 잘 안 보여 진하게 보강 */
 }
 
 @layer base {
