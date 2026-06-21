@@ -107,6 +107,15 @@
 - 0045/0046 이 미룬 "join HTTP+화면" 갭을 닫는다. 같은 query-runner 실행기·grid-query 검색/정렬/페이징·0042 연산자 레지스트리로 수렴(새 엔진 0).
 - 화이트리스트(코드 등록) + 연산자 레지스트리(파라미터 바인딩)로 SQLi/RCE 경계를 0109 잡 화이트리스트와 동형으로 유지한다.
 
+## 구현 노트 (s1 — 백엔드 노출 층, 2026-06-21)
+
+- **모듈**: 신규 `platform/query-exposure/`(dynamic-entity 영역 형제). 헥사고날 — `domain/model/exposed-query.ts`(ExposedQuery·ExposedColumn·RunnableJoinQuery 순수 형상 + `exposedRawToJoinSpec` 순수 변환), `exposed-query-registry.ts`(ActionRegistry 동형 순수 클래스·NestJS 의존 0), `application/run-exposed-query.service.ts`(레지스트리 조회→테넌트 스코프 factory→변환→`pageWith` 위임), `adapter/in/web/query.controller.ts`(GET /query/:name·미등록 404), `adapter/query-exposure.module.ts`(PlatformModule 의 TENANT_CONTEXT 공유·ExposedQueryRegistry export).
+- **변환은 grid-to-spec(0042) 재사용**: ExposedColumn 의 `key` 를 URL 키=GridSpec field 로 두고 `gridRawToSpec` 로 평면 QuerySpec(값 변환·연산자 화이트리스트·page clamp 전부 재사용)을 푼 뒤, 각 조건/정렬의 key 를 디스크립터 `(alias, field)` 로 되돌려 alias 한정 `JoinWhereNode`/`JoinSort` 로 옮긴다(분기 0·중복 0). 디스크립터 밖 검색 키는 grid-to-spec 가 버리고, 밖 정렬 키는 기본 정렬로 떨어진다(임의 컬럼 차단).
+- **실행기 재사용 — 어댑터 경로 성립(리스크 해소)**: 빌더(`queryFor(...).join(...).select(...)`)에 새 터미널 `pageWith(spec: JoinQuerySpec)` 1개를 additive 로 더했다(누적 select·join·scope 에 외부가 준 where/정렬/페이징을 얹어 기존 `queryJoinPage` 에 위임). 서브쿼리 래핑 불요 — §기각안의 단순 경로가 성립함을 it 가 실측 고정.
+- **factory 반환 = `RunnableJoinQuery`(구조적 `pageWith` 최소 표면)**: 이종 레지스트리가 구체 `TypedJoinQuery<Entity, Inlined>` 를 받으려면 공통 상한이 필요하다(클래스 인스턴스는 인덱스 시그니처가 없어 `Record` 와 직접 호환 안 됨) — 행 타입을 `object` 로 두고 서비스가 경계에서 `{items,total}` 로 좁힌다.
+- **registerExposedQuery = `ExposedQueryRegistry.register`**(ActionRegistry 선례 동형) — 소비측이 모듈을 import 해 레지스트리를 주입받아 부팅 시 등록한다. 스코프 = `{ domain_id }`(본 테이블 where + 각 join ON 병합 → 같은 테넌트만·격리 it 증명).
+- **검증(s1)**: 단위 8(변환 매트릭스)·it 10(join 페이지·검색[본/조인/숫자]·정렬[조인 desc]·페이징·미등록 404·디스크립터 밖 검색/정렬 거부·테넌트 격리). 전체 test:it 291·test 310·depcruise·dist green.
+
 ## 로컬 시퀀스
 
 쿼리 계열 0041~0046 의 노출 층 — 0109(잡 스케줄러) 다음 **0110**. 구현은 /next s1 부터.

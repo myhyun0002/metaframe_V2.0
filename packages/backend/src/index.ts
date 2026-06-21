@@ -102,6 +102,16 @@ export * from './shared/query/query-runner';
 export * from './shared/query/query-builder';
 export * from './shared/query/grid-to-spec';
 
+// 쿼리 화면 노출 — 등록된 (조인) 쿼리를 GET /query/:name + 표준 그리드로(opt-in). 소비측이 자기 엔티티
+// join 을 ExposedQueryRegistry 에 register 하면 검색·정렬·페이징을 얹은 그리드 행을 반환한다(구체 쿼리 L1 0건).
+export { QueryExposureModule } from './platform/query-exposure/adapter/query-exposure.module';
+export { ExposedQueryRegistry } from './platform/query-exposure/exposed-query-registry';
+export type {
+  ExposedColumn,
+  ExposedQuery,
+  ExposedQueryPage,
+} from './platform/query-exposure/domain/model/exposed-query';
+
 // 시드 헬퍼 — 멱등 화면/공통코드/동적 엔티티/인증 시드. 서비스 시드 스크립트가 조립해 호출한다.
 export {
   GRID_BUTTONS,

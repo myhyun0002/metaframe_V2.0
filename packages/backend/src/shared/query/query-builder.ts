@@ -20,6 +20,7 @@ import {
   HavingCondition,
   HavingNode,
   JoinOn,
+  JoinQuerySpec,
   JoinSelectItem,
   JoinSort,
   JoinSpec,
@@ -631,6 +632,12 @@ export interface TypedJoinQuery<E extends readonly ObjectLiteral[], Inlined = un
   page(page: number, size: number): Promise<GridPage<HeadOf<E> & Inlined>>;
   /** 누적 조건+스코프로 단건 조회 → 없으면 null(별칭 인라인 포함). */
   one(): Promise<(HeadOf<E> & Inlined) | null>;
+  /**
+   * 외부에서 만든 JoinQuerySpec(alias 한정 where·정렬·페이징)을 누적된 join·select·스코프에 얹어 한
+   * 페이지를 조회한다 — 빌더가 구조(join·select)를 고정하고, 검색·정렬·페이징은 호출자가 런타임에 준다.
+   * 등록 쿼리 노출 층이 사용자 입력 파라미터를 실행기에 위임하는 진입점이다(.where/.orderBy 누적과 독립).
+   */
+  pageWith(spec: JoinQuerySpec): Promise<GridPage<HeadOf<E> & Inlined>>;
 }
 
 /** join 빌더 콜백의 런타임 형태 — 누적된 alias 컬럼 접근자들을 펼쳐 받는다(타입은 공개 인터페이스가 강제). */
@@ -694,6 +701,11 @@ function makeJoinQuery(
       pageArgs.size = 1;
       const { items } = await run();
       return items[0] ?? null;
+    },
+    pageWith(spec: JoinQuerySpec) {
+      // 누적 select 를 첫 join 에 실어, 외부가 준 where·정렬·페이징으로 그대로 실행한다(빌더 누적 where/orderBy 와 독립).
+      const specJoins = joins.map((j, index) => (index === 0 ? { ...j, select } : j));
+      return queryJoinPage(repoA, specJoins, spec, scope);
     },
   };
   return builder as unknown as TypedJoinQuery<readonly ObjectLiteral[]>;
