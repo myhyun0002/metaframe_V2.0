@@ -15,7 +15,9 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
       // autoComplete 를 명시해 이 기본값을 덮는다(아래 props 스프레드가 뒤에 와서 우선한다).
       autoComplete="off"
       className={cn(
-        'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm',
+        // input 은 단일행 텍스트라 flex 컨테이너가 아니다 — display:flex 를 빼 브라우저 네이티브 세로 중앙정렬을
+        // 쓴다(flex + line-height 조합이 한글 같은 키 큰 글자의 아래를 clip 하던 문제 회피). 높이·폭·여백은 그대로.
+        'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-normal',
         'placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
