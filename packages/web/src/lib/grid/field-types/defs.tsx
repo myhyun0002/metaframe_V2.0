@@ -186,6 +186,7 @@ function EditInput({ type, ...p }: EditRenderProps & { type: 'text' | 'number' }
       type={type}
       value={String(p.value ?? '')}
       aria-label={p.ariaLabel}
+      autoComplete="off"
       className={cn(cellControl, p.invalid && invalidRing)}
       onChange={(e) => p.onChange(e.target.value)}
       onKeyDown={editKeyDown(p)}
