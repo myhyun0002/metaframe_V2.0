@@ -213,7 +213,9 @@ export function SearchFilters({
     // 이상 확보된다. 카드가 캡에 닿으면 필드 영역만 내부 스크롤되고 더보기/리셋/조회 줄은 항상
     // 보인다(드롭다운/피커는 포털이라 이 스크롤 박스에 잘리지 않는다).
     <div className="flex max-h-[50%] min-h-0 shrink-0 flex-col rounded-lg border bg-muted/30 p-4">
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+      {/* overflow-y-auto 는 스크롤 컨테이너라 자식의 박스 밖(포커스 링 ring-offset+ring-2 ≈ 3px)을 잘라낸다.
+          p-1(4px) 안쪽 여백으로 입력칸 포커스 링이 잘리지 않을 자리를 확보한다(가장자리 필드도 링이 온전히 보인다). */}
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-1 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((filter) => (
           <div key={filter.name} className="flex flex-col gap-1">
             {/* id 는 multiSelect 등 단일 컨트롤이 없는 위젯이 role="group" aria-labelledby 로 가리키는 대상.
