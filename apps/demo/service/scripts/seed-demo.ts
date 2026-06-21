@@ -294,6 +294,53 @@ const SAMPLE_FILE_ENTITY: EntitySeedSpec = {
   ],
 };
 
+// 노출 쿼리 화면(코드 0 그리드) — 등록된 join 쿼리 'sample_orders'(주문↔고객)를 표준 grid 로 본다.
+// resource_url 이 /query/sample_orders 를 가리키는 것 외엔 일반 grid 화면과 동일하다(커스텀 화면 0).
+// 읽기 전용(조인 결과는 read) — 저장/추가 버튼 없음. menu_columns 별칭이 select 결과 키에 매핑된다.
+const SAMPLE_ORDERS_MENU: MenuSpec = {
+  name: 'sample_orders',
+  label: '주문 조회(조인)',
+  path: '/sample-orders',
+  menuType: 'SCREEN',
+  icon: 'table',
+  // 내장 grid 템플릿 — resource_url 만 /query/:name 으로 바꾸면 표준 그리드가 그대로 렌더한다.
+  template: 'grid',
+  resourceUrl: '/query/sample_orders',
+  idField: 'id',
+  pageSize: 20,
+  rank: 6,
+  visible: true,
+};
+
+// 노출 컬럼 — 별칭(키)이 /query 응답의 결과 키에 매핑된다(title·customer_code·amount=본 테이블, customer_name=조인 표시명).
+// 전부 readonly(읽기 전용 조인 뷰). 검색은 제목·고객명(text like), 정렬은 네 컬럼 모두(디스크립터 sortable).
+const SAMPLE_ORDERS_COLUMNS: ColumnSpec[] = [
+  { name: 'title', label: '제목', colType: 'string', gridEditor: 'readonly', gridRank: 1, gridAlign: 'left', searchRank: 1, searchEditor: 'text', searchOper: 'like' },
+  { name: 'customer_code', label: '고객코드', colType: 'string', gridEditor: 'readonly', gridRank: 2, gridAlign: 'left' },
+  { name: 'amount', label: '금액', colType: 'number', gridEditor: 'readonly', gridRank: 3, gridAlign: 'right' },
+  { name: 'customer_name', label: '고객명', colType: 'string', gridEditor: 'readonly', gridRank: 4, gridAlign: 'left', searchRank: 2, searchEditor: 'text', searchOper: 'like' },
+];
+
+/** 노출 쿼리 표본 행 — sample_customer(고객)·sample_order(주문)를 채운다(비어 있을 때만·멱등). domain_id=홈 테넌트 1. */
+async function seedSampleOrders(app: INestApplicationContext): Promise<void> {
+  const ds = app.get(DataSource);
+  // 고객 참조 — code A/B/C 표시명. id(bigint)는 시퀀스 자동 생성이라 명시하지 않는다.
+  await ds.query(
+    `INSERT INTO sample_customer (domain_id, code, name)
+     SELECT 1, v.code, v.name FROM (VALUES ('A', '갑상사'), ('B', '을상사'), ('C', '병상사')) AS v(code, name)
+     WHERE NOT EXISTS (SELECT 1 FROM sample_customer)`,
+  );
+  // 주문 — 매칭(A/B/C)·무매칭 키(null) 섞어 left join 표시명 인라인/null 을 시각으로 보이게 한다.
+  await ds.query(
+    `INSERT INTO sample_order (domain_id, title, customer_code, amount)
+     SELECT 1, v.title, v.code, v.amount FROM (VALUES
+       ('주문 가', 'A', 100), ('주문 나', 'B', 250), ('주문 다', 'A', 60),
+       ('주문 라', 'C', 420), ('주문 마', NULL, 15)
+     ) AS v(title, code, amount)
+     WHERE NOT EXISTS (SELECT 1 FROM sample_order)`,
+  );
+}
+
 /** 데모 DB 가 없으면 만든다(있으면 무시) — postgres 기본 DB 에 붙어 CREATE DATABASE 만 한다. */
 async function ensureDemoDatabase(): Promise<void> {
   const admin = new DataSource(withDatabase('postgres', { synchronize: false }));
@@ -383,6 +430,9 @@ async function main(): Promise<void> {
     await seedEntities(app, [SAMPLE_CATEGORY_ENTITY, SAMPLE_FILE_ENTITY]);
     // 그리드 셋업 고도화 표본 — sync 가 만든 기본 편집기를 특수 편집기(lookup·범위·readonly 코드콤보)로 덮고 표본 행을 채운다.
     await seedGridSetupSamples(app);
+    // 노출 쿼리 화면 — 등록된 join 쿼리 'sample_orders'(주문↔고객)를 표준 grid 화면으로 + 표본 행.
+    await seedScreen(app, SAMPLE_ORDERS_MENU, SAMPLE_ORDERS_COLUMNS, []);
+    await seedSampleOrders(app);
     await cleanupRetiredScreens(app, RETIRED_MENU_PATHS);
     // 운영 화면(계정·역할 관리) 접근은 엔드포인트 권한 키로 결정된다 — 두 화면 CRUD 4키를 카탈로그에 선시드해,
     // 바로 아래 seedAuthAdmin 의 전 권한 'admin' 역할이 그 키까지 묶어 운영자(admin/dadmin)가 깡통이 아니게 한다.

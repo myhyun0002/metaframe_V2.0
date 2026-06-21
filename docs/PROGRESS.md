@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-06-21 · 쿼리 화면 노출 구현 — 등록 (조인) 쿼리 → GET /query/:name → 표준 그리드 (ADR 0110 s1~s2)
+
+- **무엇을**: 0045/0046 이 미룬 "join HTTP·화면 미노출" 갭을 닫는 노출 층. **s1(백엔드)**: 신규 `platform/query-exposure` 모듈(dynamic-entity 영역 형제·헥사고날) — `ExposedQueryRegistry`(ActionRegistry 동형 화이트리스트·미등록 404·SQLi/RCE 경계)에 소비측이 타입드 join 쿼리를 register 하면 `GET /query/:name` 이 검색·정렬·페이징을 얹어 `{items,total}`(/data 동형) 반환. 변환은 순수 `exposedRawToJoinSpec`(grid-to-spec 0042 로 평면 푼 뒤 디스크립터 key→(alias,field) 로 alias 한정 JoinWhereNode/JoinSort 로 옮김·분기 0·값변환/연산자/clamp 재사용·디스크립터 밖 컬럼 거부). 빌더에 터미널 `pageWith(spec)` 1개 additive(누적 select·join·scope 에 외부 스펙 얹어 기존 `queryJoinPage` 위임·새 엔진 0·서브쿼리 래핑 불요). **s2(화면+데모)**: 데모에 중립 정적 엔티티 2개(sample_order↔sample_customer)+등록기(`DemoQueryRegistrar`)+메뉴(`template='grid'`·`resource_url=/query/sample_orders`)+menu_columns(별칭 매핑)+표본 행 멱등 시드 — 커스텀 화면 0(표준 grid 그대로).
+- **검증결과**: 완료 게이트 전부 green — ① `build`(tsc→dist 실재) ② `test` **310**(+8 변환 단위) ③ `test:it` **291**(+10 노출 층: join 페이지·검색[본/조인/숫자]·정렬[조인 desc]·페이징·미등록 404·디스크립터 밖 검색/정렬 거부·테넌트 격리) ④ `depcruise`(L2 0·경계 0·데모 120모듈) ⑤ `dist` 실재 ⑥ `demo:check`(next build 6/6). 死메타 점검: 검색·정렬·페이징이 join 결과 위에서 실작동·디스크립터 밖 컬럼 거부·미등록 404 를 it 로 못박음(설정만 아님)·메뉴 template='grid' 내장값(I-58 회피). **코드 게이트 통과 + 화면 미확인(§5.2 — 소비 앱 없어 브라우저 불가, s3 데모 시각은 코디네이터)**. 계약 전부 additive(새 HTTP /query/:name·새 export QueryExposureModule/ExposedQueryRegistry/ExposedQuery/ExposedColumn·빌더 pageWith·menu resource_url 값 — 기존 불변).
+- **관련 커밋**: (이 작업 2커밋 — 노출 층 / 화면 바인딩+데모)
+- **다음 할 일**: s3 데모 시각(코디네이터·/query 그리드 렌더·검색/정렬/페이징 join 위 실작동·customer_name 표시명 인라인). L2 통보(노출 쿼리 출시·ADR 0110 메모 초안)는 사용자 지시 후. 로드맵 다음(차트/폼 엔진).
+
+---
+
 ## 2026-06-21 · 잡 그리드 [실행/중지] 토글 버튼 교체 + cell-action 후 그리드 자동 갱신 (I-60 해결·ADR 0109 후속)
 
 - **무엇을**: jobs 그리드의 `is_active` 체크박스 컬럼을 맨 앞 [실행/중지] 토글 버튼 하나로 교체(비활성→▶실행·활성→■중지). 클릭 즉시 서버 토글 액션이 is_active 를 뒤집어 저장+스케줄러 재동기화하고, 그리드가 새 상태로 자동 갱신된다. 동반으로 **I-60(cell-action 성공 후 그리드 미갱신)** 을 일반 해결. 신규: 내장 field type `toggle-action`(셀 값=상태로 버튼 결정·분기 데이터 주도·defs.tsx)·서버 액션 `job.toggle`(`ToggleJobUseCase`/`ToggleJobService`+`JobRepository.setActive`·잡 없음 400·도메인 중립 메시지 "활성화됨"/"중지됨")·cell-action **refresh 브리지**(`setCellGridRefresh`/`requestCellGridRefresh`·읽기 그리드 크롬이 마운트 시 router.refresh 등록·언마운트 해제). `job.run`·`job.toggle` 둘 다 서버 액션 성공 후 그리드 재조회. is_active 저장 컬럼·백엔드 job.run 액션·RunJobService 는 유지(스케줄 발화·it 화이트리스트 테스트 보존). run 수동실행 컬럼 제거(토글이 대체).

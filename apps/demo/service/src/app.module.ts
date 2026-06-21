@@ -1,9 +1,17 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AuthModule, CredentialModule, DynamicEntityModule, JobModule, PlatformModule } from '@metaframe/backend';
+import {
+  AuthModule,
+  CredentialModule,
+  DynamicEntityModule,
+  JobModule,
+  PlatformModule,
+  QueryExposureModule,
+} from '@metaframe/backend';
 import { DemoActionRegistrar } from './demo-actions';
 import { DemoHeartbeatJob } from './demo-jobs';
+import { DEMO_QUERY_ENTITIES, DemoQueryRegistrar } from './demo-query';
 import { buildDemoDataSourceOptions } from './demo-db';
 
 /**
@@ -30,8 +38,12 @@ import { buildDemoDataSourceOptions } from './demo-db';
     AuthModule,
     // 잡 스케줄러(opt-in) — DB 주도 동적 스케줄러. 데모 @Schedulable 샘플(DemoHeartbeatJob)이 화이트리스트에 든다.
     JobModule,
+    // 쿼리 화면 노출(opt-in) — 등록된 (조인) 쿼리를 GET /query/:name 표준 그리드로. 데모 표본(sample_orders)이 등록된다.
+    QueryExposureModule,
+    // 노출 쿼리 표본 엔티티(sample_order·sample_customer) — forFeature 로 메인 DataSource 합류(synchronize 가 테이블 생성).
+    TypeOrmModule.forFeature(DEMO_QUERY_ENTITIES),
   ],
-  // 서버 액션 핸들러 등록(스모크용 에코) + 데모 @Schedulable 샘플 provider(잡 스케줄러 화이트리스트 대상).
-  providers: [DemoActionRegistrar, DemoHeartbeatJob],
+  // 서버 액션 핸들러 등록(에코) + @Schedulable 샘플 + 노출 쿼리 등록기(sample_order↔sample_customer join).
+  providers: [DemoActionRegistrar, DemoHeartbeatJob, DemoQueryRegistrar],
 })
 export class AppModule {}
