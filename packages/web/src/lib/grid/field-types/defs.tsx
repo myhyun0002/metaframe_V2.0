@@ -891,10 +891,12 @@ function SearchLookup(p: SearchRenderProps) {
         id={p.id}
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // 텍스트 검색칸(SearchText)과 같은 레이아웃 — 돋보기 아이콘을 왼쪽에 두고 텍스트를 pl-9 로 들여,
+        // 같은 검색폼 안 여러 칸의 글자 시작 위치를 맞춘다(lookup 칸만 왼쪽으로 튀던 것 정렬).
+        className="relative flex h-10 w-full items-center rounded-md border border-input bg-background pl-9 pr-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <span className={cn('truncate', !value && 'text-muted-foreground')}>{value || p.placeholder}</span>
-        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
       </button>
       <LookupModal
         open={open}
