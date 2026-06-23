@@ -6,7 +6,8 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "apps/demo/*"
+    "apps/demo/*",
+    "apps/demo-app"
   ],
   "scripts": {
     "build": "npm run build -w @metaframe/backend",
@@ -17,6 +18,9 @@
     "demo:web": "npm run dev -w metaframe-demo-web",
     "demo:seed": "npm run seed -w metaframe-demo-service",
     "demo:build": "npm run build -w metaframe-demo-web",
-    "demo:check": "npm run typecheck -w metaframe-demo-service && npm run build -w metaframe-demo-web"
+    "demo:check": "npm run typecheck -w metaframe-demo-service && npm run build -w metaframe-demo-web",
+    "app:test": "npm run test -w @metaframe/app",
+    "app:typecheck": "npm run typecheck -w @metaframe/app",
+    "app:build": "npm run build -w metaframe-demo-app"
   }
 }

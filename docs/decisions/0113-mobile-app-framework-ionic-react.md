@@ -1,6 +1,6 @@
 # 0113 — 모바일 앱 프레임워크: Ionic React + Capacitor + Vite, 셸 라이브러리 모델
 
-상태: 채택(설계) · 코드 0 (2026-06-23) · 구현 = `/next` 슬라이스
+상태: 채택 · **구현 완료(2026-06-23·s1·s3·s4·s5 — `@metaframe/app` + `apps/demo-app`·코드 게이트 green·앱 화면 시각=사용자 §5.2)** · 표면 메타(s2)=ADR 0114
 관련: 스펙 [2026-06-23-mobile-app-framework](../specs/2026-06-23-mobile-app-framework.md) · [ADR 0114](0114-menu-meta-surface-dimension-via-category.md)(표면 차원)
 
 ## 맥락
@@ -70,7 +70,22 @@ IonReactRouter + IonRouterOutlet(전환) · IonMenu 사이드 드로어(메뉴 �
 `@capacitor/ios`·`@capacitor/android`·(옵션 `@capacitor/device`)·`vite`·`@vitejs/plugin-react`.
 정당화: Ionic React = 확정 스택(메모리)·react-router v5 = Ionic v8 강제·Capacitor = iOS/Android 배포 표준.
 
+## 구현 메모 (2026-06-23)
+
+- **web JS 커플링 0 확정**: 설계 §3 의 "토큰 CSS 만 공유"를 코드로 강제하려, 앱이 쓰는 메뉴/화면 와이어
+  타입을 web 의 `lib/api`(Next/RSC 커플링)에서 import 하지 않고 `@metaframe/app/src/lib/api/meta-types.ts`
+  에 따로 뒀다(백엔드 HTTP 형상의 소비측 뷰). 토큰은 데모 앱이 `@metaframe/web/styles/tokens.css` 를
+  CSS 로만 @import 한다.
+- **추가 의존성(§3.20·신규 패키지만·web/backend 비오염)**: 데모 앱에 `tailwindcss`·`@tailwindcss/vite` —
+  공유 `tokens.css` 의 `@theme` 블록(모션·그림자 토큰)을 `:root` 변수로 컴파일하려고 쓴다(색·폰트 단일
+  출처 공유의 전제). `@metaframe/app` devDep 에 `vitest` — 순수 로직 스파이크(레지스트리 glob·표면·네비)
+  단위 테스트 러너. 설계 §"새 의존성"의 Ionic/Capacitor/Vite/react-router5 핵심 세트에 이 둘을 더한다.
+- **검증 한계(정직)**: 세션 쿠키 cross-origin 의 실기기 동작은 이 repo 에 실기기·네이티브 빌드 환경이 없어
+  검증 안 됨(§5.2). 폴백(토큰 AuthStrategy)은 백엔드 AuthStrategy 레지스트리에 가용 — 쿠키가 흔들리는
+  것이 실측되면 Bearer 구현체를 additive 로 추가한다(추측으로 미리 만들지 않음·§3.16·YAGNI).
+- **후속**: 데모 service 표면별 앱 메뉴 시드(표면 분기 라이브 시연)·`packages/app` depcruise 커버·built-in
+  모바일 메타 템플릿(실수요 후 별도 `/design`).
+
 ## 결과
 
 전부 신규 패키지라 기존 web/backend 계약 비파괴. 백엔드 표면 메타(ADR 0114)만 계약 확장(additive)·L2 통보 대상.
-구현 = `/next` s1(부트스트랩)~s5(데모 시각).

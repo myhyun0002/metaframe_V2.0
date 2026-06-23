@@ -1,0 +1,34 @@
+/**
+ * @metaframe/app 공개 진입점 — 모바일 앱 셸의 계약 표면(소비 앱이 import 하는 것).
+ *
+ * 핵심은 MetaApp(셸 조립 컴포넌트) 하나다. 소비 앱은 설정과 화면 glob 를 넘겨 부팅하고, 필요하면
+ * 포트(메타·인증·표면)를 재정의한다. 나머지는 그 포트·타입·순수 헬퍼다(확장·테스트용).
+ */
+export { MetaApp } from './shell/MetaApp';
+export type { MetaAppProps } from './shell/MetaApp';
+
+export { useShell } from './shell/shell-context';
+export type { ShellState } from './shell/shell-context';
+
+// 설정 스키마·기본값
+export { resolveShellConfig } from './lib/config/config';
+export type { ShellConfig, ShellConfigInput } from './lib/config/config';
+
+// 포트 + 기본 어댑터(재정의 지점·§8.2)
+export { createApiMetaClient } from './lib/api/client';
+export type { MetaClient, MetaClientOptions } from './lib/api/client';
+export { createSessionAuthClient, LoginError } from './lib/auth/auth';
+export type { AuthClient } from './lib/auth/auth';
+export { createLocalSurfaceResolver } from './lib/surface/surface';
+export type { SurfaceResolver } from './lib/surface/surface';
+
+// 화면 레지스트리(template→컴포넌트 해석)
+export { createScreenRegistry, screenKeyFromGlobPath } from './screens/registry';
+export type { ScreenRegistry, ScreenGlob, ScreenModule, ScreenProps, ScreenLoaderFn } from './screens/registry';
+
+// 네비 변환(순수)
+export { toAppNav, toAppRoutes } from './nav/menu-nav';
+export type { AppNavEntry, AppNavGroup, AppNavLink, AppRoute } from './nav/menu-nav';
+
+// 사용자 문구 단일 출처
+export { appMessages } from './lib/messages';

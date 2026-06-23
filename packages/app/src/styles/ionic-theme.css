@@ -1,0 +1,49 @@
+/*
+ * 토큰 → Ionic 변수 매핑(얇은 어댑터). web tokens.css 의 디자인 토큰을 Ionic 의 `--ion-*` 변수에 연결해
+ * 앱이 web 과 같은 색·폰트 정체성을 쓰게 한다(단일 출처·§7.1). 소비 앱은 tokens.css 를 먼저 @import 한 뒤
+ * 이 파일을 @import 한다 — 그래야 var(--primary) 등 토큰이 정의된 상태로 매핑된다.
+ *
+ * 색 포맷 주의: 토큰은 HSL 채널(`H S% L%`)이라 hsl(var(--x)) 로 감싸 솔리드 색에 쓴다. 단 Ionic 이
+ * rgba() 합성에 쓰는 `-rgb` 변형은 hsl() 을 못 받으므로, 기본 토큰 값에 대응하는 RGB 상수를 명시한다
+ * (라이트/다크가 다른 값은 .dark 에서 덮는다). 색 자체는 토큰(테마 엔진)이 소유하고 여기선 매핑만 한다.
+ * .dark 토글은 tokens.css 의 토큰을 바꾸므로, hsl(var()) 매핑은 자동으로 따라 바뀐다.
+ */
+
+:root {
+  /* 포인트 컬러(블루) — 주요 행동·강조 */
+  --ion-color-primary: hsl(var(--primary));
+  --ion-color-primary-rgb: 0, 107, 230; /* primary(212 100% 45%) 의 RGB — rgba 합성용 */
+  --ion-color-primary-contrast: hsl(var(--primary-foreground));
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: hsl(var(--primary-hover));
+  --ion-color-primary-tint: hsl(var(--primary));
+
+  /* 위험·경고 의미색 — web 의미색 토큰을 그대로 */
+  --ion-color-danger: hsl(var(--destructive));
+  --ion-color-danger-rgb: 220, 38, 38;
+  --ion-color-danger-contrast: hsl(var(--destructive-foreground));
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-warning: hsl(var(--warning));
+
+  /* 보조 텍스트(라벨·노트) — muted-foreground */
+  --ion-color-medium: hsl(var(--muted-foreground));
+
+  /* 표면 — 페이지 바닥·헤더 툴바·카드·항목 */
+  --ion-background-color: hsl(var(--background-deep));
+  --ion-background-color-rgb: 232, 235, 240; /* background-deep(216 20% 95%) 라이트 */
+  --ion-text-color: hsl(var(--foreground));
+  --ion-text-color-rgb: 10, 10, 10;
+  --ion-toolbar-background: hsl(var(--header));
+  --ion-item-background: hsl(var(--card));
+  --ion-card-background: hsl(var(--card));
+  --ion-border-color: hsl(var(--border));
+
+  /* 폰트 — Pretendard 단일 출처(타이포 스케일은 토큰) */
+  --ion-font-family: var(--font-sans);
+}
+
+.dark {
+  /* 다크에서 달라지는 RGB 합성값만 덮는다(hsl(var()) 매핑은 토큰이 자동으로 따라 바뀜) */
+  --ion-background-color-rgb: 10, 10, 12; /* background-deep(240 10% 4%) 다크 */
+  --ion-text-color-rgb: 250, 250, 250;
+}

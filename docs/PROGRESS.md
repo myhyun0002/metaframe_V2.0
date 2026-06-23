@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-06-23 · 모바일 앱 프레임워크 구현 — 신규 L1 `@metaframe/app` + 백엔드 표면 메타 (ADR 0113·0114·s1~s5 한 사이클)
+
+- **무엇을**: metaframe 의 모바일 쌍둥이를 끝까지 구현했다. **① 백엔드 표면 메타(s2)**: 기존 `menus.category` 死메타를 표면(surface) 필터로 소비 — 도메인 Menu·NewMenu·매퍼에 category 노출·`buildMenuTree` surface 옵션(`category IS NULL OR =surface`·미지정=전체·웹 비파괴)·`ListMenusUseCase.execute(includeHidden?, surface?)` additive(표면 경로는 캐시 우회·기본 웹 경로는 캐시 read-through 그대로)·`GET /menus?device=<표면코드>`(와이어 device=소비자 친화·내부 category)·seedScreen MenuSpec `category`(스키마 변경 0). **② 앱 셸(s1·s3·s4·s5)**: 신규 L1 패키지 `@metaframe/app`(Ionic React v8+Capacitor 7+Vite·react-router v5) — MetaApp 셸(IonApp+IonReactRouter+IonRouterOutlet+IonSplitPane/IonMenu 드로어·ShellProvider 상태 단일 출처·미인증 가드·3상태 폴백)·포트 4종+기본 어댑터(MetaClient `credentials:include`·`?device=` 표면·AuthClient 세션+CSRF·SurfaceResolver localStorage·ScreenRegistry glob 주입)·동적 라우팅(메뉴 메타→AppRoute→template→`React.lazy` 컴포넌트)·유순한 톤(tokens.css 색·폰트 공유+`ionic-theme.css` `--ion-*` 매핑+`app.css` radius/그림자/모션·바텀시트·당겨서 새로고침·스켈레톤·풀폭 카드·≥44px). 데모 호스트 `apps/demo-app`(Vite+Capacitor·tailwindcss 로 tokens.css @theme 컴파일)=중립 샘플 화면 2개(glob 등록·표면 전환 세그먼트). ★표면 코드 L1 하드코딩 0(데이터주도·§8.1)·web JS 커플링 0(앱 자체 `lib/api/meta-types`·토큰 CSS만 공유·ADR 0113 §4). Ionic React v8=react-router v5 강제는 context7/WebSearch 실측 확정(추측 0·§3.16).
+- **검증결과**: 백엔드 완료 게이트 전부 green — ① `build`(tsc→dist 실재) ② `test` **313**(+3: menu-tree surface 2·list-menus surface 1) ③ `test:it` **293**(+2: 표면 필터·표면+테넌트 격리) ④ `depcruise`(L2 0·경계 0·301+120) ⑤ `dist` 실재 ⑥ `demo:check`(next build green). **앱 패키지 게이트**: vitest spike **9**(registry glob 1개→컴포넌트 동적 해석·surface 해석·nav 변환)·`tsc --noEmit` typecheck·데모 `vite build`(home/orders 가 동적 청크로 분리됨 = `import.meta.glob`+`React.lazy` 빌드 시점 실동작 실증). 死메타 점검: 표면 필터가 실제로 메뉴를 거름(it)·glob 로더가 실제 컴포넌트로 해석됨(vite 청크 분리)·추가 토큰(--shadow-*·--ease-soft) app.css 실소비. **코드 게이트 통과 + 앱 화면 미확인(§5.2 — 이 repo 엔 실기기·소비 앱 브라우저 없음·앱 시각=사용자)**. **세션 쿠키 cross-origin 실기기 동작은 환경 없어 검증 안 됨**(정직 명시·통과한 척 0) — 토큰 AuthStrategy 폴백은 백엔드 AuthStrategy 레지스트리에 가용(쿠키가 흔들리면 Bearer 구현체 추가). 계약 전부 additive(표면 메타·새 패키지)·호환 불가 0.
+- **관련 커밋**: (s2 백엔드 표면 메타 / 앱 셸 패키지+데모 2~3 커밋)
+- **다음 할 일**: 앱 화면 시각 검증(사용자·데모 service 표면별 메뉴 시드 후 `apps/demo-app` 빌드/실행 → 드로어·표면 전환·로그인·모바일 UX 라이브 확인). L2 통보(ADR 0113 앱 셸 출시·0114 표면 메타 계약 확장·아래 메모 초안) 사용자 지시 후. 후속: 데모 service 에 표면별 앱 메뉴 시드(표면 분기 라이브 시연 완성)·packages/app depcruise 커버·built-in 모바일 메타 템플릿(실수요 후 /design)·세션 쿠키 실기기 스파이크(또는 토큰 전략 도입).
+
+---
+
 ## 2026-06-23 · 유순한 톤 확장 — 오버레이·셸·탭바 entrance 에 부드러운 착지 곡선 적용 (ADR 0112 후속)
 
 - **무엇을**: 0112 가 깐 `ease-soft` 토큰을, entrance 애니가 있던 나머지 표면 전부에 적용해 "떠오르는 모든 것"이 같은 부드러운 곡선으로 튕김 없이 안착하게 통일했다. 기존엔 `animate-in zoom-in-95 slide-in-*` 만 있고 이징 토큰이 없어 tw-animate-css 기본 타이밍으로 들어오던 곳들이다. **오버레이**: dropdown-menu·popover·select content entrance 에 `ease-soft duration-(--duration-fast)` 추가(드롭다운/팝오버/선택 팝업이 빠르게 부드럽게 뜸·shadow-md 는 0112 정련값 자동 승계·command 팔레트는 DialogContent 상속이라 이미 적용·dialog 가운데 모달·login 은 0112 에서 완료). **셸**: app-shell 콘텐츠 영역 라우트 전환 entrance(`slide-in-from-left-8`)에 `ease-soft`·tab-bar 새 탭 등장(`slide-in-from-left-2`)에 `ease-soft`. 곡선 1줄씩 additive 추가 — 형상·duration·동작 불변(룩만).

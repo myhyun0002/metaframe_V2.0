@@ -1,6 +1,6 @@
 # 모바일 앱 프레임워크 — 메타 주도 셸 (Ionic React + Capacitor + Vite)
 
-> 설계 문서 · 코드 0 (스펙·ADR·합의까지). 구현은 합의 후 `/next` 슬라이스로.
+> **구현 완료(2026-06-23·s1~s5·코드 게이트 green·앱 화면 시각=사용자 §5.2).** 아래는 설계 원문(누적 기록).
 > 관련 결정: [ADR 0113](../decisions/0113-mobile-app-framework-ionic-react.md)(앱 프레임워크·스택·셸 라이브러리 모델),
 > [ADR 0114](../decisions/0114-menu-meta-surface-dimension-via-category.md)(메뉴 메타 표면/디바이스 차원).
 

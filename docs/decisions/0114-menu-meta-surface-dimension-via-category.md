@@ -1,6 +1,6 @@
 # 0114 — 메뉴 메타 표면/디바이스 차원: 기존 category 컬럼 재사용
 
-상태: 채택(설계) · 코드 0 (2026-06-23) · 구현 = `/next` 슬라이스(스펙 s2)
+상태: 채택 · **구현 완료(2026-06-23·s2·계약 확장 additive·L2 통보 대상)** · 게이트 green(test 313·test:it 293)
 관련: 스펙 [2026-06-23-mobile-app-framework](../specs/2026-06-23-mobile-app-framework.md) · [ADR 0113](0113-mobile-app-framework-ionic-react.md)
 공개 계약(§8.3): 메타 타입 · `/menus` HTTP 형상 · `seedScreen` 시드 헬퍼 — **계약 확장(additive)**
 

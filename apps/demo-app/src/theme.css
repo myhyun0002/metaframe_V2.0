@@ -1,0 +1,9 @@
+/*
+ * 데모 앱 스타일 합본 — 색·폰트 정체성은 web 토큰 단일 출처를 그대로 쓰고, 그 위에 Ionic 매핑과 모바일
+ * 유순한 톤을 얹는다(ADR 0113 §3). tailwindcss 를 먼저 import 해 tokens.css 의 @theme 블록(모션·그림자
+ * 토큰)이 :root 변수로 컴파일되게 한다 — Ionic 컴포넌트는 별도로 main.tsx 가 Ionic CSS 를 import 한다.
+ */
+@import 'tailwindcss';
+@import '@metaframe/web/styles/tokens.css';
+@import '@metaframe/app/styles/ionic-theme.css';
+@import '@metaframe/app/styles/app.css';
