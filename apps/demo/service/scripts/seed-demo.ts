@@ -3,6 +3,7 @@ import { INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import {
+  ALL_SURFACES,
   ButtonSpec,
   CodeGroupSpec,
   ColumnSpec,
@@ -97,8 +98,9 @@ const WORKSPACE_MENU: MenuSpec = {
 };
 
 // 모바일 앱 메뉴 그룹 — @metaframe/app 셸(apps/demo-app)이 device 필터로 받는 메뉴를 한 그룹(menuType=MENU)에 묶는다.
-// 그룹 자체는 전 표면(category=null)이라 어느 표면에서도 보이고, 자식 화면이 표면(category)으로 갈린다. 웹 사이드바엔
-// 이 그룹 하나로 모여 노출되고(앱 전용 화면이라 웹에선 화면 엔진이 "화면 없음" 안내), 앱 드로어엔 표면별로 갈린 자식만 뜬다.
+// 그룹은 category=null(기본 표면=웹)이라 device 쿼리에선 제외되고, 자식 화면은 buildMenuTree 가 루트로 승격해 셸의
+// 최상위(=탭바 내비 후보)가 된다. 웹 사이드바엔 이 그룹 하나로 모여 노출되고(앱 전용 화면), 모바일 앱엔 표면 필터를
+// 통과한 자식만 뜬다(표면 분리 v2·ADR 0115).
 const APP_GROUP_MENU: MenuSpec = {
   name: 'app-mobile',
   label: '모바일 앱',
@@ -109,10 +111,11 @@ const APP_GROUP_MENU: MenuSpec = {
   visible: true,
 };
 
-// 모바일 앱 화면 메뉴 — template 이 데모 앱의 화면 파일 베이스명(home.tsx·orders.tsx)과 매칭돼 React.lazy 로 렌더된다
-// (코드 0 화면 추가의 모바일판). 표면(category) 분기: 홈은 전 표면(null — 표면 전환 세그먼트가 있어 어느 표면에서도
-// 닿아야 한다)·주문은 sample-a 전용·활동은 sample-b 전용. 따라서 device=sample-a → 홈+주문, device=sample-b → 홈+활동
-// 으로 앱 드로어가 라이브로 갈린다(ADR 0114 표면 차원 死메타 해소 실증). 둘 다 중립 화면(home/orders) 재사용.
+// 모바일 앱 화면 메뉴 — template 이 데모 앱의 화면 파일 베이스명(home·explore·detail…)과 매칭돼 React.lazy 로
+// 렌더된다(코드 0 화면 추가의 모바일판). 표면 분리 v2(ADR 0115): 공용 화면은 ALL_SURFACES('*')라 어느 모바일
+// 표면에서도 뜨고(홈·탐색·알림·상세·즐겨찾기), 표면 전용 화면은 표면 코드로 갈린다(주문=sample-a·활동=sample-b).
+// 그래서 device=sample-a → 홈·탐색·알림·주문…, device=sample-b → 홈·탐색·알림·활동… 으로 갈린다. 웹 어드민 메뉴
+// (category=null)는 모바일에서 전부 제외된다(시안 §4-05 표면 배지가 참이 되는 死메타0 계약).
 const APP_HOME_MENU: MenuSpec = {
   name: 'app-home',
   label: '홈',
@@ -120,18 +123,42 @@ const APP_HOME_MENU: MenuSpec = {
   menuType: 'SCREEN',
   icon: 'home',
   template: 'home',
+  category: ALL_SURFACES,
   rank: 0,
   visible: true,
 };
+const APP_EXPLORE_MENU: MenuSpec = {
+  name: 'app-explore',
+  label: '탐색',
+  path: '/app/explore',
+  menuType: 'SCREEN',
+  icon: 'search',
+  template: 'explore',
+  category: ALL_SURFACES,
+  rank: 1,
+  visible: true,
+};
+const APP_NOTIFICATIONS_MENU: MenuSpec = {
+  name: 'app-notifications',
+  label: '알림',
+  path: '/app/notifications',
+  menuType: 'SCREEN',
+  icon: 'bell',
+  template: 'notifications',
+  category: ALL_SURFACES,
+  rank: 2,
+  visible: true,
+};
+// 주문/활동 — 표면 전용(주문=sample-a·활동=sample-b). 내비 cap(3) 초과라 더보기로 떨어지며, 활성 표면에 따라 갈린다.
 const APP_ORDERS_MENU: MenuSpec = {
   name: 'app-orders',
   label: '주문',
   path: '/app/orders',
   menuType: 'SCREEN',
   icon: 'list',
-  template: 'orders',
+  template: 'explore',
   category: 'sample-a',
-  rank: 1,
+  rank: 3,
   visible: true,
 };
 const APP_ACTIVITY_MENU: MenuSpec = {
@@ -140,9 +167,33 @@ const APP_ACTIVITY_MENU: MenuSpec = {
   path: '/app/activity',
   menuType: 'SCREEN',
   icon: 'activity',
-  template: 'orders',
+  template: 'explore',
   category: 'sample-b',
-  rank: 2,
+  rank: 4,
+  visible: true,
+};
+// 상세 — 탐색 리스트 행이 routerLink 로 여는 화면(전 표면). 더보기에도 노출된다(실제 라우팅·死메타0).
+const APP_DETAIL_MENU: MenuSpec = {
+  name: 'app-detail',
+  label: '상세',
+  path: '/app/detail',
+  menuType: 'SCREEN',
+  icon: 'grid',
+  template: 'detail',
+  category: ALL_SURFACES,
+  rank: 5,
+  visible: true,
+};
+// 즐겨찾기 — 빈 상태(시안 §4-06) 시연 화면(전 표면). 더보기에서 진입한다.
+const APP_FAVORITES_MENU: MenuSpec = {
+  name: 'app-favorites',
+  label: '즐겨찾기',
+  path: '/app/favorites',
+  menuType: 'SCREEN',
+  icon: 'star',
+  template: 'favorites',
+  category: ALL_SURFACES,
+  rank: 6,
   visible: true,
 };
 
@@ -495,12 +546,17 @@ async function main(): Promise<void> {
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
     await seedScreen(app, WORKSPACE_MENU, [], []);
-    // 모바일 앱 메뉴 — 그룹 + 표면별 자식 화면(홈=전 표면·주문=sample-a·활동=sample-b). 그룹 id 를 parentId 로 주입한다.
-    // device 필터로 자식이 갈려 @metaframe/app 셸(apps/demo-app)이 표면별로 다른 드로어를 받는다(ADR 0114 실증).
+    // 모바일 앱 메뉴 — 그룹 + 표면별 자식 화면. 그룹 id 를 parentId 로 주입한다. 공용(홈·탐색·알림·상세·즐겨찾기)
+    // 은 '*', 표면 전용(주문=sample-a·활동=sample-b)은 표면 코드. device 필터로 모바일 앱이 표면별 탭바/더보기를
+    // 받고, 웹 어드민(null)은 모바일에서 전부 빠진다(표면 분리 v2·ADR 0115 死메타0).
     const appGroupId = await seedScreen(app, APP_GROUP_MENU, [], []);
     await seedScreen(app, { ...APP_HOME_MENU, parentId: appGroupId }, [], []);
+    await seedScreen(app, { ...APP_EXPLORE_MENU, parentId: appGroupId }, [], []);
+    await seedScreen(app, { ...APP_NOTIFICATIONS_MENU, parentId: appGroupId }, [], []);
     await seedScreen(app, { ...APP_ORDERS_MENU, parentId: appGroupId }, [], []);
     await seedScreen(app, { ...APP_ACTIVITY_MENU, parentId: appGroupId }, [], []);
+    await seedScreen(app, { ...APP_DETAIL_MENU, parentId: appGroupId }, [], []);
+    await seedScreen(app, { ...APP_FAVORITES_MENU, parentId: appGroupId }, [], []);
     // 사용자 관리 그룹 + 그 하위 세 화면(도메인/계정/역할) — 그룹 메뉴 id 를 parentId 로 자식에 주입한다("설정" 그룹 패턴).
     const userMgmtId = await seedScreen(app, USER_MGMT_GROUP_MENU, [], []);
     await seedScreen(app, { ...DOMAINS_MENU, parentId: userMgmtId }, DOMAINS_COLUMNS, DOMAINS_BUTTONS);

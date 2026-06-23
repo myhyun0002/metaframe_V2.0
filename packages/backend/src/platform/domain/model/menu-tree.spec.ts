@@ -95,20 +95,31 @@ describe('buildMenuTree', () => {
     expect(JSON.stringify(input)).toBe(snapshot);
   });
 
-  it('surface 미지정이면 표면과 무관하게 전부 포함한다(현행·웹 비파괴)', () => {
+  it('surface 미지정이면 표면과 무관하게 전부 포함한다(웹 경로·완전 비파괴)', () => {
     const tree = buildMenuTree(
-      [menu({ id: 'all' }), menu({ id: 'kiosk', category: 'X' }), menu({ id: 'pda', category: 'Y' })],
+      [
+        menu({ id: 'web', category: null }),
+        menu({ id: 'shared', category: '*' }),
+        menu({ id: 'kiosk', category: 'X' }),
+        menu({ id: 'pda', category: 'Y' }),
+      ],
       NO_TERMS,
     );
-    expect(tree.map((n) => n.id).sort()).toEqual(['all', 'kiosk', 'pda']);
+    expect(tree.map((n) => n.id).sort()).toEqual(['kiosk', 'pda', 'shared', 'web']);
   });
 
-  it('surface 지정이면 전 표면(category=null) + 해당 표면만 남기고 다른 표면은 거른다', () => {
+  it('surface 지정이면 전 표면(*) + 해당 표면만 남기고 기본(null)·타 표면은 거른다(웹 메뉴 누수 0)', () => {
     const tree = buildMenuTree(
-      [menu({ id: 'all' }), menu({ id: 'kiosk', category: 'X' }), menu({ id: 'pda', category: 'Y' })],
+      [
+        menu({ id: 'web', category: null }),
+        menu({ id: 'shared', category: '*' }),
+        menu({ id: 'kiosk', category: 'X' }),
+        menu({ id: 'pda', category: 'Y' }),
+      ],
       NO_TERMS,
       { surface: 'X' },
     );
-    expect(tree.map((n) => n.id).sort()).toEqual(['all', 'kiosk']);
+    // shared(*)·kiosk(X)만 — web(null·기본 표면)·pda(Y·타 표면)는 제외.
+    expect(tree.map((n) => n.id).sort()).toEqual(['kiosk', 'shared']);
   });
 });

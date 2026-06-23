@@ -13,7 +13,8 @@ export interface Menu {
   name: string;
   label: string;
   description: string | null;
-  // 표면 분류 — null=전 표면(웹 포함). 값=해당 표면 전용(menus.category·ADR 0114).
+  // 표면 분류(menus.category·3-버킷) — null=기본 표면(웹/데스크톱)·'*'=전 표면 공용·<코드>=그 표면 전용.
+  // device 쿼리(모바일)는 '*'+해당 표면만 받는다(null·타 표면 제외 → 웹 메뉴 누수 0·ADR 0115).
   category: string | null;
   parentId: string | null;
   rank: number;

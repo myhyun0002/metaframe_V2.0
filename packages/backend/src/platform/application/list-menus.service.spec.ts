@@ -85,14 +85,20 @@ describe('ListMenusService', () => {
     cache.tree = [{ ...menu({ id: 'cached' }), children: [] }]; // 캐시에 값이 있어도 표면 경로는 무시한다
     const findAllMenus = jest
       .fn()
-      .mockResolvedValue([menu({ id: 'all' }), menu({ id: 'kiosk', category: 'X' }), menu({ id: 'pda', category: 'Y' })]);
+      .mockResolvedValue([
+        menu({ id: 'shared', category: '*' }),
+        menu({ id: 'web', category: null }),
+        menu({ id: 'kiosk', category: 'X' }),
+        menu({ id: 'pda', category: 'Y' }),
+      ]);
     const repo = { findAllMenus } as unknown as MenuRepository;
     const service = new ListMenusService(repo, cache, termMaps);
 
     const tree = await service.execute(false, 'X');
 
     expect(findAllMenus).toHaveBeenCalledTimes(1); // 캐시 우회
-    expect(tree.map((n) => n.id).sort()).toEqual(['all', 'kiosk']); // 전 표면 + 해당 표면만
+    // 전 표면(shared·*) + 해당 표면(kiosk·X)만 — web(null·기본 표면)·pda(Y·타 표면)는 제외(v2).
+    expect(tree.map((n) => n.id).sort()).toEqual(['kiosk', 'shared']);
     expect(cache.setTreeCalls).toBe(0); // 표면 트리는 캐시에 안 채운다
   });
 });

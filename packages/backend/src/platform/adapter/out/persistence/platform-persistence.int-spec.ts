@@ -254,21 +254,23 @@ describe('platform 통합 (TypeORM/Postgres + Redis)', () => {
     expect(tree[0].children.map((c) => c.label)).toEqual(['메뉴 관리']);
   });
 
-  it('표면(surface) 필터 — device 미지정은 전부, 지정 시 전 표면(category=null)+해당 표면만 (웹 비파괴)', async () => {
-    await manage.createMenu({ name: 'common', path: '/common', menuType: 'SCREEN', template: 'grid' }); // category=null
+  it('표면(surface) 필터 v2 — device 미지정은 전부(웹 비파괴), 지정 시 전 표면(*)+해당 표면만(null·타 표면 제외)', async () => {
+    await manage.createMenu({ name: 'webOnly', path: '/web', menuType: 'SCREEN', template: 'grid' }); // category=null(기본 표면=웹)
+    await manage.createMenu({ name: 'shared', path: '/shared', menuType: 'SCREEN', template: 'grid', category: '*' }); // 전 표면 공용
     await manage.createMenu({ name: 'kioskOnly', path: '/kiosk', menuType: 'SCREEN', template: 'grid', category: 'X' });
     await manage.createMenu({ name: 'pdaOnly', path: '/pda', menuType: 'SCREEN', template: 'grid', category: 'Y' });
-    await manage.setTerminology('menu', 'common', '공통');
+    await manage.setTerminology('menu', 'webOnly', '웹전용');
+    await manage.setTerminology('menu', 'shared', '공용');
     await manage.setTerminology('menu', 'kioskOnly', '키오스크');
     await manage.setTerminology('menu', 'pdaOnly', 'PDA');
 
-    // 표면 미지정 = 현행(전부). 캐시 경로(기본)도 그대로 동작한다.
+    // 표면 미지정(웹) = 현행(전부). 캐시 경로(기본)도 그대로 동작한다(웹 파리티 회귀 0).
     const all = await listMenus.execute();
-    expect(all.map((n) => n.name).sort()).toEqual(['common', 'kioskOnly', 'pdaOnly']);
+    expect(all.map((n) => n.name).sort()).toEqual(['kioskOnly', 'pdaOnly', 'shared', 'webOnly']);
 
-    // 표면 'X' = 전 표면(common) + 표면 X(kioskOnly) 만, 다른 표면(pdaOnly)은 거른다.
+    // 표면 'X' = 전 표면(shared·*) + 표면 X(kioskOnly) 만. webOnly(null·기본 표면)·pdaOnly(Y·타 표면)는 제외 → 웹 메뉴 누수 0.
     const surfaceX = await listMenus.execute(false, 'X');
-    expect(surfaceX.map((n) => n.name).sort()).toEqual(['common', 'kioskOnly']);
+    expect(surfaceX.map((n) => n.name).sort()).toEqual(['kioskOnly', 'shared']);
   });
 
   it('표면 필터 + 테넌트 격리 — 표면 조회도 기본 도메인 행만 본다(다른 도메인 같은 표면 안 보임)', async () => {

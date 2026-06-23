@@ -133,3 +133,6 @@ export type {
 } from './platform/platform-seed';
 export { seedAuthAdmin } from './auth/auth-seed';
 export type { SeedAuthAdminOptions } from './auth/auth-seed';
+
+// 표면 분리 예약 토큰 — menus.category='*' = 전 표면 공용(웹·모든 디바이스 표면). 시드가 공용 메뉴 지정에 쓴다.
+export { ALL_SURFACES } from './platform/domain/model/menu-tree';
