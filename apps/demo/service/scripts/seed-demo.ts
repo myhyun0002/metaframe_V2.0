@@ -388,14 +388,29 @@ async function seedGridSetupSamples(app: INestApplicationContext): Promise<void>
        '{"from":"1","to":"10"}', '{"from":"2026-01-01","to":"2026-12-31"}', 'active', '표본 메모'
      WHERE NOT EXISTS (SELECT 1 FROM sample_doc)`,
   );
-  // 편집기 특수 지정 — 분류=lookup(참조 메타)·점수=숫자범위·기간=날짜범위·상태=readonly 코드콤보.
-  // 분류 lookup: 행 선택 시 동명 code 는 자동, categoryLabel 은 ref_field_map 명시 매핑(←name)으로 채운다.
-  // 검색칸에서도 같은 팝업으로 분류를 고른다(search_editor='lookup'·search_rank).
+  // 표본 문서 행의 분류코드·분류표시를 일치값으로 채운다(빈 경우만 — picker 로 고르기 전 초기 표시).
+  await ds.query(
+    `UPDATE sample_doc SET code = 'A', "categoryLabel" = '알파' WHERE title = '표본 문서' AND code IS NULL`,
+  );
+  // 편집기 특수 지정 — 분류코드=lookup picker·점수=숫자범위·기간=날짜범위·상태=readonly 코드콤보.
+  // 분류코드 lookup: 팝업에서 분류를 고르면 code(분류코드)가 들어오고(엔티티 code 엔 ref_* 없어 표시 조인 0
+  // → 픽 즉시 갱신·stale 없음), 분류표시(categoryLabel)는 ref_field_map(←name)으로 같이 채워진다(코드+표시
+  // 한 번에 일치). 검색칸에서도 같은 팝업으로 분류코드를 고른다(search_editor='lookup'·search_rank).
   await ds.query(
     `UPDATE menu_columns SET grid_editor = 'lookup', ref_entity = 'sample_category',
-       ref_value_field = 'id', ref_display_field = 'name', ref_field_map = '{"categoryLabel":"name"}',
+       ref_value_field = 'code', ref_display_field = 'name', ref_field_map = '{"categoryLabel":"name"}',
        search_rank = 2, search_editor = 'lookup', search_oper = 'eq'
+       WHERE name = 'code' AND menu_id = ${menuId}`,
+  );
+  // 분류(category·id 기반)는 분류코드/분류표시와 중복이라 화면에서 숨긴다(데이터는 남되 그리드·검색 미노출).
+  await ds.query(
+    `UPDATE menu_columns SET grid_editor = 'hidden', search_editor = NULL, search_rank = NULL
        WHERE name = 'category' AND menu_id = ${menuId}`,
+  );
+  // 분류표시는 분류코드 picker 가 채우는 파생값이라 읽기 전용(직접 편집 금지).
+  await ds.query(
+    `UPDATE menu_columns SET grid_editor = 'readonly', search_editor = NULL, search_rank = NULL
+       WHERE name = 'categoryLabel' AND menu_id = ${menuId}`,
   );
   await ds.query(`UPDATE menu_columns SET grid_editor = 'numberRangePair' WHERE name = 'score' AND menu_id = ${menuId}`);
   await ds.query(`UPDATE menu_columns SET grid_editor = 'dateRangePair' WHERE name = 'period' AND menu_id = ${menuId}`);

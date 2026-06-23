@@ -381,18 +381,17 @@ function DatePopover({
 
 function SearchText(p: SearchRenderProps) {
   const key = p.keys[0];
+  // 일반 텍스트 검색칸 — 돋보기 아이콘 없이 순수 입력칸이다. 돋보기는 "누르면 팝업이 뜨는 칸"(lookup)의
+  // 전용 신호로만 쓴다(SearchLookup·lookup 그리드 셀) — 타이핑만 하는 칸엔 두지 않아 혼동을 없앤다.
   return (
-    <div className="relative">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        id={p.id}
-        type="text"
-        value={p.values[key] ?? ''}
-        placeholder={p.placeholder}
-        onChange={(e) => p.onChange(key, e.target.value)}
-        className="w-full pl-9"
-      />
-    </div>
+    <Input
+      id={p.id}
+      type="text"
+      value={p.values[key] ?? ''}
+      placeholder={p.placeholder}
+      onChange={(e) => p.onChange(key, e.target.value)}
+      className="w-full"
+    />
   );
 }
 
@@ -891,12 +890,12 @@ function SearchLookup(p: SearchRenderProps) {
         id={p.id}
         type="button"
         onClick={() => setOpen(true)}
-        // 텍스트 검색칸(SearchText)과 같은 레이아웃 — 돋보기 아이콘을 왼쪽에 두고 텍스트를 pl-9 로 들여,
-        // 같은 검색폼 안 여러 칸의 글자 시작 위치를 맞춘다(lookup 칸만 왼쪽으로 튀던 것 정렬).
-        className="relative flex h-10 w-full items-center rounded-md border border-input bg-background pl-9 pr-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // lookup 검색칸 — 클릭하면 팝업이 뜨는 picker 다. 돋보기 아이콘을 오른쪽에 둬, 텍스트만 입력하는
+        // 일반 검색칸과 구분되게 "여기를 누르면 팝업이 열린다"는 신호를 준다(텍스트는 왼쪽 정렬).
+        className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <span className={cn('truncate', !value && 'text-muted-foreground')}>{value || p.placeholder}</span>
+        <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
       </button>
       <LookupModal
         open={open}
@@ -915,7 +914,14 @@ function SearchLookup(p: SearchRenderProps) {
 // 표시는 값→라벨 단일 resolver(refDisplay `__display` 포함)가 사람이 읽는 값으로. 편집 진입=팝업 자동 오픈(picker).
 registerFieldType({
   key: 'lookup',
-  display: resolveCellText,
+  // 읽기 셀도 오른쪽에 돋보기를 단다 — "이 셀을 누르면 팝업이 뜬다"는 신호(검색칸 SearchLookup 과 동형).
+  // 표시값은 단일 resolver, 아이콘은 셀 타입(lookup) 표식이라 값이 비어도 보인다(빈 셀도 picker 임을 알림).
+  display: (v, ctx) => (
+    <span className="flex w-full items-center justify-between gap-1">
+      <span className="truncate">{resolveCellText(v, ctx)}</span>
+      <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+    </span>
+  ),
   displayText: resolveCellText,
   edit: { render: (p) => <LookupCell {...p} />, picker: true, emptyValue: '' },
   paste: (c) => c.trim(), // 코드값 그대로(표시는 참조 해석)

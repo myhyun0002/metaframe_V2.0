@@ -223,7 +223,9 @@ export function SearchFilters({
             <label
               id={`${filter.keys[0]}-label`}
               htmlFor={filter.keys[0]}
-              className="text-xs font-medium text-muted-foreground"
+              // pl-3 = 입력칸 가로 안쪽 패딩(px-3)과 같은 들여쓰기 — 라벨 글자가 입력칸 콘텐츠 시작선에
+              // 맞춰 살짝 오른쪽에서 시작한다(박스 왼쪽 테두리에 딱 붙지 않게).
+              className="pl-3 text-xs font-medium text-muted-foreground"
               title={filter.hint}
             >
               {labelFor(filter)}
