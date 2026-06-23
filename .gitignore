@@ -10,3 +10,8 @@ next-env.d.ts
 # 데모 런타임 업로드 저장소(LocalDiskStorage). 실행 중 생기는 데이터라 커밋하지 않는다.
 apps/demo/service/var/
 .env
+# 모바일 재설계 시안 핸드오프 — 22MB standalone(이미지 base64)은 커밋하지 않는다. 마크업 출처는
+# 같은 폴더의 `App Redesign.dc.html`(경량)·README.md 이며 그건 docs 출처로 추적한다.
+design_handoff_mobile_shell/App Redesign (standalone).html
+# 시안 원본 아카이브(zip). 추출된 design_handoff_mobile_shell/ 폴더가 출처라 zip 은 추적하지 않는다.
+*.zip

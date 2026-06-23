@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="#2F6BFF"/><rect x="34" y="22" width="32" height="56" rx="8" fill="#fff"/><rect x="40" y="30" width="20" height="4" rx="2" fill="#2F6BFF"/><rect x="40" y="40" width="20" height="14" rx="3" fill="#EAF1FF"/><circle cx="44" cy="70" r="2.5" fill="#2F6BFF"/><circle cx="50" cy="70" r="2.5" fill="#C7CAD1"/><circle cx="56" cy="70" r="2.5" fill="#C7CAD1"/></svg></template>
+<helmet>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  @keyframes shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+  @keyframes sheetUp{from{transform:translateY(110%)}to{transform:translateY(0)}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+
+<div style="min-width:100%;min-height:100vh;width:max-content;box-sizing:border-box;padding:56px 64px 72px;background:#E9E9EC;font-family:Pretendard,-apple-system,system-ui,sans-serif;color:#17171C">
+
+  <!-- ===== TITLE ===== -->
+  <div style="max-width:980px;margin-bottom:8px">
+    <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(20,21,26,.06);margin-bottom:18px">
+      <span style="width:7px;height:7px;border-radius:50%;background:#2F6BFF"></span>
+      <span style="font-size:12px;font-weight:600;color:#6B6E76;letter-spacing:0.01em">MOBILE APP · VISUAL SYSTEM</span>
+    </div>
+    <h1 style="font-size:40px;font-weight:800;letter-spacing:-0.03em;margin:0 0 12px;line-height:1.1">토스의 정돈 · 인스타의 생동</h1>
+    <p style="font-size:16px;line-height:1.6;color:#6B6E76;margin:0;max-width:720px">동적 메뉴 엔진은 그대로 두고 그 위 셸·콘텐츠만 진짜 모바일 앱 수준으로. 하단 탭바 중심 내비, 블러 헤더, 모바일 전용 드로어, 정돈된 카드/리스트와 생동하는 피드. 색·radius·폰트는 테마 토큰으로 분리되어 런타임에서 교체 가능합니다.</p>
+  </div>
+
+  <!-- ===== SYSTEM STRIP ===== -->
+  <div style="display:flex;gap:0;background:#fff;border-radius:20px;box-shadow:0 1px 3px rgba(20,21,26,.05),0 12px 32px rgba(20,21,26,.05);padding:22px 26px;margin:28px 0 44px;max-width:980px;align-items:stretch">
+    <div style="padding-right:28px">
+      <div style="font-size:11px;font-weight:700;color:#A7AAB2;letter-spacing:0.06em;margin-bottom:12px">COLOR</div>
+      <div style="display:flex;gap:8px">
+        <div style="text-align:center"><div style="width:36px;height:36px;border-radius:10px;background:#2F6BFF"></div><div style="font:600 9px ui-monospace,monospace;color:#A7AAB2;margin-top:5px">accent</div></div>
+        <div style="text-align:center"><div style="width:36px;height:36px;border-radius:10px;background:#00C566"></div><div style="font:600 9px ui-monospace,monospace;color:#A7AAB2;margin-top:5px">up</div></div>
+        <div style="text-align:center"><div style="width:36px;height:36px;border-radius:10px;background:#FF6B57"></div><div style="font:600 9px ui-monospace,monospace;color:#A7AAB2;margin-top:5px">alert</div></div>
+        <div style="text-align:center"><div style="width:36px;height:36px;border-radius:10px;background:#17171C"></div><div style="font:600 9px ui-monospace,monospace;color:#A7AAB2;margin-top:5px">ink</div></div>
+        <div style="text-align:center"><div style="width:36px;height:36px;border-radius:10px;background:#F2F4F6;border:1px solid #ECEEF1"></div><div style="font:600 9px ui-monospace,monospace;color:#A7AAB2;margin-top:5px">surf</div></div>
+      </div>
+    </div>
+    <div style="width:1px;background:#ECEEF1"></div>
+    <div style="padding:0 28px">
+      <div style="font-size:11px;font-weight:700;color:#A7AAB2;letter-spacing:0.06em;margin-bottom:10px">TYPE · Pretendard</div>
+      <div style="display:flex;align-items:baseline;gap:14px">
+        <span style="font-size:32px;font-weight:800;letter-spacing:-0.03em">Aa 가</span>
+        <span style="font-size:20px;font-weight:700;letter-spacing:-0.02em">제목</span>
+        <span style="font-size:15px;font-weight:500;color:#6B6E76">본문 텍스트</span>
+        <span style="font-size:13px;font-weight:500;color:#A7AAB2">caption</span>
+      </div>
+    </div>
+    <div style="width:1px;background:#ECEEF1"></div>
+    <div style="padding:0 28px">
+      <div style="font-size:11px;font-weight:700;color:#A7AAB2;letter-spacing:0.06em;margin-bottom:12px">RADIUS</div>
+      <div style="display:flex;gap:10px;align-items:flex-end">
+        <div style="width:30px;height:30px;background:#EAF1FF;border:1.5px solid #2F6BFF;border-radius:8px"></div>
+        <div style="width:34px;height:34px;background:#EAF1FF;border:1.5px solid #2F6BFF;border-radius:14px"></div>
+        <div style="width:38px;height:38px;background:#EAF1FF;border:1.5px solid #2F6BFF;border-radius:20px"></div>
+      </div>
+    </div>
+    <div style="width:1px;background:#ECEEF1"></div>
+    <div style="padding-left:28px;display:flex;flex-direction:column;justify-content:center">
+      <div style="font-size:11px;font-weight:700;color:#A7AAB2;letter-spacing:0.06em;margin-bottom:8px">MOTION</div>
+      <div style="font-size:13px;font-weight:600;color:#17171C">부드러운 이징</div>
+      <div style="font:600 11px ui-monospace,monospace;color:#A7AAB2;margin-top:3px">cubic-bezier(.32,.72,0,1)</div>
+    </div>
+  </div>
+
+  <!-- ===== FRAMES ROW ===== -->
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <!-- ============ 01 LOGIN ============ -->
+    <div style="flex:none;width:390px">
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;margin:0 0 14px 6px;letter-spacing:-0.01em">01 · 로그인</div>
+      <div style="position:relative;width:390px;height:844px;background:#0B0B0F;border-radius:48px;box-shadow:0 22px 60px rgba(20,21,26,.24),0 4px 12px rgba(20,21,26,.10);border:1px solid rgba(0,0,0,.06);overflow:hidden">
+        <!-- gradient bg -->
+        <div style="position:absolute;inset:0;background:linear-gradient(165deg,#2F6BFF 0%,#4A52F0 50%,#7B2DF5 100%)"></div>
+        <div style="position:absolute;top:-80px;right:-60px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%)"></div>
+        <div style="position:absolute;bottom:120px;left:-70px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,45,155,.30),transparent 70%)"></div>
+        <!-- status bar dark -->
+        <div style="position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;z-index:20">
+          <span style="font-weight:700;font-size:15px;color:#fff;letter-spacing:-0.02em">9:41</span>
+          <div style="display:flex;align-items:center;gap:7px">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity="0.4"/></svg>
+            <svg width="26" height="13" viewBox="0 0 26 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="#fff" opacity="0.4" fill="none"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="#fff"/><rect x="24" y="4" width="2" height="5" rx="1" fill="#fff" opacity="0.4"/></svg>
+          </div>
+        </div>
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#0B0B0F;border-radius:19px;z-index:25"></div>
+        <!-- content -->
+        <div style="position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;padding:0 32px 40px;color:#fff">
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;animation:fadeUp .7s cubic-bezier(.32,.72,0,1) both">
+            <div style="width:68px;height:68px;border-radius:22px;background:rgba(255,255,255,.18);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;margin-bottom:30px;border:1px solid rgba(255,255,255,.25)">
+              <div style="width:26px;height:26px;border-radius:8px;background:#fff;transform:rotate(45deg)"></div>
+            </div>
+            <div style="font-size:15px;font-weight:600;opacity:.8;margin-bottom:10px;letter-spacing:-0.01em">반가워요</div>
+            <h2 style="font-size:34px;font-weight:800;line-height:1.18;letter-spacing:-0.03em;margin:0">하나의 화면에서<br>모든 흐름을<br>정돈하세요</h2>
+          </div>
+          <div style="animation:fadeUp .7s .12s cubic-bezier(.32,.72,0,1) both">
+            <button style="width:100%;height:56px;border:none;border-radius:16px;background:#fff;color:#2F6BFF;font-size:16px;font-weight:700;letter-spacing:-0.01em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.16)">시작하기</button>
+            <button style="width:100%;height:56px;border:1px solid rgba(255,255,255,.30);border-radius:16px;background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:600;margin-top:12px;cursor:pointer;backdrop-filter:blur(4px)">기존 계정으로 로그인</button>
+            <div style="text-align:center;font-size:13px;opacity:.7;margin-top:22px">계속하면 <u>이용약관</u> 및 <u>개인정보처리방침</u>에 동의합니다</div>
+          </div>
+        </div>
+        <div style="position:absolute;bottom:9px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,.6);z-index:20"></div>
+      </div>
+    </div>
+
+    <!-- ============ 02 HOME ============ -->
+    <div style="flex:none;width:390px">
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;margin:0 0 14px 6px;letter-spacing:-0.01em">02 · 홈 — 요약 + 피드</div>
+      <div style="position:relative;width:390px;height:844px;background:#F2F4F6;border-radius:48px;box-shadow:0 22px 60px rgba(20,21,26,.24),0 4px 12px rgba(20,21,26,.10);border:1px solid rgba(0,0,0,.06);overflow:hidden">
+        <!-- status -->
+        <div style="position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;z-index:30">
+          <span style="font-weight:700;font-size:15px;color:#17171C;letter-spacing:-0.02em">9:41</span>
+          <div style="display:flex;align-items:center;gap:7px">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="#17171C"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity="0.35"/></svg>
+            <svg width="26" height="13" viewBox="0 0 26 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="#17171C" opacity="0.35" fill="none"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="#17171C"/><rect x="24" y="4" width="2" height="5" rx="1" fill="#17171C" opacity="0.35"/></svg>
+          </div>
+        </div>
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#0B0B0F;border-radius:19px;z-index:35"></div>
+        <!-- blurred header -->
+        <div style="position:absolute;top:0;left:0;right:0;height:104px;background:rgba(242,244,246,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(236,238,241,.8);z-index:20;display:flex;align-items:flex-end;justify-content:space-between;padding:0 20px 12px">
+          <div>
+            <div style="font-size:13px;font-weight:500;color:#8B8D98">안녕하세요</div>
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.03em">김현재 님</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <div style="width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(20,21,26,.06)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+            </div>
+            <div style="width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(20,21,26,.06);position:relative">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 1.6 6 1.6 6H4.4S6 14 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+              <span style="position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#FF6B57;border:1.5px solid #fff"></span>
+            </div>
+          </div>
+        </div>
+        <!-- scroll content -->
+        <div style="position:absolute;top:104px;left:0;right:0;bottom:84px;overflow:hidden;padding:16px 20px 8px">
+          <!-- hero summary card -->
+          <div style="background:#fff;border-radius:24px;padding:22px;box-shadow:0 1px 3px rgba(20,21,26,.04),0 10px 30px rgba(20,21,26,.05)">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+              <span style="font-size:14px;font-weight:600;color:#6B6E76">이번 주 활동</span>
+              <span style="display:inline-flex;align-items:center;gap:4px;background:#E7FAF0;color:#00A857;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px">▲ 12.4%</span>
+            </div>
+            <div style="display:flex;align-items:flex-end;gap:6px;margin-bottom:18px">
+              <span style="font-size:38px;font-weight:800;letter-spacing:-0.04em;line-height:1">1,284</span>
+              <span style="font-size:15px;font-weight:600;color:#A7AAB2;margin-bottom:6px">건 처리</span>
+            </div>
+            <!-- sparkline (bars) -->
+            <div style="display:flex;align-items:flex-end;gap:6px;height:44px">
+              <div style="flex:1;height:40%;background:#EAF1FF;border-radius:5px"></div>
+              <div style="flex:1;height:62%;background:#EAF1FF;border-radius:5px"></div>
+              <div style="flex:1;height:48%;background:#EAF1FF;border-radius:5px"></div>
+              <div style="flex:1;height:78%;background:#D6E4FF;border-radius:5px"></div>
+              <div style="flex:1;height:58%;background:#EAF1FF;border-radius:5px"></div>
+              <div style="flex:1;height:90%;background:#2F6BFF;border-radius:5px"></div>
+              <div style="flex:1;height:70%;background:#EAF1FF;border-radius:5px"></div>
+            </div>
+          </div>
+          <!-- quick actions -->
+          <div style="display:flex;justify-content:space-between;padding:20px 6px 18px">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+              <div style="width:52px;height:52px;border-radius:18px;background:#EAF1FF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+              <span style="font-size:12px;font-weight:600;color:#4B4D55">새 항목</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+              <div style="width:52px;height:52px;border-radius:18px;background:#EAF1FF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></div>
+              <span style="font-size:12px;font-weight:600;color:#4B4D55">전체보기</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+              <div style="width:52px;height:52px;border-radius:18px;background:#EAF1FF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z"/></svg></div>
+              <span style="font-size:12px;font-weight:600;color:#4B4D55">즐겨찾기</span>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+              <div style="width:52px;height:52px;border-radius:18px;background:#EAF1FF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg></div>
+              <span style="font-size:12px;font-weight:600;color:#4B4D55">통계</span>
+            </div>
+          </div>
+          <!-- stories row -->
+          <div style="display:flex;gap:14px;padding:2px 0 6px;overflow:hidden">
+            <div style="text-align:center;flex:none"><div style="width:62px;height:62px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#FF6B57,#FF2D9B,#7B2DF5)"><div style="width:100%;height:100%;border-radius:50%;background:#C7D9C9;border:2px solid #F2F4F6"></div></div><div style="font-size:11px;font-weight:600;color:#4B4D55;margin-top:6px">디자인팀</div></div>
+            <div style="text-align:center;flex:none"><div style="width:62px;height:62px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#FF6B57,#FF2D9B,#7B2DF5)"><div style="width:100%;height:100%;border-radius:50%;background:#D9C7E0;border:2px solid #F2F4F6"></div></div><div style="font-size:11px;font-weight:600;color:#4B4D55;margin-top:6px">운영</div></div>
+            <div style="text-align:center;flex:none"><div style="width:62px;height:62px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#FF6B57,#FF2D9B,#7B2DF5)"><div style="width:100%;height:100%;border-radius:50%;background:#C7D2E0;border:2px solid #F2F4F6"></div></div><div style="font-size:11px;font-weight:600;color:#4B4D55;margin-top:6px">CS</div></div>
+            <div style="text-align:center;flex:none"><div style="width:62px;height:62px;border-radius:50%;padding:3px;background:#E4E6EA"><div style="width:100%;height:100%;border-radius:50%;background:#EEF0F3;border:2px solid #F2F4F6;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div><div style="font-size:11px;font-weight:600;color:#A7AAB2;margin-top:6px">더보기</div></div>
+          </div>
+          <!-- feed section header -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 2px 12px">
+            <span style="font-size:18px;font-weight:800;letter-spacing:-0.02em">최근 소식</span>
+            <span style="font-size:13px;font-weight:600;color:#2F6BFF">전체보기</span>
+          </div>
+          <!-- feed card -->
+          <div style="background:#fff;border-radius:24px;box-shadow:0 1px 3px rgba(20,21,26,.04),0 10px 30px rgba(20,21,26,.04);overflow:hidden">
+            <div style="display:flex;align-items:center;gap:10px;padding:14px 16px">
+              <div style="width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#2F6BFF,#7B2DF5)"></div>
+              <div style="flex:1"><div style="font-size:14px;font-weight:700;letter-spacing:-0.01em">디자인팀</div><div style="font-size:12px;color:#A7AAB2">2시간 전 · 공지</div></div>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="#A7AAB2"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </div>
+            <div style="height:188px;background:linear-gradient(135deg,#DCE7FF,#C9D7FF);position:relative;display:flex;align-items:flex-end;padding:14px">
+              <span style="font:600 10px ui-monospace,monospace;color:rgba(47,107,255,.55);position:absolute;top:12px;left:14px">IMAGE · 4:3</span>
+              <div style="background:rgba(11,11,15,.5);backdrop-filter:blur(6px);color:#fff;font-size:13px;font-weight:600;padding:7px 12px;border-radius:10px">새 디자인 시스템 v2 배포</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:20px;padding:14px 16px 8px">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.3 3-5.5A3.5 3.5 0 0 0 12 6 3.5 3.5 0 0 0 2 8.5c0 2.2 1.5 4 3 5.5l7 7 7-7Z"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4L3 21l1.1-3.6A8.4 8.4 0 1 1 21 11.5Z"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:auto"><path d="m6 3 12 0 0 18-6-4-6 4 0-18Z"/></svg>
+            </div>
+            <div style="padding:0 16px 16px"><span style="font-size:13px;font-weight:700">좋아요 128</span><div style="font-size:14px;line-height:1.5;color:#3A3C42;margin-top:4px"><b>디자인팀</b> 토큰 구조가 깔끔해졌어요. 다들 확인 부탁드려요 🙌</div></div>
+          </div>
+        </div>
+        <!-- tab bar (home active) -->
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid #ECEEF1;display:flex;align-items:flex-start;justify-content:space-around;padding:11px 14px 0;z-index:20">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="#2F6BFF"><path d="M3 10.6 12 3l9 7.6V21h-6v-6h-6v6H3V10.6Z"/></svg><span style="font-size:10px;font-weight:700;color:#2F6BFF">홈</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">탐색</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><div style="width:42px;height:30px;border-radius:11px;background:#2F6BFF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 1.6 6 1.6 6H4.4S6 14 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">알림</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">더보기</span></div>
+          <div style="position:absolute;bottom:9px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#17171C"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 03 EXPLORE / LIST ============ -->
+    <div style="flex:none;width:390px">
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;margin:0 0 14px 6px;letter-spacing:-0.01em">03 · 탐색 — 리스트 + 당겨서 새로고침</div>
+      <div style="position:relative;width:390px;height:844px;background:#F2F4F6;border-radius:48px;box-shadow:0 22px 60px rgba(20,21,26,.24),0 4px 12px rgba(20,21,26,.10);border:1px solid rgba(0,0,0,.06);overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;z-index:30">
+          <span style="font-weight:700;font-size:15px;color:#17171C;letter-spacing:-0.02em">9:41</span>
+          <div style="display:flex;align-items:center;gap:7px">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="#17171C"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity="0.35"/></svg>
+            <svg width="26" height="13" viewBox="0 0 26 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="#17171C" opacity="0.35" fill="none"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="#17171C"/><rect x="24" y="4" width="2" height="5" rx="1" fill="#17171C" opacity="0.35"/></svg>
+          </div>
+        </div>
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#0B0B0F;border-radius:19px;z-index:35"></div>
+        <!-- header -->
+        <div style="position:absolute;top:0;left:0;right:0;background:#F2F4F6;z-index:20;padding:54px 20px 12px">
+          <div style="font-size:26px;font-weight:800;letter-spacing:-0.03em;margin-bottom:14px">탐색</div>
+          <div style="display:flex;align-items:center;gap:8px;height:46px;background:#fff;border-radius:14px;padding:0 14px;box-shadow:0 1px 3px rgba(20,21,26,.05)">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+            <span style="font-size:15px;color:#A7AAB2">항목, 담당자, 태그 검색</span>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <span style="font-size:13px;font-weight:700;color:#fff;background:#17171C;padding:8px 14px;border-radius:999px">전체</span>
+            <span style="font-size:13px;font-weight:600;color:#4B4D55;background:#fff;padding:8px 14px;border-radius:999px;box-shadow:0 1px 2px rgba(20,21,26,.04)">진행중</span>
+            <span style="font-size:13px;font-weight:600;color:#4B4D55;background:#fff;padding:8px 14px;border-radius:999px;box-shadow:0 1px 2px rgba(20,21,26,.04)">완료</span>
+            <span style="font-size:13px;font-weight:600;color:#4B4D55;background:#fff;padding:8px 14px;border-radius:999px;box-shadow:0 1px 2px rgba(20,21,26,.04)">보관</span>
+          </div>
+        </div>
+        <!-- pull to refresh indicator (peeking) -->
+        <div style="position:absolute;top:218px;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:5;opacity:.6">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round" style="animation:spin 1s linear infinite"><path d="M21 12a9 9 0 1 1-6.2-8.5"/></svg>
+          <span style="font-size:11px;font-weight:600;color:#8B8D98">당겨서 새로고침</span>
+        </div>
+        <!-- list -->
+        <div style="position:absolute;top:236px;left:0;right:0;bottom:84px;overflow:hidden;padding:6px 20px 8px">
+          <div style="font-size:12px;font-weight:700;color:#A7AAB2;letter-spacing:0.04em;margin:8px 4px 10px">오늘</div>
+          <div style="background:#fff;border-radius:20px;box-shadow:0 1px 3px rgba(20,21,26,.04);overflow:hidden">
+            <div style="display:flex;align-items:center;gap:13px;padding:15px 16px">
+              <div style="width:44px;height:44px;border-radius:13px;background:#EAF1FF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></div>
+              <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;letter-spacing:-0.01em">분기 운영 리포트</div><div style="font-size:13px;color:#A7AAB2;margin-top:2px">담당 · 운영팀</div></div>
+              <span style="font-size:11px;font-weight:700;color:#00A857;background:#E7FAF0;padding:4px 9px;border-radius:999px">진행중</span>
+            </div>
+            <div style="height:1px;background:#F2F4F6;margin-left:73px"></div>
+            <div style="display:flex;align-items:center;gap:13px;padding:15px 16px">
+              <div style="width:44px;height:44px;border-radius:13px;background:#FFF0ED;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF6B57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+              <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;letter-spacing:-0.01em">승인 대기 항목</div><div style="font-size:13px;color:#A7AAB2;margin-top:2px">마감 · 오늘 18:00</div></div>
+              <span style="font-size:15px;font-weight:800;color:#17171C">8</span>
+            </div>
+            <div style="height:1px;background:#F2F4F6;margin-left:73px"></div>
+            <div style="display:flex;align-items:center;gap:13px;padding:15px 16px">
+              <div style="width:44px;height:44px;border-radius:13px;background:#EEFBF4;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00A857" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></div>
+              <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;letter-spacing:-0.01em">월간 정산 완료</div><div style="font-size:13px;color:#A7AAB2;margin-top:2px">완료 · 1시간 전</div></div>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7CAD1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:#A7AAB2;letter-spacing:0.04em;margin:20px 4px 10px">어제</div>
+          <div style="background:#fff;border-radius:20px;box-shadow:0 1px 3px rgba(20,21,26,.04);overflow:hidden">
+            <div style="display:flex;align-items:center;gap:13px;padding:15px 16px">
+              <div style="width:44px;height:44px;border-radius:13px;background:#F3EEFF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7B2DF5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8l7-5 7 5"/></svg></div>
+              <div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;letter-spacing:-0.01em">신규 멤버 온보딩</div><div style="font-size:13px;color:#A7AAB2;margin-top:2px">담당 · 인사팀</div></div>
+              <span style="font-size:11px;font-weight:700;color:#8B8D98;background:#F2F4F6;padding:4px 9px;border-radius:999px">보관</span>
+            </div>
+          </div>
+        </div>
+        <!-- tab bar (explore active) -->
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid #ECEEF1;display:flex;align-items:flex-start;justify-content:space-around;padding:11px 14px 0;z-index:20">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.6 12 3l9 7.6"/><path d="M5 9.5V21h14V9.5"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">홈</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span style="font-size:10px;font-weight:700;color:#2F6BFF">탐색</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><div style="width:42px;height:30px;border-radius:11px;background:#2F6BFF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 1.6 6 1.6 6H4.4S6 14 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">알림</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">더보기</span></div>
+          <div style="position:absolute;bottom:9px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#17171C"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 04 DETAIL ============ -->
+    <div style="flex:none;width:390px">
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;margin:0 0 14px 6px;letter-spacing:-0.01em">04 · 상세 — 하단 액션바</div>
+      <div style="position:relative;width:390px;height:844px;background:#fff;border-radius:48px;box-shadow:0 22px 60px rgba(20,21,26,.24),0 4px 12px rgba(20,21,26,.10);border:1px solid rgba(0,0,0,.06);overflow:hidden">
+        <!-- hero media -->
+        <div style="position:absolute;top:0;left:0;right:0;height:340px;background:linear-gradient(160deg,#2F6BFF,#5B3DF5,#7B2DF5)">
+          <span style="font:600 10px ui-monospace,monospace;color:rgba(255,255,255,.45);position:absolute;bottom:90px;left:20px">IMAGE · COVER</span>
+          <div style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(11,11,15,.28) 0%,transparent 30%,transparent 55%,#fff 100%)"></div>
+        </div>
+        <!-- status -->
+        <div style="position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;z-index:30">
+          <span style="font-weight:700;font-size:15px;color:#fff;letter-spacing:-0.02em">9:41</span>
+          <div style="display:flex;align-items:center;gap:7px">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity="0.4"/></svg>
+            <svg width="26" height="13" viewBox="0 0 26 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="#fff" opacity="0.4" fill="none"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="#fff"/><rect x="24" y="4" width="2" height="5" rx="1" fill="#fff" opacity="0.4"/></svg>
+          </div>
+        </div>
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#0B0B0F;border-radius:19px;z-index:35"></div>
+        <!-- top nav -->
+        <div style="position:absolute;top:54px;left:0;right:0;display:flex;justify-content:space-between;padding:0 16px;z-index:25">
+          <div style="width:40px;height:40px;border-radius:50%;background:rgba(11,11,15,.32);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></div>
+          <div style="width:40px;height:40px;border-radius:50%;background:rgba(11,11,15,.32);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></div>
+        </div>
+        <!-- content sheet -->
+        <div style="position:absolute;top:300px;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:24px 22px 0;z-index:15">
+          <span style="display:inline-block;font-size:12px;font-weight:700;color:#2F6BFF;background:#EAF1FF;padding:5px 11px;border-radius:999px;margin-bottom:12px">공지 · 디자인 시스템</span>
+          <h2 style="font-size:25px;font-weight:800;line-height:1.25;letter-spacing:-0.03em;margin:0 0 16px">새 디자인 시스템 v2,<br>토큰 구조가 깔끔해졌어요</h2>
+          <div style="display:flex;align-items:center;gap:10px;padding-bottom:18px;border-bottom:1px solid #F2F4F6">
+            <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#2F6BFF,#7B2DF5)"></div>
+            <div style="flex:1"><div style="font-size:14px;font-weight:700">디자인팀 · 김현재</div><div style="font-size:12px;color:#A7AAB2">2시간 전 · 읽음 1,284</div></div>
+            <span style="font-size:13px;font-weight:700;color:#2F6BFF;border:1.5px solid #D6E4FF;padding:7px 14px;border-radius:999px">팔로우</span>
+          </div>
+          <p style="font-size:15px;line-height:1.7;color:#3A3C42;margin:18px 0">색·radius·폰트를 런타임 토큰으로 분리했습니다. 표면별 메뉴 노출이 또렷해지고, 모바일은 모바일 메뉴만 보이도록 정리됐어요. 자세한 변경점은 아래 링크에서 확인하세요.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span style="font-size:13px;font-weight:600;color:#4B4D55;background:#F2F4F6;padding:7px 12px;border-radius:10px">#디자인시스템</span>
+            <span style="font-size:13px;font-weight:600;color:#4B4D55;background:#F2F4F6;padding:7px 12px;border-radius:10px">#토큰</span>
+            <span style="font-size:13px;font-weight:600;color:#4B4D55;background:#F2F4F6;padding:7px 12px;border-radius:10px">#모바일</span>
+          </div>
+        </div>
+        <!-- bottom action bar -->
+        <div style="position:absolute;bottom:0;left:0;right:0;height:88px;background:rgba(255,255,255,.9);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid #ECEEF1;display:flex;align-items:center;gap:12px;padding:0 20px 22px;z-index:20">
+          <div style="width:48px;height:48px;border-radius:14px;background:#F2F4F6;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.3 3-5.5A3.5 3.5 0 0 0 12 6 3.5 3.5 0 0 0 2 8.5c0 2.2 1.5 4 3 5.5l7 7 7-7Z"/></svg></div>
+          <div style="width:48px;height:48px;border-radius:14px;background:#F2F4F6;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 12 0 0 18-6-4-6 4 0-18Z"/></svg></div>
+          <button style="flex:1;height:48px;border:none;border-radius:14px;background:#2F6BFF;color:#fff;font-size:16px;font-weight:700;letter-spacing:-0.01em;cursor:pointer">참여하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 05 MORE / DRAWER ============ -->
+    <div style="flex:none;width:390px">
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;margin:0 0 14px 6px;letter-spacing:-0.01em">05 · 더보기 — 모바일 전용 메뉴</div>
+      <div style="position:relative;width:390px;height:844px;background:#F2F4F6;border-radius:48px;box-shadow:0 22px 60px rgba(20,21,26,.24),0 4px 12px rgba(20,21,26,.10);border:1px solid rgba(0,0,0,.06);overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;z-index:30">
+          <span style="font-weight:700;font-size:15px;color:#17171C;letter-spacing:-0.02em">9:41</span>
+          <div style="display:flex;align-items:center;gap:7px">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="#17171C"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity="0.35"/></svg>
+            <svg width="26" height="13" viewBox="0 0 26 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="#17171C" opacity="0.35" fill="none"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="#17171C"/><rect x="24" y="4" width="2" height="5" rx="1" fill="#17171C" opacity="0.35"/></svg>
+          </div>
+        </div>
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#0B0B0F;border-radius:19px;z-index:35"></div>
+        <div style="position:absolute;top:50px;left:0;right:0;bottom:84px;overflow:hidden;padding:18px 20px 8px">
+          <!-- profile -->
+          <div style="display:flex;align-items:center;gap:14px;background:#fff;border-radius:22px;padding:18px;box-shadow:0 1px 3px rgba(20,21,26,.05)">
+            <div style="width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#2F6BFF,#7B2DF5);flex:none"></div>
+            <div style="flex:1"><div style="font-size:18px;font-weight:800;letter-spacing:-0.02em">김현재</div><div style="font-size:13px;color:#A7AAB2;margin-top:2px">운영팀 · 매니저</div></div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C7CAD1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+          </div>
+          <!-- mobile-only badge -->
+          <div style="display:flex;align-items:center;gap:8px;background:#EAF1FF;border-radius:14px;padding:11px 14px;margin-top:14px">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M11 18h2"/></svg>
+            <span style="font-size:12.5px;font-weight:600;color:#2F6BFF">모바일 전용 메뉴만 표시 · 웹 어드민은 숨김</span>
+          </div>
+          <!-- menu section -->
+          <div style="font-size:12px;font-weight:700;color:#A7AAB2;letter-spacing:0.04em;margin:22px 4px 10px">내 활동</div>
+          <div style="background:#fff;border-radius:20px;box-shadow:0 1px 3px rgba(20,21,26,.04);overflow:hidden">
+            <div style="display:flex;align-items:center;gap:13px;padding:15px 16px"><div style="width:36px;height:36px;border-radius:11px;background:#EAF1FF;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z"/></svg></div><span style="flex:1;font-size:15px;font-weight:600">즐겨찾기</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7CAD1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></div>
+            <div style="height:1px;background:#F2F4F6;margin-left:65px"></div>
+            <div style="display:flex;align-items:center;gap:13px;padding:15px 16px"><div style="width:36px;height:36px;border-radius:11px;background:#EEFBF4;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00A857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><span style="flex:1;font-size:15px;font-weight:600">최근 본 항목</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7CAD1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></div>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:#A7AAB2;letter-spacing:0.04em;margin:22px 4px 10px">설정</div>
+          <div style="background:#fff;border-radius:20px;box-shadow:0 1px 3px rgba(20,21,26,.04);overflow:hidden">
+            <div style="display:flex;align-items:center;gap:13px;padding:15px 16px"><div style="width:36px;height:36px;border-radius:11px;background:#F2F4F6;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4B4D55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></div><span style="flex:1;font-size:15px;font-weight:600">알림 설정</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7CAD1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></div>
+            <div style="height:1px;background:#F2F4F6;margin-left:65px"></div>
+            <div style="display:flex;align-items:center;gap:13px;padding:15px 16px"><div style="width:36px;height:36px;border-radius:11px;background:#F2F4F6;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4B4D55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5"/><path d="M12 17h.01"/></svg></div><span style="flex:1;font-size:15px;font-weight:600">고객지원</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C7CAD1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></div>
+          </div>
+          <div style="text-align:center;margin-top:24px"><span style="font-size:14px;font-weight:600;color:#FF6B57">로그아웃</span></div>
+        </div>
+        <!-- tab bar (more active) -->
+        <div style="position:absolute;bottom:0;left:0;right:0;height:84px;background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid #ECEEF1;display:flex;align-items:flex-start;justify-content:space-around;padding:11px 14px 0;z-index:20">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.6 12 3l9 7.6"/><path d="M5 9.5V21h14V9.5"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">홈</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">탐색</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><div style="width:42px;height:30px;border-radius:11px;background:#2F6BFF;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#A7AAB2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 1.6 6 1.6 6H4.4S6 14 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span style="font-size:10px;font-weight:600;color:#A7AAB2">알림</span></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:56px"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#2F6BFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg><span style="font-size:10px;font-weight:700;color:#2F6BFF">더보기</span></div>
+          <div style="position:absolute;bottom:9px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#17171C"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 06 EMPTY STATE ============ -->
+    <div style="flex:none;width:390px">
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;margin:0 0 14px 6px;letter-spacing:-0.01em">06 · 빈 상태</div>
+      <div style="position:relative;width:390px;height:844px;background:#fff;border-radius:48px;box-shadow:0 22px 60px rgba(20,21,26,.24),0 4px 12px rgba(20,21,26,.10);border:1px solid rgba(0,0,0,.06);overflow:hidden">
+        <div style="position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;z-index:30">
+          <span style="font-weight:700;font-size:15px;color:#17171C;letter-spacing:-0.02em">9:41</span>
+          <div style="display:flex;align-items:center;gap:7px">
+            <svg width="18" height="12" viewBox="0 0 18 12" fill="#17171C"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity="0.35"/></svg>
+            <svg width="26" height="13" viewBox="0 0 26 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" stroke="#17171C" opacity="0.35" fill="none"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="#17171C"/><rect x="24" y="4" width="2" height="5" rx="1" fill="#17171C" opacity="0.35"/></svg>
+          </div>
+        </div>
+        <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;background:#0B0B0F;border-radius:19px;z-index:35"></div>
+        <div style="position:absolute;top:54px;left:0;right:0;padding:0 20px;display:flex;align-items:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg><span style="font-size:17px;font-weight:700;margin-left:8px;letter-spacing:-0.02em">즐겨찾기</span></div>
+        <!-- empty content centered -->
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 40px;text-align:center">
+          <div style="width:120px;height:120px;border-radius:50%;background:#F2F4F6;display:flex;align-items:center;justify-content:center;margin-bottom:26px">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#C7CAD1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 2.5 5.5L20 10l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg>
+          </div>
+          <div style="font-size:20px;font-weight:800;letter-spacing:-0.02em;margin-bottom:10px">아직 즐겨찾기가 없어요</div>
+          <div style="font-size:15px;line-height:1.6;color:#8B8D98;margin-bottom:28px">자주 보는 항목을 즐겨찾기에 담아두면<br>여기에서 빠르게 찾을 수 있어요</div>
+          <button style="height:52px;padding:0 28px;border:none;border-radius:15px;background:#2F6BFF;color:#fff;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>항목 둘러보기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 07 SKELETON + BOTTOM SHEET + TOAST ============ -->
+    <div style="flex:none;width:390px">
+      <div style="font-size:13px;font-weight:600;color:#6B6E76;margin:0 0 14px 6px;letter-spacing:-0.01em">07 · 스켈레톤 · 바텀시트 · 토스트</div>
+      <div style="position:relative;width:390px;height:844px;background:#F2F4F6;border-radius:48px;box-shadow:0 22px 60px rgba(20,21,26,.24),0 4px 12px rgba(20,21,26,.10);border:1px solid rgba(0,0,0,.06);overflow:hidden">
+        <!-- skeleton behind -->
+        <div style="position:absolute;top:50px;left:0;right:0;padding:18px 20px;filter:blur(0.5px)">
+          <div style="height:24px;width:55%;border-radius:8px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#E7E9ED 25%,#F4F5F7 50%,#E7E9ED 75%);background-size:200% 100%;margin-bottom:18px"></div>
+          <div style="background:#fff;border-radius:24px;padding:22px;margin-bottom:16px">
+            <div style="height:14px;width:40%;border-radius:7px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#EEF0F3 25%,#F8F9FA 50%,#EEF0F3 75%);background-size:200% 100%;margin-bottom:16px"></div>
+            <div style="height:34px;width:60%;border-radius:9px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#EEF0F3 25%,#F8F9FA 50%,#EEF0F3 75%);background-size:200% 100%"></div>
+          </div>
+          <div style="background:#fff;border-radius:20px;padding:16px;display:flex;gap:13px;align-items:center;margin-bottom:12px">
+            <div style="width:44px;height:44px;border-radius:13px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#EEF0F3 25%,#F8F9FA 50%,#EEF0F3 75%);background-size:200% 100%;flex:none"></div>
+            <div style="flex:1"><div style="height:14px;width:70%;border-radius:7px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#EEF0F3 25%,#F8F9FA 50%,#EEF0F3 75%);background-size:200% 100%;margin-bottom:9px"></div><div style="height:12px;width:45%;border-radius:6px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#EEF0F3 25%,#F8F9FA 50%,#EEF0F3 75%);background-size:200% 100%"></div></div>
+          </div>
+          <div style="background:#fff;border-radius:20px;padding:16px;display:flex;gap:13px;align-items:center">
+            <div style="width:44px;height:44px;border-radius:13px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#EEF0F3 25%,#F8F9FA 50%,#EEF0F3 75%);background-size:200% 100%;flex:none"></div>
+            <div style="flex:1"><div style="height:14px;width:60%;border-radius:7px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#EEF0F3 25%,#F8F9FA 50%,#EEF0F3 75%);background-size:200% 100%;margin-bottom:9px"></div><div style="height:12px;width:38%;border-radius:6px;animation:shimmer 1.5s infinite;background:linear-gradient(90deg,#EEF0F3 25%,#F8F9FA 50%,#EEF0F3 75%);background-size:200% 100%"></div></div>
+          </div>
+        </div>
+        <!-- scrim -->
+        <div style="position:absolute;inset:0;background:rgba(11,11,15,.36);z-index:10"></div>
+        <!-- toast -->
+        <div style="position:absolute;top:62px;left:20px;right:20px;background:#17171C;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:11px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.24)">
+          <span style="width:22px;height:22px;border-radius:50%;background:#00C566;display:flex;align-items:center;justify-content:center;flex:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>
+          <span style="flex:1;color:#fff;font-size:14px;font-weight:600">항목이 저장되었어요</span>
+          <span style="color:#7DA2FF;font-size:13px;font-weight:700">실행취소</span>
+        </div>
+        <!-- bottom sheet -->
+        <div style="position:absolute;bottom:0;left:0;right:0;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px 34px;z-index:20;animation:sheetUp .5s cubic-bezier(.32,.72,0,1) both;box-shadow:0 -8px 40px rgba(0,0,0,.12)">
+          <div style="width:38px;height:5px;border-radius:3px;background:#E4E6EA;margin:6px auto 18px"></div>
+          <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;margin-bottom:4px">항목 옵션</div>
+          <div style="font-size:13px;color:#A7AAB2;margin-bottom:16px">분기 운영 리포트</div>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="m18 2 4 4-9 9H9v-4z"/></svg><span style="font-size:16px;font-weight:600">수정하기</span></div>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 12 0 0 18-6-4-6 4 0-18Z"/></svg><span style="font-size:16px;font-weight:600">즐겨찾기에 추가</span></div>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17171C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7Z"/></svg><span style="font-size:16px;font-weight:600">공유하기</span></div>
+          <div style="height:1px;background:#F2F4F6;margin:8px 0"></div>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF3B30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span style="font-size:16px;font-weight:600;color:#FF3B30">삭제하기</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+</body>
+</html>
