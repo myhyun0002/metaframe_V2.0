@@ -7,3 +7,278 @@
 @import '@metaframe/web/styles/tokens.css';
 @import '@metaframe/app/styles/ionic-theme.css';
 @import '@metaframe/app/styles/app.css';
+
+/*
+ * 데모 화면 레이아웃(시안 02·03·04 조립) — L1 컴포넌트 세트를 화면으로 엮는 데모 콘텐츠 스타일이다.
+ * 색·radius·모션은 L1 토큰(hsl(var(--…))·var(--mf-…))만 참조한다(단일 출처·하드코딩 0). 데모 전용이라 L1
+ * (@metaframe/app)이 아니라 데모 앱이 소유한다(시안 핸드오프 §0 — 샘플 콘텐츠는 도메인 중립 데모 데이터).
+ */
+
+/* 화면 공통 — 세로 스택 간격 */
+.mf-home,
+.mf-explore,
+.mf-notif {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 홈(시안 02) — 인사 블록 + 퀵액션 */
+.mf-home__greet {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.mf-home__hello {
+  font-size: 13px;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+.mf-home__name {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.mf-home__icons {
+  display: flex;
+  gap: 8px;
+}
+.mf-home__icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: hsl(var(--card));
+  box-shadow: var(--shadow-sm);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+}
+.mf-home__dot {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: hsl(var(--alert));
+  border: 1.5px solid hsl(var(--card));
+}
+.mf-quick {
+  display: flex;
+  justify-content: space-between;
+}
+.mf-quick__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.mf-quick__tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: hsl(var(--primary-weak));
+  color: hsl(var(--primary));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mf-quick__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: hsl(var(--foreground) / 0.75);
+}
+.mf-home__feed-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 2px 2px 0;
+}
+.mf-home__feed-head > span:first-child {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.mf-home__more {
+  font-size: 13px;
+  font-weight: 600;
+  color: hsl(var(--primary));
+}
+
+/* 탐색(시안 03) — 검색바 + 리스트 */
+.mf-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  background: hsl(var(--card));
+  border-radius: 14px;
+  padding: 0 14px;
+  box-shadow: var(--shadow-sm);
+  color: hsl(var(--muted-foreground));
+  font-size: 15px;
+}
+.mf-explore__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mf-explore__sheet-trigger {
+  text-align: center;
+}
+.mf-explore__sheet-trigger button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mf-row__num {
+  font-size: 15px;
+  font-weight: 800;
+  color: hsl(var(--foreground));
+}
+
+/* 상세(시안 04) — 히어로 + 시트 + 하단 액션바 */
+.mf-detail {
+  position: relative;
+  margin: -16px -20px -16px;
+  padding-bottom: calc(var(--mf-tabbar-h) + 16px);
+}
+.mf-detail__hero {
+  position: relative;
+  height: 280px;
+  background: var(--gradient-hero);
+}
+.mf-detail__hero-label {
+  position: absolute;
+  bottom: 70px;
+  left: 20px;
+  font: 600 10px ui-monospace, monospace;
+  color: rgba(255, 255, 255, 0.45);
+}
+.mf-detail__scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.28) 0%, transparent 35%, transparent 60%, hsl(var(--card)) 100%);
+}
+.mf-detail__sheet {
+  position: relative;
+  z-index: 1;
+  margin-top: -40px;
+  background: hsl(var(--card));
+  border-radius: 28px 28px 0 0;
+  padding: 24px 22px 0;
+}
+.mf-detail__cat {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  color: hsl(var(--primary));
+  background: hsl(var(--primary-weak));
+  padding: 5px 11px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+.mf-detail__title {
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  margin: 0 0 16px;
+}
+.mf-detail__author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid hsl(var(--muted));
+}
+.mf-detail__who {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.mf-detail__who strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+.mf-detail__who span {
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+.mf-detail__follow {
+  font-size: 13px;
+  font-weight: 700;
+  color: hsl(var(--primary));
+  border: 1.5px solid hsl(var(--primary-line));
+  padding: 7px 14px;
+  border-radius: 999px;
+}
+.mf-detail__body {
+  font-size: 15px;
+  line-height: 1.7;
+  color: hsl(var(--foreground) / 0.85);
+  margin: 18px 0;
+}
+.mf-detail__tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+}
+.mf-detail__tag {
+  font-size: 13px;
+  font-weight: 600;
+  color: hsl(var(--foreground) / 0.75);
+  background: hsl(var(--muted));
+  padding: 7px 12px;
+  border-radius: 10px;
+}
+.mf-detail__bar {
+  position: sticky;
+  bottom: var(--mf-tabbar-h);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  background: hsl(var(--card) / 0.9);
+  backdrop-filter: var(--mf-blur);
+  -webkit-backdrop-filter: var(--mf-blur);
+  border-top: 1px solid hsl(var(--border));
+}
+.mf-detail__icon-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: hsl(var(--muted));
+  border: none;
+  color: hsl(var(--foreground));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mf-detail__join {
+  flex: 1;
+  height: 48px;
+  border: none;
+  border-radius: 14px;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
