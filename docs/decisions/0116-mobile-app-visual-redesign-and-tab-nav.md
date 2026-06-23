@@ -1,6 +1,6 @@
 # 0116 — 모바일 앱 비주얼 재설계 + 하단 탭바 내비 ("토스 정돈 + 인스타 생동")
 
-상태: 채택(설계) · 시각 SSOT = `design_handoff_mobile_shell/`(핸드오프 시안·7화면)
+상태: **구현 완료(2026-06-24·스펙 s1·s3·s4·s5·코드 게이트 green·시안 픽셀 시각 대조=사용자 §5.2)** · 시각 SSOT = `design_handoff_mobile_shell/`(핸드오프 시안·7화면) · 계약 전부 additive
 관련: 스펙 [2026-06-24-mobile-app-redesign](../specs/2026-06-24-mobile-app-redesign.md) · [ADR 0115](0115-surface-separation-model-v2.md)(표면 분리) ·
 [ADR 0113](0113-mobile-app-framework-ionic-react.md)(셸 라이브러리) · [ADR 0112](0112-soft-visual-tone-and-refined-motion.md)(모션·그림자 토큰)
 공개 계약(§8.3): `@metaframe/app` exports(모바일 컴포넌트 세트·`AppTabBar`·`MoreScreen`·`toAppTabs`)·`ShellConfig`(`maxNavTabs?`·`primaryAction?`)·tokens.css 모바일 팔레트 토큰 — **전부 additive**

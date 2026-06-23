@@ -1,6 +1,7 @@
 # 모바일 앱 전면 재설계 — 시안 SSOT × 메타 엔진 (표면 분리 v2 + 하단 탭바 + 비주얼)
 
-> 설계(코드 0). **시각 유일 출처(SSOT) = `design_handoff_mobile_shell/`** — `README.md`(작업 지침) +
+> **구현 완료(2026-06-24·s1~s5·코드 게이트 green·라이브 死메타0 실측·시안 픽셀 시각 대조=사용자 §5.2).**
+> **시각 유일 출처(SSOT) = `design_handoff_mobile_shell/`** — `README.md`(작업 지침) +
 > `App Redesign.dc.html`(7화면 픽셀 마크업·인라인스타일). 시안이 항상 우선 — 재해석·변형·"개선" 금지(fidelity 최우선).
 > 관련 결정: [ADR 0115](../decisions/0115-surface-separation-model-v2.md)(표면 분리 모델 v2),
 > [ADR 0116](../decisions/0116-mobile-app-visual-redesign-and-tab-nav.md)(앱 비주얼 재설계 + 하단 탭바 내비).
