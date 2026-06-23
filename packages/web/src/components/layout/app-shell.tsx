@@ -459,7 +459,7 @@ function ShellContent({
       <div
         key={pathname}
         className={cn(
-          'flex h-full flex-col p-6 duration-(--duration-base) animate-in fade-in-0 slide-in-from-left-8',
+          'flex h-full flex-col p-6 ease-soft duration-(--duration-base) animate-in fade-in-0 slide-in-from-left-8',
           compact && 'mx-auto',
         )}
         style={compact ? { width: CONTENT_COMPACT_WIDTH, maxWidth: '100%' } : undefined}

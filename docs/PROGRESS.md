@@ -4,6 +4,15 @@
 
 ---
 
+## 2026-06-23 · 유순한 톤 확장 — 오버레이·셸·탭바 entrance 에 부드러운 착지 곡선 적용 (ADR 0112 후속)
+
+- **무엇을**: 0112 가 깐 `ease-soft` 토큰을, entrance 애니가 있던 나머지 표면 전부에 적용해 "떠오르는 모든 것"이 같은 부드러운 곡선으로 튕김 없이 안착하게 통일했다. 기존엔 `animate-in zoom-in-95 slide-in-*` 만 있고 이징 토큰이 없어 tw-animate-css 기본 타이밍으로 들어오던 곳들이다. **오버레이**: dropdown-menu·popover·select content entrance 에 `ease-soft duration-(--duration-fast)` 추가(드롭다운/팝오버/선택 팝업이 빠르게 부드럽게 뜸·shadow-md 는 0112 정련값 자동 승계·command 팔레트는 DialogContent 상속이라 이미 적용·dialog 가운데 모달·login 은 0112 에서 완료). **셸**: app-shell 콘텐츠 영역 라우트 전환 entrance(`slide-in-from-left-8`)에 `ease-soft`·tab-bar 새 탭 등장(`slide-in-from-left-2`)에 `ease-soft`. 곡선 1줄씩 additive 추가 — 형상·duration·동작 불변(룩만).
+- **검증결과**: 완료 게이트 전부 green — ① `build`(tsc→dist 실재) ② `test` **310** ③ `test:it` **291** ④ `depcruise`(L2 0·경계 0·301+120) ⑤ `dist` 실재 ⑥ `demo:check`(next build 6/6). 死메타 점검: `ease-soft` 소비처가 8개 컴포넌트로 확장됨을 grep 증명(card·dialog·dropdown·popover·select·login·tab-bar·app-shell) — 토큰은 0112 에서 빌드 CSS 컴파일 확인 완료(`ease-soft` 유틸 재사용). **코드 게이트 통과 + 화면 미확인(§5.2 — 소비 앱 없어 브라우저 불가, 데모 시각=사용자)**. 계약 전부 additive(곡선 유틸 1줄씩)·시각 비파괴(props/형상/duration/동작 불변·색 토큰 불변).
+- **관련 커밋**: (이 작업 커밋)
+- **다음 할 일**: 데모 시각 검증(사용자·룩 변경만) — 드롭다운/select/팝오버 soft 등장·라우트 전환·탭 등장·전체 부드러움 일관성 라이브 확인. L2 통보(룩 갱신·0111+0112 묶음)는 사용자 지시 후. 로드맵 다음(모바일 앱 프레임워크 또는 차트/폼 엔진).
+
+---
+
 ## 2026-06-23 · 유순한(soft) 시각 톤 + 세련된 모션 — 부드러운 착지 이징·층진 그림자·마이크로 인터랙션 확장 (ADR 0112·한 사이클 통합)
 
 - **무엇을**: 0111 토큰 단일 출처 위에 룩의 "결"을 다듬어 딱딱함을 덜었다. **토큰(tokens.css·additive+값 정련)**: 부드러운 착지 이징 `--ease-soft`(`cubic-bezier(0.05,0.7,0.1,1)` — 빠르게 떠올라 아주 천천히 내려앉아 튕김 없이 자리잡는 M3 emphasized-decelerate 계열·`ease-soft` 유틸 생성) 신설. 그림자 토큰을 **층진 값**으로 정련 — 가까운 접촉 그림자 + 멀리 퍼지는 광막을 겹쳐(lg/xl 은 3층) 더 부드럽고 깊게(blur·spread 기하만 손봄·`--shadow-color`/`--shadow-opacity` 라이트/다크 보강 메커니즘 그대로라 다크·테마 정합 보존·기존 `shadow-sm~xl` 소비처 전부 자동 승계, 컴포넌트 편집 0). **컴포넌트(룩만·비파괴)**: 버튼 전환 타이밍을 토큰(`duration-fast`·`ease-standard`)으로 참조(브라우저 기본 → 단일 출처)·입력칸 `transition-[color,box-shadow,border-color]` 로 focus 링이 부드럽게 스며들게(+선행 한글 받침 클리핑 회피 py 제거 정합)·카드 hover lift 를 `ease-emphasized`→`ease-soft`·가운데 모달 entrance 에 `ease-soft`·로그인 카드 mount 시 아래에서 부드럽게 떠오르는 등장(`animate-in fade-in slide-in-from-bottom-2`·`ease-soft`·`duration-slow`·`motion-reduce` 존중) + 표면 `shadow-lg`→`shadow-xl`(가장 떠 있는 표면) + 여백 리듬(mb-7·mt-7·space-y-5). ★색·radius·폰트는 테마 엔진이 런타임 소유하므로 한 줄도 안 건드림(radius 변경은 0111 동일 근거로 기각).

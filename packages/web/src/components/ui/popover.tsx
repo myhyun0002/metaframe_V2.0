@@ -27,8 +27,8 @@ function PopoverContent({
         sideOffset={sideOffset}
         className={cn(
           'z-50 w-auto rounded-md border bg-popover p-3 text-popover-foreground shadow-md outline-none',
-          // vben 팝오버와 동형 — fade+zoom95, 뜨는 방향 반대편에서 살짝 미끄러져 들어온다.
-          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
+          // fade+zoom95, 뜨는 방향 반대편에서 살짝 미끄러져 들어온다 — 부드러운 착지 곡선·빠른 전환.
+          'ease-soft duration-(--duration-fast) data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
           className,
         )}
         {...props}

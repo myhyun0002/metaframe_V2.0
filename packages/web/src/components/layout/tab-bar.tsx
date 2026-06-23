@@ -234,8 +234,8 @@ function TabItemView({
       className={cn(
         // tab-item/affix-tab = SortableJS 드래그 단위·고정 탭 식별 클래스(드래그 로직이 셀렉터로 쓴다).
         'tab-item group relative -mr-3 flex h-full select-none items-center',
-        // 새 탭이 열릴 때 왼쪽에서 페이드+슬라이드로 등장(vben slide-left enter 동형).
-        'animate-in fade-in slide-in-from-left-2 duration-(--duration-base)',
+        // 새 탭이 열릴 때 왼쪽에서 페이드+슬라이드로 등장 — 부드러운 착지 곡선으로 미끄러져 들어온다.
+        'ease-soft animate-in fade-in slide-in-from-left-2 duration-(--duration-base)',
         tab.affixTab && 'affix-tab',
         active ? 'z-[2]' : 'z-[1]',
       )}
