@@ -21,6 +21,8 @@
     "demo:check": "npm run typecheck -w metaframe-demo-service && npm run build -w metaframe-demo-web",
     "app:test": "npm run test -w @metaframe/app",
     "app:typecheck": "npm run typecheck -w @metaframe/app",
+    "app:dev": "npm run dev -w metaframe-demo-app",
+    "app:preview": "npm run preview -w metaframe-demo-app",
     "app:build": "npm run build -w metaframe-demo-app"
   }
 }

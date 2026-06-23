@@ -33,7 +33,8 @@ import { demoDatabaseName, withDatabase } from '../src/demo-db';
 /**
  * 데모 메타 시드 — 시드 헬퍼 5종을 중립 메타로 조립 호출한다(전부 멱등 — 반복 실행 안전).
  *
- * 채우는 것: 중립 공통코드(sample_status)·데모 홈 커스텀 화면(/dashboard)·설정 화면(빌더·공통코드·
+ * 채우는 것: 중립 공통코드(sample_status·app_surface)·데모 홈 커스텀 화면(/dashboard)·모바일 앱 메뉴(표면별
+ * 분기 — @metaframe/app 셸이 device 필터로 받는다)·설정 화면(빌더·공통코드·
  * 엔티티 관리)·동적 엔티티 관리 화면(용어 편입)·인증 초기 관리자(admin 역할+계정)·권한 시나리오 계정
  * (전 권한 admin/dadmin·부분권한 운영자 opadmin·일반 viewer·도메인 운영자 acme-admin/globex-admin). 권한
  * 우회는 super 전용이라 모든 admin 계정은 실제 grant 역할을 받는다(우회 제거로 grant 없는 admin 은 깡통).
@@ -45,6 +46,9 @@ import { demoDatabaseName, withDatabase } from '../src/demo-db';
  */
 
 // 중립 상태 코드그룹 — 스모크에서 code-combo 컬럼(bake-in 검증)이 바인딩할 선택지.
+// app_surface = 모바일 앱 표면(디바이스 클래스) 코드값 목록. @metaframe/app 셸이 GET /menus?device=<코드> 로
+// 받는 표면 차원(menus.category 와 매칭)의 코드 출처다 — 표면 코드 목록은 소비측(L2)이 공통코드로 시드한다(ADR 0114).
+// 코드값(sample-a·sample-b)은 도메인색 없는 중립 샘플이고, 데모 앱의 표면 전환 세그먼트가 같은 값으로 device 를 바꾼다.
 const DEMO_CODE_GROUPS: CodeGroupSpec[] = [
   {
     name: 'sample_status',
@@ -54,6 +58,15 @@ const DEMO_CODE_GROUPS: CodeGroupSpec[] = [
       { name: 'active', description: '활성', rank: 10 },
       { name: 'paused', description: '중지', rank: 20 },
       { name: 'hold', description: '보류', rank: 30 },
+    ],
+  },
+  {
+    name: 'app_surface',
+    description: '앱 표면(디바이스 클래스)',
+    bundle: 'demo',
+    details: [
+      { name: 'sample-a', description: '표면 A', rank: 10 },
+      { name: 'sample-b', description: '표면 B', rank: 20 },
     ],
   },
 ];
@@ -80,6 +93,56 @@ const WORKSPACE_MENU: MenuSpec = {
   icon: 'layout-panel-left',
   template: 'workspace',
   rank: 1,
+  visible: true,
+};
+
+// 모바일 앱 메뉴 그룹 — @metaframe/app 셸(apps/demo-app)이 device 필터로 받는 메뉴를 한 그룹(menuType=MENU)에 묶는다.
+// 그룹 자체는 전 표면(category=null)이라 어느 표면에서도 보이고, 자식 화면이 표면(category)으로 갈린다. 웹 사이드바엔
+// 이 그룹 하나로 모여 노출되고(앱 전용 화면이라 웹에선 화면 엔진이 "화면 없음" 안내), 앱 드로어엔 표면별로 갈린 자식만 뜬다.
+const APP_GROUP_MENU: MenuSpec = {
+  name: 'app-mobile',
+  label: '모바일 앱',
+  path: '/app',
+  menuType: 'MENU',
+  icon: 'smartphone',
+  rank: 4,
+  visible: true,
+};
+
+// 모바일 앱 화면 메뉴 — template 이 데모 앱의 화면 파일 베이스명(home.tsx·orders.tsx)과 매칭돼 React.lazy 로 렌더된다
+// (코드 0 화면 추가의 모바일판). 표면(category) 분기: 홈은 전 표면(null — 표면 전환 세그먼트가 있어 어느 표면에서도
+// 닿아야 한다)·주문은 sample-a 전용·활동은 sample-b 전용. 따라서 device=sample-a → 홈+주문, device=sample-b → 홈+활동
+// 으로 앱 드로어가 라이브로 갈린다(ADR 0114 표면 차원 死메타 해소 실증). 둘 다 중립 화면(home/orders) 재사용.
+const APP_HOME_MENU: MenuSpec = {
+  name: 'app-home',
+  label: '홈',
+  path: '/app/home',
+  menuType: 'SCREEN',
+  icon: 'home',
+  template: 'home',
+  rank: 0,
+  visible: true,
+};
+const APP_ORDERS_MENU: MenuSpec = {
+  name: 'app-orders',
+  label: '주문',
+  path: '/app/orders',
+  menuType: 'SCREEN',
+  icon: 'list',
+  template: 'orders',
+  category: 'sample-a',
+  rank: 1,
+  visible: true,
+};
+const APP_ACTIVITY_MENU: MenuSpec = {
+  name: 'app-activity',
+  label: '활동',
+  path: '/app/activity',
+  menuType: 'SCREEN',
+  icon: 'activity',
+  template: 'orders',
+  category: 'sample-b',
+  rank: 2,
   visible: true,
 };
 
@@ -432,6 +495,12 @@ async function main(): Promise<void> {
     await seedCommonCodes(app, DEMO_CODE_GROUPS);
     await seedScreen(app, HOME_MENU, [], []);
     await seedScreen(app, WORKSPACE_MENU, [], []);
+    // 모바일 앱 메뉴 — 그룹 + 표면별 자식 화면(홈=전 표면·주문=sample-a·활동=sample-b). 그룹 id 를 parentId 로 주입한다.
+    // device 필터로 자식이 갈려 @metaframe/app 셸(apps/demo-app)이 표면별로 다른 드로어를 받는다(ADR 0114 실증).
+    const appGroupId = await seedScreen(app, APP_GROUP_MENU, [], []);
+    await seedScreen(app, { ...APP_HOME_MENU, parentId: appGroupId }, [], []);
+    await seedScreen(app, { ...APP_ORDERS_MENU, parentId: appGroupId }, [], []);
+    await seedScreen(app, { ...APP_ACTIVITY_MENU, parentId: appGroupId }, [], []);
     // 사용자 관리 그룹 + 그 하위 세 화면(도메인/계정/역할) — 그룹 메뉴 id 를 parentId 로 자식에 주입한다("설정" 그룹 패턴).
     const userMgmtId = await seedScreen(app, USER_MGMT_GROUP_MENU, [], []);
     await seedScreen(app, { ...DOMAINS_MENU, parentId: userMgmtId }, DOMAINS_COLUMNS, DOMAINS_BUTTONS);
