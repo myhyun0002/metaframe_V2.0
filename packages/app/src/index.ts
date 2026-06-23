@@ -15,9 +15,31 @@ export { MORE_PATH } from './shell/routes';
 export { useShell } from './shell/shell-context';
 export type { ShellState } from './shell/shell-context';
 
-// 모바일 컴포넌트 세트(L1 export·additive) — 데모/L2 가 조립한다
+// 모바일 컴포넌트 세트(L1 export·additive·시안 추출 프리미티브) — 데모/L2 가 조립한다
 export { AppIcon } from './components/AppIcon';
 export type { AppIconProps } from './components/AppIcon';
+export { Avatar } from './components/Avatar';
+export type { AvatarProps } from './components/Avatar';
+export { SummaryCard } from './components/SummaryCard';
+export type { SummaryCardProps } from './components/SummaryCard';
+export { StoryRow } from './components/StoryRow';
+export type { StoryRowProps, StoryItem } from './components/StoryRow';
+export { FeedCard } from './components/FeedCard';
+export type { FeedCardProps } from './components/FeedCard';
+export { ListSection, ListRow, Pill } from './components/ListSection';
+export type { ListSectionProps, ListRowProps, ListRowTone, PillTone } from './components/ListSection';
+export { FilterChips } from './components/FilterChips';
+export type { FilterChipsProps, FilterChipOption } from './components/FilterChips';
+export { EmptyState } from './components/EmptyState';
+export type { EmptyStateProps } from './components/EmptyState';
+export { SkeletonList } from './components/SkeletonList';
+export type { SkeletonListProps } from './components/SkeletonList';
+export { PullToRefresh } from './components/PullToRefresh';
+export type { PullToRefreshProps } from './components/PullToRefresh';
+export { BottomSheet } from './components/BottomSheet';
+export type { BottomSheetProps, BottomSheetOption } from './components/BottomSheet';
+export { Toast } from './components/Toast';
+export type { ToastProps } from './components/Toast';
 
 // 설정 스키마·기본값
 export { resolveShellConfig } from './lib/config/config';

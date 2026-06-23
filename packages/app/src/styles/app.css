@@ -353,8 +353,9 @@ ion-item {
   cursor: pointer;
 }
 
-/* ── 리스트 행(시안 §4-03·§4-05) — 아이콘 타일 + 라벨 + chevron, left-inset 구분선 ── */
+/* ── 리스트 행(시안 §4-03·§4-05) — 아이콘 타일 + 제목/서브 + 트레일링, left-inset 구분선 ── */
 .mf-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 13px;
@@ -362,34 +363,108 @@ ion-item {
   color: hsl(var(--foreground));
   text-decoration: none;
 }
-.mf-row + .mf-row {
-  border-top: 1px solid hsl(var(--muted));
-  margin-left: 65px;
-  padding-left: 0;
-  position: relative;
+/* 같은 카드 안 행 사이 구분선 — 아이콘 타일 너비만큼 왼쪽 인셋(시안) */
+.mf-list > .mf-row + .mf-row::before {
+  content: '';
+  position: absolute;
+  left: 65px;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: hsl(var(--muted));
 }
-.mf-row + .mf-row .mf-row__tile {
-  margin-left: -65px;
+/* 리스트 행(아이콘 44 타일·시안 §4-03)은 타일을 한 단계 키운다 */
+.mf-row--list {
+  padding: 15px 16px;
+}
+.mf-row--list .mf-row__tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+.mf-list > .mf-row--list + .mf-row--list::before {
+  left: 73px;
 }
 .mf-row__tile {
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: hsl(var(--primary-weak));
-  color: hsl(var(--primary));
   display: flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  background: hsl(var(--primary-weak));
+  color: hsl(var(--primary));
+}
+/* 아이콘 타일 색 톤 */
+.mf-row__tile--primary {
+  background: hsl(var(--primary-weak));
+  color: hsl(var(--primary));
+}
+.mf-row__tile--success {
+  background: hsl(var(--success-weak));
+  color: hsl(var(--success));
+}
+.mf-row__tile--alert {
+  background: hsl(var(--alert-weak));
+  color: hsl(var(--alert));
+}
+.mf-row__tile--violet {
+  background: hsl(var(--violet-weak));
+  color: hsl(var(--violet));
+}
+.mf-row__tile--muted {
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+}
+.mf-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 .mf-row__title {
   flex: 1;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.mf-row__sub {
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+}
+.mf-row__trail {
+  display: flex;
+  align-items: center;
+  flex: none;
 }
 .mf-row__chev {
   color: hsl(var(--muted-foreground) / 0.7);
   flex: none;
+}
+/* 상태 pill — 색+텍스트(색만으로 정보 전달 금지·§7.5) */
+.mf-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+.mf-pill--success {
+  color: hsl(var(--success));
+  background: hsl(var(--success-weak));
+}
+.mf-pill--muted {
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted));
+}
+.mf-pill--primary {
+  color: hsl(var(--primary));
+  background: hsl(var(--primary-weak));
+}
+.mf-pill--alert {
+  color: hsl(var(--alert));
+  background: hsl(var(--alert-weak));
 }
 
 /* ── 공용 상태 패널(로딩·빈·에러) — 화면 가운데 정렬 ── */
@@ -413,6 +488,408 @@ ion-item {
   margin: 0;
   max-width: 28rem;
   line-height: 1.5;
+}
+
+/* ============================================================
+   컴포넌트 세트(시안 추출 프리미티브) — 요약/스토리/피드/칩/빈상태/스켈레톤/시트/토스트
+   ============================================================ */
+
+/* 요약 카드(시안 §4-02) */
+.mf-summary {
+  background: hsl(var(--card));
+  border-radius: var(--mf-radius-card);
+  padding: 22px;
+  box-shadow: var(--shadow-md);
+}
+.mf-summary__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.mf-summary__label {
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+.mf-summary__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: hsl(var(--success));
+  background: hsl(var(--success-weak));
+}
+.mf-summary__delta--down {
+  color: hsl(var(--alert));
+  background: hsl(var(--alert-weak));
+}
+.mf-summary__value {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.mf-summary__value strong {
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.mf-summary__value span {
+  font-size: 15px;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 6px;
+}
+.mf-summary__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 44px;
+}
+.mf-summary__bar {
+  flex: 1;
+  border-radius: 5px;
+  background: hsl(var(--primary-weak));
+}
+.mf-summary__bar--peak {
+  background: hsl(var(--primary));
+}
+
+/* 스토리 행(시안 §4-02) */
+.mf-stories {
+  display: flex;
+  gap: 14px;
+  padding: 2px 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mf-stories::-webkit-scrollbar {
+  display: none;
+}
+.mf-story {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.mf-story__ring {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  padding: 3px;
+  background: var(--gradient-story);
+  display: block;
+}
+.mf-story__ring--more {
+  background: hsl(var(--border));
+}
+.mf-story__inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--gradient-avatar);
+  border: 2px solid hsl(var(--background-deep));
+}
+.mf-story__inner--more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+}
+.mf-story__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: hsl(var(--foreground) / 0.7);
+}
+.mf-story__label--more {
+  color: hsl(var(--muted-foreground));
+}
+
+/* 피드 카드(시안 §4-02) */
+.mf-feed {
+  background: hsl(var(--card));
+  border-radius: var(--mf-radius-card);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.mf-feed__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.mf-feed__who {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.mf-feed__who strong {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.mf-feed__who span {
+  font-size: 12px;
+  color: hsl(var(--muted-foreground));
+}
+.mf-feed__more {
+  background: none;
+  border: none;
+  color: hsl(var(--muted-foreground));
+  padding: 0;
+  cursor: pointer;
+}
+.mf-feed__media {
+  position: relative;
+  height: 188px;
+  background: linear-gradient(135deg, hsl(var(--primary-weak)), hsl(var(--primary-line)));
+  display: flex;
+  align-items: flex-end;
+  padding: 14px;
+}
+.mf-feed__media-label {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  font: 600 10px ui-monospace, monospace;
+  color: hsl(var(--primary) / 0.55);
+}
+.mf-feed__media-cap {
+  background: hsl(var(--foreground) / 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 10px;
+}
+.mf-feed__actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 16px 8px;
+  color: hsl(var(--foreground));
+}
+.mf-feed__bookmark {
+  margin-left: auto;
+}
+.mf-feed__caption {
+  padding: 0 16px 16px;
+}
+.mf-feed__likes {
+  font-size: 13px;
+  font-weight: 700;
+}
+.mf-feed__text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: hsl(var(--foreground) / 0.85);
+  margin-top: 4px;
+}
+
+/* 필터 칩(시안 §4-03) */
+.mf-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mf-chips::-webkit-scrollbar {
+  display: none;
+}
+.mf-chip {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: hsl(var(--foreground) / 0.75);
+  background: hsl(var(--card));
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: none;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-ios);
+}
+.mf-chip--active {
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--foreground));
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* 빈 상태(시안 §4-06) */
+.mf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 60vh;
+  padding: 0 40px;
+}
+.mf-empty__icon {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground) / 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 26px;
+}
+.mf-empty__title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 10px;
+}
+.mf-empty__body {
+  font-size: 15px;
+  line-height: 1.6;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 28px;
+}
+.mf-empty__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 15px;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 스켈레톤(시안 §4-07) */
+.mf-skel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mf-skel {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.mf-skel__tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  overflow: hidden;
+  flex: none;
+}
+.mf-skel__lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* 바텀시트(시안 §4-07) */
+.mf-sheet::part(content) {
+  border-radius: 26px 26px 0 0;
+}
+.mf-sheet__content {
+  --background: hsl(var(--card));
+  --padding-start: 20px;
+  --padding-end: 20px;
+}
+.mf-sheet__handle {
+  display: block;
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background: hsl(var(--border));
+  margin: 10px auto 18px;
+}
+.mf-sheet__title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-bottom: 4px;
+}
+.mf-sheet__sub {
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+  margin-bottom: 16px;
+}
+.mf-sheet__opt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 4px;
+  background: none;
+  border: none;
+  color: hsl(var(--foreground));
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.mf-sheet__opt--danger {
+  color: hsl(var(--destructive));
+}
+
+/* 토스트(시안 §4-07) — 상단 고정·체크·실행취소 */
+.mf-toast {
+  position: fixed;
+  top: max(62px, calc(env(safe-area-inset-top) + 18px));
+  left: 20px;
+  right: 20px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  background: hsl(var(--foreground));
+  border-radius: 14px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-lg);
+  animation: mf-fade-up 0.35s var(--ease-ios) both;
+}
+.mf-toast__check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: hsl(var(--success));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.mf-toast__msg {
+  flex: 1;
+  color: hsl(var(--background));
+  font-size: 14px;
+  font-weight: 600;
+}
+.mf-toast__action {
+  background: none;
+  border: none;
+  color: hsl(var(--primary) / 0.85);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* ── 모션 키프레임(시안) ── */
