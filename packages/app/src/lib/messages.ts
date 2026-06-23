@@ -6,6 +6,12 @@ export const appMessages = {
   shell: {
     menu: '메뉴',
     home: '홈',
+    more: '더보기',
+  },
+  more: {
+    // 표면 분리 계약의 시각 확인 — 표면 필터가 실제로 웹 어드민 메뉴를 걸렀을 때만 뜬다.
+    surfaceBadge: '모바일 전용 메뉴만 표시 · 웹 어드민은 숨김',
+    shortcuts: '바로가기',
   },
   states: {
     loading: '불러오는 중…',
@@ -25,6 +31,10 @@ export const appMessages = {
   },
   login: {
     title: '로그인',
+    // 시안 §4-01 브랜드 진입 카피 — 그라데이션 위 헤드라인.
+    greeting: '반가워요',
+    headline: '하나의 화면에서\n모든 흐름을\n정돈하세요',
+    terms: '계속하면 이용약관 및 개인정보처리방침에 동의합니다',
     loginIdLabel: '아이디',
     passwordLabel: '비밀번호',
     submit: '로그인',
@@ -36,5 +46,6 @@ export const appMessages = {
   },
   account: {
     logout: '로그아웃',
+    guest: '게스트',
   },
 } as const;

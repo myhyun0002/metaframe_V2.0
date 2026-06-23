@@ -1,56 +1,398 @@
 /*
- * 앱 셸 유순한 톤(soft) — Ionic 기본 깡통 룩 대신 web 의 부드러운 결을 모바일에 입힌다.
- * 색·폰트는 ionic-theme.css 가 토큰에서 가져오고(테마 엔진 소유), 여기선 radius·그림자·모션·여백만
- * 손본다(§7.3·디자인 고도화 방향). 그림자·이징은 web tokens.css 의 단일 출처 토큰(--shadow-*·--ease-soft)을
- * 그대로 재사용한다 — 소비 앱이 tokens.css 를 먼저 @import 했으므로 이 변수들이 정의돼 있다.
+ * 앱 셸 비주얼(시안 SSOT 재현) — "토스 정돈 + 인스타 생동". Ionic 기본 깡통 룩 대신 시안의 레이아웃·간격·
+ * radius·모션을 토큰(var(--…))으로 매핑해 재현한다. 색·radius·폰트는 web tokens.css(테마 엔진)가 소유하고,
+ * 여기선 그 토큰을 조립해 시안의 결(블러 헤더/탭바·요약/피드 카드·리스트·로그인 그라데이션)을 만든다.
  *
- * 모바일 패턴(토스/인스타 결): 풀폭 카드·넉넉한 radius·층진 그림자·큰 터치 타깃(≥44px)·부드러운 착지 전환.
+ * 단일 출처: 색=hsl(var(--토큰)), 모션=var(--ease-ios)/--duration-*, 그림자=var(--shadow-*). 하드코딩 hex/px 는
+ * 시안 고정 기하(블러 반경·홈 인디케이터 치수 등)에만 쓴다(튜닝 대상 아님).
  */
 
 :root {
-  /* 컴포넌트 공통 radius — web 기본 radius(둥글게)보다 모바일에서 한 단계 더 넉넉하게 */
+  /* 컴포넌트 공통 radius — web 기본보다 모바일에서 한 단계 넉넉하게(시안 카드 24·panel 20·button 14~16) */
   --mf-radius: 14px;
+  --mf-radius-card: 22px;
+  --mf-radius-tile: 16px;
+  /* 시안 고정 기하 — 블러·탭바·헤더 치수(외부 표준에 준하는 고정값) */
+  --mf-blur: saturate(180%) blur(20px);
+  --mf-tabbar-h: 84px;
+  --mf-header-h: 96px;
 }
 
-/* 카드 — 풀폭·넉넉한 radius·층진 그림자로 떠 보이게(토스식 카드) */
+/* ── 블러 헤더(시안 §4-02) — 반투명 + backdrop blur, 하단 hairline ── */
+ion-header.ion-no-border ion-toolbar {
+  --border-width: 0;
+  --background: hsl(var(--background-deep) / 0.72);
+  --min-height: 56px;
+  border-bottom: 1px solid hsl(var(--border) / 0.8);
+  backdrop-filter: var(--mf-blur);
+  -webkit-backdrop-filter: var(--mf-blur);
+}
+ion-title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ── 콘텐츠 표면 — 본문 바닥을 가라앉혀 카드가 떠 보이게 ── */
+ion-content {
+  --background: hsl(var(--background-deep));
+}
+.mf-screen {
+  --padding-start: 20px;
+  --padding-end: 20px;
+  --padding-top: 16px;
+  --padding-bottom: 16px;
+}
+
+/* ── 카드 — 풀폭·넉넉한 radius·층진 그림자(토스식) ── */
 ion-card {
-  --background: var(--ion-card-background);
-  border-radius: var(--mf-radius);
+  --background: hsl(var(--card));
+  border-radius: var(--mf-radius-card);
   box-shadow: var(--shadow-md);
-  margin-inline: 0; /* 풀폭 — 좌우 여백은 콘텐츠 패딩이 준다 */
+  margin-inline: 0;
+}
+.mf-card {
+  background: hsl(var(--card));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }
 
-/* 버튼 — 넉넉한 radius·큰 터치 타깃·부드러운 전환 */
+/* ── 버튼·입력·항목 기본 터치 타깃 ── */
 ion-button {
   --border-radius: var(--mf-radius);
   --box-shadow: none;
-  min-height: 48px; /* ≥44px 터치 타깃 */
+  min-height: 48px;
   --transition: background-color var(--duration-fast) var(--ease-soft);
 }
-
-/* 입력칸 — outline 필을 토큰 radius 로 둥글게 */
-ion-input.mf-login__field {
-  --border-radius: var(--mf-radius);
-  margin-bottom: 14px;
-}
-
-/* 항목(드로어·리스트) — 큰 터치 타깃 */
 ion-item {
   --min-height: 52px;
 }
 
-/* 헤더 툴바 — 테두리 대신 살짝 띄운 그림자로 본문과 가른다(클린 미니멀) */
-ion-header.ion-no-border ion-toolbar {
-  --border-width: 0;
+/* ============================================================
+   하단 탭바(시안 §6) — 고정 5-슬롯 프레임 + 블러
+   ============================================================ */
+.mf-tabbar {
+  height: var(--mf-tabbar-h);
+  padding-top: 8px;
+  --background: hsl(var(--card) / 0.82);
+  --border: 0;
+  border-top: 1px solid hsl(var(--border));
+  backdrop-filter: var(--mf-blur);
+  -webkit-backdrop-filter: var(--mf-blur);
+  /* 홈 인디케이터(134×5)를 위한 바닥 여백 */
+  padding-bottom: 18px;
+}
+/* 미인증/로그인 — 탭바 숨김(단일 IonTabs 유지·outlet 리마운트 0) */
+.mf-tabbar--hidden {
+  display: none;
+}
+/* 내비 탭 — 비활성 = 아웃라인 + 중립, 활성 = 채움 + 포인트(또렷한 대비·§7.3) */
+.mf-tabbar__tab {
+  --color: hsl(var(--muted-foreground));
+  --color-selected: hsl(var(--primary));
+  font-weight: 600;
+}
+.mf-tabbar__tab ion-label {
+  font-size: 10px;
+  font-weight: 600;
+  margin-top: 3px;
+}
+.mf-tabbar__tab.tab-selected ion-label {
+  font-weight: 700;
+}
+.mf-tabbar__tab svg {
+  transition: transform var(--duration-fast) var(--ease-ios);
+}
+.mf-tabbar__tab.tab-selected svg {
+  transform: scale(1.04);
+}
+/* 중앙 FAB — 포인트색 타일(42×30 radius11) 흰 + (시안). href 없어 라우팅 안 함(onPress 만). */
+.mf-tabbar__fab {
+  --color: hsl(var(--primary-foreground));
+  max-width: 64px;
+}
+.mf-tabbar__fab-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 30px;
+  border-radius: 11px;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--duration-fast) var(--ease-ios);
+}
+.mf-tabbar__fab:active .mf-tabbar__fab-tile {
+  transform: scale(0.92);
+}
+
+/* ============================================================
+   로그인(시안 §4-01) — 그라데이션 브랜드 진입 + 폼
+   ============================================================ */
+.mf-login-page {
+  --background: transparent;
+}
+.mf-login-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--gradient-brand);
+  z-index: 0;
+}
+.mf-login-bg__glow {
+  position: absolute;
+  border-radius: 50%;
+}
+.mf-login-bg__glow--top {
+  top: -80px;
+  right: -60px;
+  width: 280px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), transparent 70%);
+}
+.mf-login-bg__glow--bottom {
+  bottom: 120px;
+  left: -70px;
+  width: 240px;
+  height: 240px;
+  background: radial-gradient(circle, rgba(255, 45, 155, 0.3), transparent 70%);
+}
+.mf-login {
+  position: relative;
+  z-index: 1;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(48px, env(safe-area-inset-top)) 32px max(40px, env(safe-area-inset-bottom));
+  color: #fff;
+}
+.mf-login__hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  animation: mf-fade-up 0.7s var(--ease-ios) both;
+}
+.mf-login__logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 30px;
+}
+.mf-login__diamond {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.mf-login__greeting {
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0.8;
+  margin-bottom: 10px;
+  letter-spacing: -0.01em;
+}
+.mf-login__headline {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.mf-login__headline span {
+  display: block;
+}
+.mf-login__cta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: mf-fade-up 0.7s 0.12s var(--ease-ios) both;
+}
+.mf-login__field {
+  width: 100%;
+  height: 52px;
+  border-radius: var(--mf-radius);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  padding: 0 18px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+}
+.mf-login__field::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+.mf-login__field:focus {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.7);
+}
+.mf-login__submit {
+  width: 100%;
+  height: 56px;
+  border: none;
+  border-radius: 16px;
+  background: #fff;
+  color: hsl(var(--primary));
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  transition: transform var(--duration-fast) var(--ease-ios);
+}
+.mf-login__submit:active {
+  transform: scale(0.98);
+}
+.mf-login__submit:disabled {
+  opacity: 0.7;
+}
+.mf-login__error {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: var(--mf-radius);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.mf-login__terms {
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.7;
+  margin-top: 10px;
+}
+
+/* ============================================================
+   더보기(시안 §4-05) — 프로필·표면 배지·메뉴 섹션·로그아웃
+   ============================================================ */
+.mf-more {
+  --padding-start: 20px;
+  --padding-end: 20px;
+  --padding-top: 14px;
+  --padding-bottom: 24px;
+}
+.mf-profile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: hsl(var(--card));
+  border-radius: var(--mf-radius-card);
+  padding: 18px;
   box-shadow: var(--shadow-sm);
 }
-
-/* 콘텐츠 바닥 — 본문보다 가라앉혀 카드가 떠 보이게(web background-deep 동형) */
-ion-content {
-  --background: var(--ion-background-color);
+.mf-profile__name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mf-profile__name strong {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.mf-profile__name span {
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+}
+.mf-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--gradient-avatar);
+  flex: none;
+}
+.mf-avatar--lg {
+  width: 58px;
+  height: 58px;
+}
+/* 표면 배지 — 표면 분리 계약의 시각 확인(포인트색 옅은 채움·또렷한 글자) */
+.mf-surface-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: hsl(var(--primary-weak));
+  border-radius: var(--mf-radius);
+  padding: 11px 14px;
+  margin-top: 14px;
+  color: hsl(var(--primary));
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.mf-section__head {
+  font-size: 12px;
+  font-weight: 700;
+  color: hsl(var(--muted-foreground));
+  letter-spacing: 0.04em;
+  margin: 22px 4px 10px;
+}
+.mf-list {
+  display: flex;
+  flex-direction: column;
+}
+.mf-more__logout {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  background: none;
+  border: none;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--alert));
+  cursor: pointer;
 }
 
-/* 공용 상태 패널(로딩·빈·에러) — 화면 가운데 정렬 */
+/* ── 리스트 행(시안 §4-03·§4-05) — 아이콘 타일 + 라벨 + chevron, left-inset 구분선 ── */
+.mf-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 16px;
+  color: hsl(var(--foreground));
+  text-decoration: none;
+}
+.mf-row + .mf-row {
+  border-top: 1px solid hsl(var(--muted));
+  margin-left: 65px;
+  padding-left: 0;
+  position: relative;
+}
+.mf-row + .mf-row .mf-row__tile {
+  margin-left: -65px;
+}
+.mf-row__tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: hsl(var(--primary-weak));
+  color: hsl(var(--primary));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.mf-row__title {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mf-row__chev {
+  color: hsl(var(--muted-foreground) / 0.7);
+  flex: none;
+}
+
+/* ── 공용 상태 패널(로딩·빈·에러) — 화면 가운데 정렬 ── */
 .mf-state {
   display: flex;
   flex-direction: column;
@@ -62,74 +404,33 @@ ion-content {
   padding: 24px;
 }
 .mf-state__title {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 1.05rem;
   margin: 0;
 }
 .mf-state__body {
-  color: var(--ion-color-medium);
+  color: hsl(var(--muted-foreground));
   margin: 0;
   max-width: 28rem;
   line-height: 1.5;
 }
 
-/* 드로어 머리(브랜딩)·하단 계정 */
-.mf-menu__tagline {
-  padding: 0 16px 12px;
-}
-.mf-menu__account {
-  padding: 16px;
-  border-top: 1px solid var(--ion-border-color);
-}
-
-/* 로그인 — 부드럽게 떠오르는 등장(web 로그인 카드 결)·넉넉한 여백 */
-.mf-login {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 24rem;
-  margin: 12vh auto 0;
-  animation: mf-float-up var(--duration-slow) var(--ease-soft) both;
-}
-.mf-login__brand {
-  text-align: center;
-  margin-bottom: 28px;
-}
-.mf-login__brand h1 {
-  font-size: 1.6rem;
-  font-weight: 700;
-  margin: 0 0 6px;
-}
-.mf-login__error {
-  display: block;
-  font-size: 0.9rem;
-  margin: 4px 2px 8px;
-  animation: mf-fade-in var(--duration-base) var(--ease-soft) both;
-}
-
-@keyframes mf-float-up {
+/* ── 모션 키프레임(시안) ── */
+@keyframes mf-fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
-@keyframes mf-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
 
-/* OS "동작 줄이기"를 존중한다 — 등장 애니를 끈다(§7.5 접근성). */
+/* OS "동작 줄이기" 존중 — 등장 애니를 끈다(§7.5 접근성). */
 @media (prefers-reduced-motion: reduce) {
-  .mf-login,
-  .mf-login__error {
+  .mf-login__hero,
+  .mf-login__cta {
     animation: none;
   }
 }

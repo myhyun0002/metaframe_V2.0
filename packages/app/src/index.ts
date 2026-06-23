@@ -7,12 +7,21 @@
 export { MetaApp } from './shell/MetaApp';
 export type { MetaAppProps } from './shell/MetaApp';
 
+// 하단 탭바 셸 컴포넌트·더보기 화면·예약 경로(공개 표면)
+export { AppTabBar } from './shell/AppTabBar';
+export { MoreScreen } from './shell/MoreScreen';
+export { MORE_PATH } from './shell/routes';
+
 export { useShell } from './shell/shell-context';
 export type { ShellState } from './shell/shell-context';
 
+// 모바일 컴포넌트 세트(L1 export·additive) — 데모/L2 가 조립한다
+export { AppIcon } from './components/AppIcon';
+export type { AppIconProps } from './components/AppIcon';
+
 // 설정 스키마·기본값
 export { resolveShellConfig } from './lib/config/config';
-export type { ShellConfig, ShellConfigInput } from './lib/config/config';
+export type { ShellConfig, ShellConfigInput, PrimaryAction } from './lib/config/config';
 
 // 포트 + 기본 어댑터(재정의 지점·§8.2)
 export { createApiMetaClient } from './lib/api/client';
@@ -27,8 +36,8 @@ export { createScreenRegistry, screenKeyFromGlobPath } from './screens/registry'
 export type { ScreenRegistry, ScreenGlob, ScreenModule, ScreenProps, ScreenLoaderFn } from './screens/registry';
 
 // 네비 변환(순수)
-export { toAppNav, toAppRoutes } from './nav/menu-nav';
-export type { AppNavEntry, AppNavGroup, AppNavLink, AppRoute } from './nav/menu-nav';
+export { toAppNav, toAppRoutes, toAppTabs } from './nav/menu-nav';
+export type { AppNavEntry, AppNavGroup, AppNavLink, AppRoute, AppTabs } from './nav/menu-nav';
 
 // 사용자 문구 단일 출처
 export { appMessages } from './lib/messages';

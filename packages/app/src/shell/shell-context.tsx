@@ -6,8 +6,8 @@ import type { MetaClient } from '../lib/api/client';
 import type { AuthClient } from '../lib/auth/auth';
 import type { SurfaceResolver } from '../lib/surface/surface';
 import type { ScreenRegistry } from '../screens/registry';
-import { toAppNav, toAppRoutes } from '../nav/menu-nav';
-import type { AppNavEntry, AppRoute } from '../nav/menu-nav';
+import { toAppNav, toAppRoutes, toAppTabs } from '../nav/menu-nav';
+import type { AppNavEntry, AppRoute, AppTabs } from '../nav/menu-nav';
 
 /**
  * 셸 상태 컨텍스트 — 메뉴 메타·표면·인증을 한 번 로드해 셸 전체에 공급한다.
@@ -24,6 +24,8 @@ export interface ShellState {
   status: 'loading' | 'ready' | 'error';
   nav: AppNavEntry[];
   routes: AppRoute[];
+  // 하단 탭바 분배(내비 슬롯 + 더보기 overflow) — AppTabBar·MoreScreen 이 본다.
+  tabs: AppTabs;
   surface: string | undefined;
   principal: AuthPrincipal | null;
   // 인증 확인이 끝났는지 — 끝나기 전엔 라우팅이 깜빡임 없이 대기한다.
@@ -60,7 +62,11 @@ export function ShellProvider(props: ShellProviderProps) {
   const { config, meta, auth, surfaceResolver, registry } = props;
   const [surface, setSurfaceState] = useState<string | undefined>(surfaceResolver.current());
   const [status, setStatus] = useState<ShellState['status']>('loading');
-  const [tree, setTree] = useState<{ nav: AppNavEntry[]; routes: AppRoute[] }>({ nav: [], routes: [] });
+  const [tree, setTree] = useState<{ nav: AppNavEntry[]; routes: AppRoute[]; tabs: AppTabs }>({
+    nav: [],
+    routes: [],
+    tabs: { navTabs: [], overflow: [] },
+  });
   const [principal, setPrincipal] = useState<AuthPrincipal | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
   // refresh 토큰 — 값이 바뀌면 로드 effect 가 다시 돈다(로그인 후 등).
@@ -86,14 +92,18 @@ export function ShellProvider(props: ShellProviderProps) {
       .getMenuTree(surface)
       .then((menuTree) => {
         if (!alive) return;
-        setTree({ nav: toAppNav(menuTree), routes: toAppRoutes(menuTree) });
+        setTree({
+          nav: toAppNav(menuTree),
+          routes: toAppRoutes(menuTree),
+          tabs: toAppTabs(menuTree, config.maxNavTabs),
+        });
         setStatus('ready');
       })
       .catch(() => alive && setStatus('error'));
     return () => {
       alive = false;
     };
-  }, [meta, surface, reloadKey]);
+  }, [meta, surface, reloadKey, config.maxNavTabs]);
 
   const setSurface = useCallback(
     (next: string | undefined) => {
@@ -127,6 +137,7 @@ export function ShellProvider(props: ShellProviderProps) {
       status,
       nav: tree.nav,
       routes: tree.routes,
+      tabs: tree.tabs,
       surface,
       principal,
       authResolved,

@@ -1,26 +1,21 @@
 import { useState } from 'react';
-import {
-  IonButton,
-  IonContent,
-  IonInput,
-  IonNote,
-  IonPage,
-  IonText,
-} from '@ionic/react';
+import { IonContent, IonPage } from '@ionic/react';
 import { useShell } from './shell-context';
 import { LoginError } from '../lib/auth/auth';
 import { appMessages } from '../lib/messages';
 
 /**
- * 로그인 화면 — 백엔드 세션 인증을 태우는 모바일 폼(웹 /login 의 모바일 대응).
+ * 로그인 화면(시안 §4-01) — 브랜드 임팩트 진입 + 세션 인증 폼.
  *
- * 무엇: 아이디·비밀번호를 받아 로그인하고, 성공하면 셸 상태가 갱신돼 보호 화면으로 들어간다.
- * 역할: 실패 사유(자격 불일치·잠금)를 §7.6 톤으로 구분해 보이고, 제출 중엔 버튼을 비활성+로딩 문구로
- *       바꿔 즉각 피드백을 준다(§7.5). 문구는 메시지 단일 출처에서 가져온다(§7.1).
+ * 무엇: 풀스크린 그라데이션 배경·블러 로고 타일·헤드라인 위에 아이디/비밀번호 글래스 입력과 Primary CTA 를
+ *       얹는다. 시안의 브랜드 결을 재현하되, 데모는 실제 세션 로그인을 태워야 하므로 입력 칸을 둔다.
+ * 역할: 실패 사유(자격 불일치 401·잠금 423)를 §7.6 톤으로 가르고, 제출 중엔 버튼을 비활성+로딩 문구로
+ *       바꿔 즉각 피드백을 준다(§7.5). 문구·색은 단일 출처(messages·tokens)에서 온다(§7.1·하드코딩 0).
  * 운영: 로그인 성공의 화면 전환은 셸 라우팅이 principal 을 보고 처리한다 — 이 화면은 인증만 책임진다.
+ *       미인증 상태라 하단 탭바는 CSS 로 숨겨져 있다(AppTabBar).
  */
 export function LoginScreen() {
-  const { config, login } = useShell();
+  const { login } = useShell();
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -35,7 +30,13 @@ export function LoginScreen() {
     } catch (err) {
       // 잠금(423)·자격 불일치(401)를 사유별 문구로 가른다(§7.6) — 그 외는 일반 실패.
       const status = err instanceof LoginError ? err.status : 0;
-      setError(status === 423 ? appMessages.login.locked : status === 401 ? appMessages.login.invalid : appMessages.login.failed);
+      setError(
+        status === 423
+          ? appMessages.login.locked
+          : status === 401
+            ? appMessages.login.invalid
+            : appMessages.login.failed,
+      );
     } finally {
       setSubmitting(false);
     }
@@ -43,39 +44,50 @@ export function LoginScreen() {
 
   return (
     <IonPage>
-      <IonContent className="ion-padding">
+      <IonContent fullscreen className="mf-login-page">
+        {/* 그라데이션 배경 + radial glow 2개(시안 §4-01) */}
+        <div className="mf-login-bg" aria-hidden="true">
+          <span className="mf-login-bg__glow mf-login-bg__glow--top" />
+          <span className="mf-login-bg__glow mf-login-bg__glow--bottom" />
+        </div>
+
         <form className="mf-login" onSubmit={onSubmit}>
-          <div className="mf-login__brand">
-            <h1>{config.brandName}</h1>
-            {config.tagline && <IonNote>{config.tagline}</IonNote>}
+          <div className="mf-login__hero">
+            <div className="mf-login__logo">
+              <span className="mf-login__diamond" />
+            </div>
+            <div className="mf-login__greeting">{appMessages.login.greeting}</div>
+            <h1 className="mf-login__headline">
+              {appMessages.login.headline.split('\n').map((line, i) => (
+                <span key={i}>{line}</span>
+              ))}
+            </h1>
           </div>
-          <IonInput
-            className="mf-login__field"
-            label={appMessages.login.loginIdLabel}
-            labelPlacement="floating"
-            fill="outline"
-            value={loginId}
-            autocomplete="username"
-            onIonInput={(e) => setLoginId(e.detail.value ?? '')}
-          />
-          <IonInput
-            className="mf-login__field"
-            label={appMessages.login.passwordLabel}
-            labelPlacement="floating"
-            fill="outline"
-            type="password"
-            value={password}
-            autocomplete="current-password"
-            onIonInput={(e) => setPassword(e.detail.value ?? '')}
-          />
-          {error && (
-            <IonText color="danger" className="mf-login__error">
-              {error}
-            </IonText>
-          )}
-          <IonButton type="submit" expand="block" disabled={submitting}>
-            {submitting ? appMessages.login.submitting : appMessages.login.submit}
-          </IonButton>
+
+          <div className="mf-login__cta">
+            <input
+              className="mf-login__field"
+              placeholder={appMessages.login.loginIdLabel}
+              aria-label={appMessages.login.loginIdLabel}
+              autoComplete="username"
+              value={loginId}
+              onChange={(e) => setLoginId(e.target.value)}
+            />
+            <input
+              className="mf-login__field"
+              type="password"
+              placeholder={appMessages.login.passwordLabel}
+              aria-label={appMessages.login.passwordLabel}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {error && <div className="mf-login__error">{error}</div>}
+            <button type="submit" className="mf-login__submit" disabled={submitting}>
+              {submitting ? appMessages.login.submitting : appMessages.login.submit}
+            </button>
+            <div className="mf-login__terms">{appMessages.login.terms}</div>
+          </div>
         </form>
       </IonContent>
     </IonPage>
