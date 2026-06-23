@@ -1,7 +1,8 @@
 # 0115 — 표면 분리 모델 v2: null=기본 표면(웹) · 예약 토큰 `*`=전 표면 · 코드=전용
 
 상태: 채택(설계) · ADR 0114 의 device 필터 의미를 **supersede(개정)**
-관련: 스펙 [2026-06-24-mobile-app-redesign](../specs/2026-06-24-mobile-app-redesign.md) · [ADR 0114](0114-menu-meta-surface-dimension-via-category.md)
+관련: 스펙 [2026-06-24-mobile-app-redesign](../specs/2026-06-24-mobile-app-redesign.md) · [ADR 0114](0114-menu-meta-surface-dimension-via-category.md) · [ADR 0116](0116-mobile-app-visual-redesign-and-tab-nav.md)(탭바·MoreScreen)
+시각 SSOT: `design_handoff_mobile_shell/` 시안 §4-05 의 **"표면 배지"**("모바일 전용 메뉴만 표시 · 웹 어드민은 숨김")가 이 계약의 시각 확인이다 — 이 ADR 의 필터가 실제로 모바일 표면 메뉴만 반환해야 그 배지가 참이 된다(死메타0).
 공개 계약(§8.3): 메타 의미(`menus.category`) · `buildMenuTree` 표면 필터 · `GET /menus?device=` HTTP 형상 · `seedScreen`
 — **device 필터 의미 재정의(L2 통보 대상)** + 나머지 additive
 
