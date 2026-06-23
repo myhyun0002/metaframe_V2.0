@@ -58,14 +58,16 @@ export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.
     <form
       onSubmit={onSubmit}
       noValidate
-      className="w-full max-w-sm rounded-lg border border-border bg-card p-8 shadow-lg"
+      // 가장 떠 있는 표면(xl 그림자) + mount 시 아래에서 부드럽게 떠오르는 등장(부드러운 착지 곡선·느린 전환).
+      // 동작 줄이기를 켠 사용자에겐 등장 애니를 끈다.
+      className="w-full max-w-sm rounded-lg border border-border bg-card p-8 shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-(--duration-slow) ease-soft motion-reduce:animate-none"
     >
       {/* 브랜드 마크 슬롯 — 소비 앱이 로고/상호를 주입하면 제목 위에 띄운다. */}
-      {brand && <div className="mb-6">{brand}</div>}
+      {brand && <div className="mb-7">{brand}</div>}
       <h1 className="text-xl font-bold tracking-tight text-foreground">{messages.login.title}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{messages.login.subtitle}</p>
+      <p className="mt-1.5 text-sm text-muted-foreground">{messages.login.subtitle}</p>
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-7 space-y-5">
         <div className="space-y-1.5">
           <label htmlFor="loginId" className="text-sm font-medium text-foreground">
             {messages.login.loginId}
@@ -109,7 +111,7 @@ export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.
         </p>
       )}
 
-      <Button type="submit" disabled={submitting} className="mt-6 w-full">
+      <Button type="submit" disabled={submitting} className="mt-7 w-full">
         {submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />

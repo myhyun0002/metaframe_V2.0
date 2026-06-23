@@ -15,8 +15,9 @@ import { cn } from '@metaframe/web/lib/utils';
  * 실행한다(중복 클릭 방지·로딩 표시를 화면마다 수동 배선할 필요 없음). 동기 onClick 은 기존대로 즉시 실행한다.
  */
 const buttonVariants = cva(
+  // 전환 타이밍은 토큰(fast·표준 가속)으로 — hover 색·active 눌린 티가 부드럽게 든다.
   // active: 눌린 티(살짝 축소+어둡게) — 모든 variant 공통 즉각 피드백
-  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,transform,filter] active:scale-[0.98] active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,transform,filter] duration-(--duration-fast) ease-standard active:scale-[0.98] active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {

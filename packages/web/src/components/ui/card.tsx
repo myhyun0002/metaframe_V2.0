@@ -10,7 +10,8 @@ import { cn } from '@metaframe/web/lib/utils';
  * 운영: 상태 없는 표현 컴포넌트 묶음. 각 조각은 className 으로 확장 가능하되 기본 간격을 한 곳에서 정한다.
  *
  * interactive=true 면 "살아있는 카드"로 — hover 시 미세하게 떠오르고(translate) 그림자가 한 단계 승급한다
- *  (강조 가속 곡선·기본 전환 시간). 색은 바뀌지 않는다. "동작 줄이기"(prefers-reduced-motion)를 켠
+ *  (부드러운 착지 곡선·기본 전환 시간으로 튕김 없이 떠올랐다 내려앉는다). 색은 바뀌지 않는다.
+ *  "동작 줄이기"(prefers-reduced-motion)를 켠
  *  사용자에겐 전환·이동을 끈다(motion-reduce). 클릭 가능한 카드면 소비자가 cursor-pointer·onClick 을 함께
  *  준다. 정적 컨테이너(그리드 패널 등)는 기본값 false 로 둬 떠오르지 않는다.
  */
@@ -24,7 +25,7 @@ function Card({
       className={cn(
         'rounded-lg border border-border bg-card text-card-foreground shadow-sm',
         interactive &&
-          'transition-[transform,box-shadow] duration-(--duration-base) ease-emphasized hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+          'transition-[transform,box-shadow] duration-(--duration-base) ease-soft hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0',
         className,
       )}
       {...props}

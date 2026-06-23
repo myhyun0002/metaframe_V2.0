@@ -72,26 +72,31 @@
 /*
  * 모션·그림자 토큰(단일 출처) — 색·radius·폰트와 달리 라이트/다크 정체성과 무관한 시각 규율이다.
  * 컴포넌트는 흩어진 duration/shadow 하드코딩 대신 이 토큰만 참조한다(drift 방지).
- *  - 모션: 전환 시간 3단계(fast/base/slow = 150/300/500ms)와 가속 곡선 2종(표준/강조). `ease-standard`·
- *    `ease-emphasized` 유틸리티로 생성되고, 시간은 `duration-(--duration-base)` 형태로 참조한다.
- *  - 그림자: 4단계 elevation. 순흑 대신 약한 색조(--shadow-color)를 깔아 부드럽게, 단계별로 더 멀리 퍼진다.
+ *  - 모션: 전환 시간 3단계(fast/base/slow = 150/300/500ms)와 가속 곡선 3종. `ease-standard`(대칭 전환)·
+ *    `ease-emphasized`(강조)·`ease-soft`(부드러운 착지) 유틸리티로 생성되고, 시간은 `duration-(--duration-base)`
+ *    형태로 참조한다.
+ *  - 그림자: 4단계 elevation. 순흑 대신 약한 색조(--shadow-color)를 깔아 부드럽게, 가까운 접촉 그림자에
+ *    멀리 퍼지는 광막을 겹쳐(lg/xl 은 3층) 떠 있는 표면의 깊이를 만든다. 단계가 오를수록 더 멀리·부드럽게 퍼진다.
  *    다크에선 그림자가 잘 안 보이므로 --shadow-color·--shadow-opacity 를 .dark 에서 키워 보강한다(아래 :root/.dark).
  */
 @theme {
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* 일반 전환(색·열림/닫힘) — 부드럽게 들고 난다 */
-  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1); /* 강조 전환(hover lift 등) — 빠르게 떠올라 천천히 안착 */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* 일반 전환(색·열림/닫힘) — 들고 나는 대칭 가속 */
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1); /* 강조 전환 — 빠르게 떠올라 천천히 안착 */
+  --ease-soft: cubic-bezier(0.05, 0.7, 0.1, 1); /* 부드러운 착지 — 빠르게 떠 아주 천천히 내려앉아 튕김 없이 자리잡는다(표면 등장·hover lift) */
 
   --duration-fast: 150ms; /* 색·작은 토글 — 즉각적인 미세 전환 */
   --duration-base: 300ms; /* 기본 — 모달 열림·메뉴 펼침·hover lift */
-  --duration-slow: 500ms; /* 큰 표면 — 측면 시트 슬라이드 */
+  --duration-slow: 500ms; /* 큰 표면 — 측면 시트 슬라이드·표면 등장 */
 
   --shadow-sm: 0 1px 2px 0 hsl(var(--shadow-color) / var(--shadow-opacity)); /* 카드·입력 — 살짝 떠 보이는 정도 */
-  --shadow-md: 0 2px 4px -1px hsl(var(--shadow-color) / var(--shadow-opacity)),
-    0 4px 10px -2px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 팝오버·드롭다운·hover 카드 */
-  --shadow-lg: 0 4px 8px -2px hsl(var(--shadow-color) / var(--shadow-opacity)),
-    0 12px 24px -4px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 모달·시트 */
-  --shadow-xl: 0 8px 16px -4px hsl(var(--shadow-color) / var(--shadow-opacity)),
-    0 24px 40px -8px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 가장 떠 있는 표면(로그인 카드 등) */
+  --shadow-md: 0 1px 2px -1px hsl(var(--shadow-color) / var(--shadow-opacity)),
+    0 4px 8px -2px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 팝오버·드롭다운·hover 카드 — 접촉+광막 2층 */
+  --shadow-lg: 0 2px 4px -2px hsl(var(--shadow-color) / var(--shadow-opacity)),
+    0 8px 16px -4px hsl(var(--shadow-color) / var(--shadow-opacity)),
+    0 16px 32px -8px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 모달·시트 — 3층으로 부드럽게 깊게 */
+  --shadow-xl: 0 4px 8px -4px hsl(var(--shadow-color) / var(--shadow-opacity)),
+    0 12px 24px -6px hsl(var(--shadow-color) / var(--shadow-opacity)),
+    0 24px 48px -12px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 가장 떠 있는 표면(로그인 카드 등) — 3층 광막 */
 }
 
 :root {

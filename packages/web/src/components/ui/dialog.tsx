@@ -52,10 +52,10 @@ function DialogContent({
     right:
       'inset-y-0 right-0 h-full w-80 border-l sm:w-96 ease-standard data-[state=open]:duration-(--duration-slow) data-[state=closed]:duration-(--duration-base) data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
   };
-  // 가운데 모달: fade+zoom95+위에서 살짝 내려오는 slide·기본 전환 시간.
+  // 가운데 모달: fade+zoom95+위에서 살짝 내려오는 slide·기본 전환 시간. 부드러운 착지 곡선으로 튕김 없이 떠오른다.
   const positionClass = side
     ? sidePositions[side]
-    : 'left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border duration-(--duration-base) data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-top-[48%]';
+    : 'left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border ease-soft duration-(--duration-base) data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-top-[48%]';
   return (
     <DialogPortal>
       <DialogOverlay />

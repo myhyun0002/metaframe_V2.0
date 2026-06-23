@@ -16,8 +16,11 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
       autoComplete="off"
       className={cn(
         // input 은 단일행 텍스트라 flex 컨테이너가 아니다 — display:flex 를 빼 브라우저 네이티브 세로 중앙정렬을
-        // 쓴다(flex + line-height 조합이 한글 같은 키 큰 글자의 아래를 clip 하던 문제 회피). 높이·폭·여백은 그대로.
-        'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm leading-normal',
+        // 쓴다(flex + line-height 조합이 한글 같은 키 큰 글자의 아래를 clip 하던 문제 회피). 상하 패딩(py)은 두지
+        // 않는다 — 고정 높이(h-10) 안에서 글자가 차지할 세로 공간을 넉넉히 비워 한글 받침이 잘리지 않게 한다.
+        'h-10 w-full rounded-md border border-input bg-background px-3 text-sm leading-normal',
+        // focus 링·테두리가 부드럽게 들어오게 토큰 타이밍으로 전환한다(딱 켜지지 않고 스며든다).
+        'transition-[color,box-shadow,border-color] duration-(--duration-fast) ease-standard',
         'placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
