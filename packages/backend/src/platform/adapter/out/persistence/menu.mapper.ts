@@ -123,6 +123,7 @@ export const MenuMapper = {
       // 표시 라벨은 DB 에 없다 — 용어 맵으로 트리/화면 조립 때 채운다. 미해석 원본 행은 빈 문자열.
       label: '',
       description: orm.description,
+      category: orm.category,
       parentId: orm.parentId,
       rank: orm.rank,
       menuType: orm.menuType as MenuType,
@@ -152,6 +153,7 @@ export const MenuMapper = {
     orm.path = input.path;
     orm.menuType = input.menuType;
     orm.description = input.description ?? null;
+    orm.category = input.category ?? null;
     orm.parentId = input.parentId ?? null;
     orm.rank = input.rank ?? 0;
     orm.icon = input.icon ?? null;

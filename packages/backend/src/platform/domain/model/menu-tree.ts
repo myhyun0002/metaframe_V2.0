@@ -9,18 +9,24 @@ import { resolveTerm, TermMap } from './terminology';
  * 규칙: ① visible=false 는 네비에서 제외(라우트는 살아 있으나 트리엔 안 보임) — includeHidden=true 면 포함(빌더용)
  *       ② 같은 부모 아래 형제는 rank 오름차순(동률이면 name asc)으로 정렬
  *       ③ parentId 가 가리키는 부모가 (숨김/누락 등으로) 보이지 않으면 그 노드는 루트로 승격(유실 방지)
- * 운영: 사이드바·⌘K·브레드크럼은 기본(숨김 제외) 트리를, 메뉴 관리 빌더는 숨김 포함 트리를 받아 숨김 메뉴도 편집한다.
- *       입력 배열은 변경하지 않는다(복사).
+ *       ④ surface 가 주어지면 표면 필터 — category 가 null(전 표면)이거나 surface 와 같은 메뉴만 남긴다.
+ *          미지정(undefined)이면 표면 무관 전체(현행 동작·웹 비파괴).
+ * 운영: 사이드바·⌘K·브레드크럼은 기본(숨김 제외·표면 무관) 트리를, 메뉴 관리 빌더는 숨김 포함 트리를,
+ *       모바일 셸은 자기 표면(surface)으로 거른 트리를 받는다. 입력 배열은 변경하지 않는다(복사).
  */
 export function buildMenuTree(
   menus: Menu[],
   terms: TermMap,
-  options: { includeHidden?: boolean } = {},
+  options: { includeHidden?: boolean; surface?: string } = {},
 ): MenuNode[] {
   // 보이는 메뉴만(빌더는 숨김 포함) 노드로 만들고 id→노드 맵을 둔다(자식 부착 시 부모를 O(1) 로 찾기 위해).
   // 노드를 만들 때 label 을 용어 맵에서 해석해 채운다(원본 행의 빈 label 을 표시 라벨로).
   const nodes = new Map<string, MenuNode>();
   for (const menu of menus) {
+    // 표면 필터(surface 지정 시): 전 표면(category=null) + 해당 표면(category=surface)만 통과.
+    if (options.surface !== undefined && menu.category !== null && menu.category !== options.surface) {
+      continue;
+    }
     if (options.includeHidden || menu.visible) {
       nodes.set(menu.id, { ...menu, label: resolveTerm(terms, 'menu', menu.name).text, children: [] });
     }

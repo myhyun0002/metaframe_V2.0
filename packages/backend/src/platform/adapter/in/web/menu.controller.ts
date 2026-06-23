@@ -66,9 +66,10 @@ export class MenuController {
 
   // 셸(사이드바·⌘K·브레드크럼)이 렌더할 중첩 메뉴 트리. all=1 이면 숨김(visible=false) 메뉴까지 포함한
   // 전체 트리를 준다(메뉴 관리 빌더 전용 — 숨김 메뉴도 편집해야 하므로). 그 외엔 보이는 메뉴만.
+  // device=<표면코드> 면 그 표면 전용(+전 표면) 메뉴만 거른 트리를 준다(모바일 셸). 미전달=전체(웹 비파괴).
   @Get()
-  tree(@Query('all') all?: string): Promise<MenuNode[]> {
-    return this.listMenus.execute(all === '1');
+  tree(@Query('all') all?: string, @Query('device') device?: string): Promise<MenuNode[]> {
+    return this.listMenus.execute(all === '1', device || undefined);
   }
 
   // 제네릭 화면 엔진이 path 로 화면 1장의 렌더 메타를 받는다. lookup 팝업은 대상 엔티티 화면을 그대로

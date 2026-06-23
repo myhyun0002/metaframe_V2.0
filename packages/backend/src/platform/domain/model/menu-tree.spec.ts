@@ -8,6 +8,7 @@ function menu(over: Partial<Menu> & Pick<Menu, 'id'>): Menu {
     name: over.id,
     label: '',
     description: null,
+    category: null,
     parentId: null,
     rank: 0,
     menuType: 'MENU',
@@ -92,5 +93,22 @@ describe('buildMenuTree', () => {
     const snapshot = JSON.stringify(input);
     buildMenuTree(input, NO_TERMS);
     expect(JSON.stringify(input)).toBe(snapshot);
+  });
+
+  it('surface 미지정이면 표면과 무관하게 전부 포함한다(현행·웹 비파괴)', () => {
+    const tree = buildMenuTree(
+      [menu({ id: 'all' }), menu({ id: 'kiosk', category: 'X' }), menu({ id: 'pda', category: 'Y' })],
+      NO_TERMS,
+    );
+    expect(tree.map((n) => n.id).sort()).toEqual(['all', 'kiosk', 'pda']);
+  });
+
+  it('surface 지정이면 전 표면(category=null) + 해당 표면만 남기고 다른 표면은 거른다', () => {
+    const tree = buildMenuTree(
+      [menu({ id: 'all' }), menu({ id: 'kiosk', category: 'X' }), menu({ id: 'pda', category: 'Y' })],
+      NO_TERMS,
+      { surface: 'X' },
+    );
+    expect(tree.map((n) => n.id).sort()).toEqual(['all', 'kiosk']);
   });
 });

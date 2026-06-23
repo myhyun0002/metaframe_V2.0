@@ -254,6 +254,42 @@ describe('platform 통합 (TypeORM/Postgres + Redis)', () => {
     expect(tree[0].children.map((c) => c.label)).toEqual(['메뉴 관리']);
   });
 
+  it('표면(surface) 필터 — device 미지정은 전부, 지정 시 전 표면(category=null)+해당 표면만 (웹 비파괴)', async () => {
+    await manage.createMenu({ name: 'common', path: '/common', menuType: 'SCREEN', template: 'grid' }); // category=null
+    await manage.createMenu({ name: 'kioskOnly', path: '/kiosk', menuType: 'SCREEN', template: 'grid', category: 'X' });
+    await manage.createMenu({ name: 'pdaOnly', path: '/pda', menuType: 'SCREEN', template: 'grid', category: 'Y' });
+    await manage.setTerminology('menu', 'common', '공통');
+    await manage.setTerminology('menu', 'kioskOnly', '키오스크');
+    await manage.setTerminology('menu', 'pdaOnly', 'PDA');
+
+    // 표면 미지정 = 현행(전부). 캐시 경로(기본)도 그대로 동작한다.
+    const all = await listMenus.execute();
+    expect(all.map((n) => n.name).sort()).toEqual(['common', 'kioskOnly', 'pdaOnly']);
+
+    // 표면 'X' = 전 표면(common) + 표면 X(kioskOnly) 만, 다른 표면(pdaOnly)은 거른다.
+    const surfaceX = await listMenus.execute(false, 'X');
+    expect(surfaceX.map((n) => n.name).sort()).toEqual(['common', 'kioskOnly']);
+  });
+
+  it('표면 필터 + 테넌트 격리 — 표면 조회도 기본 도메인 행만 본다(다른 도메인 같은 표면 안 보임)', async () => {
+    await manage.createMenu({ name: 'mineX', path: '/mine-x', menuType: 'SCREEN', template: 'grid', category: 'X' });
+
+    const otherDomainId = 9999;
+    await dataSource.query(
+      `INSERT INTO domains (id, name, created_at, updated_at) VALUES ($1, 'other', now(), now())`,
+      [otherDomainId],
+    );
+    // 다른 도메인의 같은 표면(X) 메뉴를 직접 주입한다(쓰기 경로 밖).
+    await dataSource.query(
+      `INSERT INTO menus (id, domain_id, name, path, menu_type, category, rank, id_field, page_size, visible, created_at, updated_at)
+       VALUES ('33333333-3333-3333-3333-333333333333', $1, 'theirsX', '/theirs-x', 'SCREEN', 'X', 0, 'id', 20, true, now(), now())`,
+      [otherDomainId],
+    );
+
+    const surfaceX = await listMenus.execute(false, 'X');
+    expect(surfaceX.map((n) => n.name)).toEqual(['mineX']); // 다른 도메인 theirsX 는 안 보인다
+  });
+
   it('버튼은 (menuId,name) 으로 구별돼 같은 action 이 여럿이어도 따로 시드된다', async () => {
     const menu = await manage.createMenu({ name: 'demo', path: '/demo', menuType: 'SCREEN', template: 'grid' });
     await manage.createButton({ menuId: menu.id, name: 'export', action: 'export', position: 'bottom-right', rank: 1 });

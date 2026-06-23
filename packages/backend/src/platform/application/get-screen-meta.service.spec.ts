@@ -33,6 +33,7 @@ const SCREEN: Menu = {
   name: 'brands',
   label: '',
   description: null,
+  category: null,
   parentId: null,
   rank: 0,
   menuType: 'SCREEN',

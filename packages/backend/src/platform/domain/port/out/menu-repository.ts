@@ -17,6 +17,8 @@ export interface NewMenu {
   path: string;
   menuType: MenuType;
   description?: string | null;
+  // 표면 분류 — 생략 시 null(전 표면 노출·현행). 값 지정 시 해당 표면 전용.
+  category?: string | null;
   parentId?: string | null;
   rank?: number;
   icon?: string | null;

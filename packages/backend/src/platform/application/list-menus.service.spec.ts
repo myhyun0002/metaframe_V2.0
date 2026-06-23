@@ -12,6 +12,7 @@ function menu(over: Partial<Menu> & Pick<Menu, 'id'>): Menu {
     name: over.id,
     label: '',
     description: null,
+    category: null,
     parentId: null,
     rank: 0,
     menuType: 'MENU',
@@ -77,5 +78,21 @@ describe('ListMenusService', () => {
 
     expect(findAllMenus).not.toHaveBeenCalled();
     expect(tree.map((n) => n.id)).toEqual(['cached']);
+  });
+
+  it('surface 지정이면 캐시를 타지 않고 표면별로 거른 트리를 매번 조립한다', async () => {
+    const cache = new FakeCache();
+    cache.tree = [{ ...menu({ id: 'cached' }), children: [] }]; // 캐시에 값이 있어도 표면 경로는 무시한다
+    const findAllMenus = jest
+      .fn()
+      .mockResolvedValue([menu({ id: 'all' }), menu({ id: 'kiosk', category: 'X' }), menu({ id: 'pda', category: 'Y' })]);
+    const repo = { findAllMenus } as unknown as MenuRepository;
+    const service = new ListMenusService(repo, cache, termMaps);
+
+    const tree = await service.execute(false, 'X');
+
+    expect(findAllMenus).toHaveBeenCalledTimes(1); // 캐시 우회
+    expect(tree.map((n) => n.id).sort()).toEqual(['all', 'kiosk']); // 전 표면 + 해당 표면만
+    expect(cache.setTreeCalls).toBe(0); // 표면 트리는 캐시에 안 채운다
   });
 });

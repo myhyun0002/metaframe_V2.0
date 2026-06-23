@@ -20,6 +20,9 @@ export interface Menu {
   label: string;
   // 설명(관리 UI 툴팁용). 없으면 null.
   description: string | null;
+  // 표면(surface) 분류 — 이 메뉴가 어느 표면(디바이스 클래스 등)에 노출되는지. null=전 표면(웹 포함·현행).
+  // 값이 있으면 해당 표면 전용. 표면 코드값은 데이터(공통코드 그룹)이며 소비측이 시드한다(L1 에 코드 0).
+  category: string | null;
   // 상위 메뉴 id(중첩 트리). null 이면 루트 메뉴.
   parentId: string | null;
   // 같은 부모 아래 형제 정렬 순서(작을수록 위).
