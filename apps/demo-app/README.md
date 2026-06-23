@@ -1,10 +1,10 @@
 # metaframe 데모 모바일 앱 (apps/demo-app)
 
 `@metaframe/app`(Ionic React + Capacitor + Vite) 모바일 셸의 **화면 검증 하니스**다(§5.2 모바일판).
-메타(메뉴·표면·화면) 한 벌로 모바일 드로어·라우팅·화면이 동적으로 뜨는 걸 실제로 띄워 본다.
+메타(메뉴·표면·화면) 한 벌로 하단 탭바·라우팅·화면이 동적으로 뜨는 걸 실제로 띄워 본다.
 
 소비 앱(L2)이 하는 일의 시연: `MetaApp` 셸에 **설정**과 **화면 glob**(`import.meta.glob('./screens/*.tsx')`)
-만 넘기면 된다(`src/main.tsx`). 메뉴 메타의 `template` 이 화면 파일 베이스명(`screens/home.tsx`·`orders.tsx`)을
+만 넘기면 된다(`src/main.tsx`). 메뉴 메타의 `template` 이 화면 파일 베이스명(`screens/home.tsx`·`explore.tsx`)을
 가리켜 `React.lazy` 로 렌더된다 — 화면 추가 = 메타 행 insert + 같은 키의 화면 파일 추가(코드 0 의 모바일판).
 
 ## 사전 준비
@@ -22,6 +22,7 @@ npm run demo:service
 
 > fresh seed 가 필요하면(메뉴 행은 create-only) DB 를 다시 만든다: `dropdb metaframe_demo && createdb metaframe_demo`
 > + `psql -d metaframe_demo -c 'GRANT ALL ON SCHEMA public TO PUBLIC'` (PG15 권한) → `npm run demo:seed`.
+> 표면 분리 v2(ADR 0115) 도입으로 기존 DB 의 옛 메뉴 category 가 남아 있으면 모바일 노출이 어긋난다 — **fresh seed 권장**.
 
 ## 앱 실행
 
@@ -38,8 +39,20 @@ npm run app:dev
 | 4001 | 데모 웹(Next.js·`npm run demo:web`) — 데스크톱 어드민(별개 하니스) |
 | 4002 | 데모 모바일 앱(이 앱·`npm run app:dev`) |
 
-CORS: 데모 service 가 `APP_ORIGIN`(기본 `http://localhost:4002`) 오리진에 credentials 허용을 켜 둔다
-(`apps/demo/service/src/main.ts`). 다른 포트/LAN IP 로 띄우면 그 service 의 `APP_ORIGIN` 에 추가한다.
+### CORS·실기기(LAN IP)
+
+데모 service 가 `APP_ORIGIN` 오리진에 credentials 허용을 켜 둔다(`apps/demo/service/src/main.ts`·기본
+`http://localhost:4002`). 여러 오리진은 **콤마로** 나열한다. 실기기(폰)에서 PC 의 service 를 치려면 PC 의 LAN IP
+오리진을 추가하고, 앱이 그 IP 로 백엔드를 치게 `VITE_API_BASE_URL` 도 같은 IP 로 준다.
+
+```bash
+# 예: PC LAN IP 가 192.168.0.10 일 때 — service 와 앱 양쪽에 IP 를 알린다
+# (apps/demo/service/.env)  APP_ORIGIN=http://localhost:4002,http://192.168.0.10:4002
+# (apps/demo-app/.env)      VITE_API_BASE_URL=http://192.168.0.10:4000
+npm run app:dev -- --host    # vite 를 0.0.0.0 으로 열어 같은 와이파이의 폰이 4002 에 접속
+```
+
+> 실기기 http cross-site 세션 쿠키 제약은 아래 "알려진 제약" 참고.
 
 ## 로그인
 
@@ -52,47 +65,56 @@ CORS: 데모 service 가 `APP_ORIGIN`(기본 `http://localhost:4002`) 오리진�
 | `dadmin` | `dadmin1234` | 기본 도메인 운영자 |
 | `viewer` | `viewer1234` | 권한 실험용 일반 사용자 |
 
-로그인 화면은 미인증 시 자동으로 뜬다(셸 가드). 로그인하면 홈으로 이동한다.
+로그인 화면(그라데이션 브랜드 진입·시안 §4-01)은 미인증 시 자동으로 뜨고, 이때 하단 탭바는 숨겨진다.
+로그인하면 홈으로 이동하며 탭바가 나타난다.
 
-## 표면(surface) 전환 — 표면별 메뉴 분기 시연
+## 하단 탭바 내비 (드로어 폐기)
 
-이 앱의 핵심 시연은 **표면(디바이스 클래스)별로 드로어가 갈리는 것**이다. 백엔드 `GET /menus?device=<표면코드>`
-가 `category = null`(전 표면) + `category = 표면코드`(전용) 메뉴만 돌려준다(ADR 0114).
+내비는 **하단 탭바**다(IonTabs·시안 §6 고정 5-슬롯 프레임). IonMenu 드로어는 쓰지 않는다.
+
+- **내비 슬롯(최대 3)** = 현재 표면 트리의 최상위 화면(rank 순) = 데모 기준 **홈·탐색·알림**.
+- **중앙 FAB('+')** = 셸 액션(`config.primaryAction`) — 데모는 "새 항목" 바텀시트를 연다(미설정이면 미렌더).
+- **더보기** = `MoreScreen`(라우팅 화면) — 4번째 이후 화면·그룹이 리스트로 떨어진다(주문/활동·상세·즐겨찾기 등) +
+  프로필·표면 배지·로그아웃.
+
+## 표면(surface) 분리 — 모바일 전용 메뉴만 (표면 분리 v2·ADR 0115)
+
+이 앱의 핵심 시연은 **웹 어드민 메뉴는 숨고 모바일 메뉴만 뜨는 것**이다. 백엔드 `GET /menus?device=<표면코드>`
+가 `category = '*'`(전 표면 공용) + `category = 표면코드`(전용) 메뉴만 돌려준다(`null`=기본 표면[웹]·타 표면 제외).
 
 데모 시드가 깐 표면별 앱 메뉴(그룹 "모바일 앱" 아래):
 
-| 메뉴 | 화면(template) | 표면(category) |
-|------|----------------|----------------|
-| 홈 | `home` | 전 표면(null·표면 전환 세그먼트가 있어 늘 닿음) |
-| 주문 | `orders` | `sample-a` 전용 |
-| 활동 | `orders` | `sample-b` 전용 |
+| 메뉴 | 화면(template) | 표면(category) | 노출 |
+|------|----------------|----------------|------|
+| 홈·탐색·알림·상세·즐겨찾기 | `home`·`explore`·`notifications`·`detail`·`favorites` | `*`(전 표면 공용) | 모든 모바일 표면 |
+| 주문 | `explore` | `sample-a` 전용 | sample-a 일 때만 |
+| 활동 | `explore` | `sample-b` 전용 | sample-b 일 때만 |
+| (웹 어드민: 대시보드·계정/역할·설정·잡 등) | — | `null`(기본 표면=웹) | **모바일 미노출** |
 
-→ `device=sample-a` 면 **홈+주문**, `device=sample-b` 면 **홈+활동** 으로 드로어가 갈린다.
+→ `device=sample-a` 면 탭바 **홈·탐색·알림** + 더보기 **주문·상세·즐겨찾기**, `device=sample-b` 면 더보기의 주문이
+**활동** 으로 갈린다. 웹 어드민 메뉴는 어느 표면에서도 안 뜬다(더보기 "모바일 전용 메뉴만 표시" 배지가 그 시각 확인).
 
 전환 방법 두 가지:
 
-1. **앱 안에서**: 홈 화면의 "표면 전환" 세그먼트(전체 / 표면 A / 표면 B)를 누르면 셸이 그 표면으로 메뉴를
-   다시 받아 드로어(왼쪽 위 메뉴 버튼)가 달라진다.
-2. **부팅 기본 표면**: `.env`(`apps/demo-app/.env`)에 `VITE_APP_SURFACE=sample-a` 를 주면 그 표면으로
-   시작한다. 비우면 전 표면(전체 메뉴).
+1. **앱 안에서**: 홈 화면 하단의 "표면 전환 (데모)" 칩(표면 A / 표면 B)을 누르면 셸이 그 표면으로 메뉴를 다시
+   받아 탭바·더보기가 달라진다(주문↔활동).
+2. **부팅 기본 표면**: `.env`(`apps/demo-app/.env`)의 `VITE_APP_SURFACE` 로 시작 표면을 정한다(미지정 시 기본 `sample-a`).
 
 ```bash
 # 예: 표면 A 로 부팅
-echo "VITE_API_BASE_URL=http://localhost:4000\nVITE_APP_SURFACE=sample-a" > apps/demo-app/.env
+printf "VITE_API_BASE_URL=http://localhost:4000\nVITE_APP_SURFACE=sample-a\n" > apps/demo-app/.env
 npm run app:dev
 ```
 
-> `apps/demo-app/.env.example` 에 키 설명이 있다.
+> 표면을 비워도(미지정) 데모 기본은 `sample-a` 라 표면 분리가 늘 켜진다(웹 메뉴 누수 0). `.env.example` 참고.
 
-## 드로어·모바일 UX
+## 모바일 UX (시안 재현)
 
-- **드로어**: 왼쪽 위 메뉴 버튼(또는 넓은 화면에선 split-pane 고정) → 메뉴 그룹·화면 링크. 표면 메뉴는
-  "모바일 앱" 그룹 아래에 모인다.
-- **목록 화면(주문/활동·`orders` 템플릿)**: 로딩 스켈레톤 → 풀폭 카드 목록 → 카드 탭 시 바텀시트(아래에서
-  올라오는 시트·끌어서 펼침/닫힘) → 당겨서 새로고침.
-- **데스크톱 어드민 메뉴**: 전 표면(null) 메뉴엔 데모 웹의 어드민 화면도 섞여 들어온다(같은 백엔드를 웹·앱이
-  공유하므로). 이 화면들은 모바일 템플릿이 없어 "화면 없음" 안내가 뜬다 — 셸의 친절한 폴백(빈 화면 금지) 시연이며,
-  앱 전용 깔끔한 메뉴 세트는 소비측이 표면 코드로 분리한다.
+- **홈(시안 02)**: 블러 헤더 인사 + 요약 카드(스파클라인) + 퀵액션 + 스토리 링 + 피드 카드.
+- **탐색(시안 03)**: 검색바 + 필터 칩 + 당겨서 새로고침 + 로딩 스켈레톤 → 섹션 리스트(상태 pill). 행 탭 → 상세.
+- **상세(시안 04)**: 히어로 + 시트 콘텐츠 + 하단 액션바. 탐색 행에서 진입(뒤로 가기로 복귀).
+- **더보기(시안 05)**: 프로필 + 표면 배지 + 메뉴 섹션(주문/활동·상세·즐겨찾기) + 로그아웃.
+- **상태(시안 06·07)**: 즐겨찾기=빈 상태, 탐색=스켈레톤·바텀시트·토스트.
 
 ## 빌드 / 네이티브
 
