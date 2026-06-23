@@ -85,17 +85,29 @@ function ShellRoutes() {
         {authResolved && principal && homeTarget ? <Redirect to={homeTarget} /> : <LoginScreen />}
       </Route>
 
-      {/* 인증 사용자 한정 화면 라우트 — 메뉴 메타에서 동적으로 생성. */}
-      {principal &&
-        routes.map((route) => (
-          <Route key={route.path} exact path={route.path}>
-            <ScreenHost route={route} />
-          </Route>
-        ))}
+      {/*
+        인증 사용자 한정 화면 라우트 — 메뉴 메타에서 동적으로 생성한다.
+        IonRouterOutlet 직접 자식에 boolean false 가 섞이면 내부 라우트 스택 매니저가 자식 순회 중
+        통째로 비어 버린다(본문이 영원히 빈 화면). 그래서 미인증일 땐 `principal && ...`(false 를 산출)
+        대신 빈 배열을 매핑해 falsy 자식을 아예 만들지 않는다.
+      */}
+      {(principal ? routes : []).map((route) => (
+        <Route key={route.path} exact path={route.path}>
+          <ScreenHost route={route} />
+        </Route>
+      ))}
 
-      {/* 루트 — 인증·홈 대상이 있으면 홈으로, 아니면 폴백(catch-all)이 받는다. */}
+      {/* 루트 — 인증 확인 전엔 대기(폴백), 미인증이면 로그인으로, 인증이면 홈으로(홈 없으면 빈 상태). */}
       <Route exact path="/">
-        {principal && homeTarget ? <Redirect to={homeTarget} /> : <FallbackPage />}
+        {!authResolved ? (
+          <FallbackPage />
+        ) : !principal ? (
+          <Redirect to="/login" />
+        ) : homeTarget ? (
+          <Redirect to={homeTarget} />
+        ) : (
+          <FallbackPage />
+        )}
       </Route>
 
       {/* 매칭 안 된 경로 — 미인증이면 로그인, 인증이면 메뉴 상태(로딩/빈/에러)를 안내. */}
