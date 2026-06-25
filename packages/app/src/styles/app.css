@@ -8,9 +8,10 @@
  */
 
 :root {
-  /* 컴포넌트 공통 radius — web 기본보다 모바일에서 한 단계 넉넉하게(시안 카드 24·panel 20·button 14~16) */
+  /* 컴포넌트 공통 radius — web 기본보다 모바일에서 한 단계 넉넉하게(시안 §7: card 24·panel 20·button 14~16) */
   --mf-radius: 14px;
-  --mf-radius-card: 22px;
+  --mf-radius-card: 24px;
+  --mf-radius-panel: 20px;
   --mf-radius-tile: 16px;
   /* 시안 고정 기하 — 블러·탭바·헤더 치수(외부 표준에 준하는 고정값) */
   --mf-blur: saturate(180%) blur(20px);
@@ -59,7 +60,7 @@ ion-card {
 }
 .mf-card {
   background: hsl(var(--card));
-  border-radius: var(--radius-lg);
+  border-radius: var(--mf-radius-panel);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
@@ -114,15 +115,16 @@ ion-item {
 .mf-tabbar__tab.tab-selected svg {
   transform: scale(1.04);
 }
-/* 중앙 FAB 자리 — 균등 5-슬롯을 잡는 빈 칼럼(내용 없음). 실제 FAB 는 그 위에 겹친 오버레이 버튼. */
+/* 중앙 FAB 자리 — 균등 5-슬롯을 잡는 비활성 빈 칼럼(내용 없음). 실제 FAB 는 body 포털 고정 버튼. */
 .mf-tabbar__fab-slot {
-  flex: 1;
+  pointer-events: none;
+  opacity: 1;
 }
-/* 중앙 FAB — 포인트색 타일(42×30 radius11) 흰 +(시안). 탭바 중앙에 절대 위치로 겹친다(IonTabs 라우팅 무관). */
+/* 중앙 FAB — 포인트색 타일(42×30 radius11) 흰 +(시안). body 포털이라 뷰포트 하단 정중앙에 고정한다. */
 .mf-tabbar__fab {
-  position: absolute;
+  position: fixed;
   left: 50%;
-  top: 12px;
+  bottom: calc(36px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -131,7 +133,7 @@ ion-item {
   border: none;
   padding: 6px;
   cursor: pointer;
-  z-index: 2;
+  z-index: 1000;
 }
 .mf-tabbar__fab-tile {
   display: flex;
@@ -416,11 +418,20 @@ ion-item {
   color: hsl(var(--foreground));
   text-decoration: none;
 }
-/* 같은 카드 안 행 사이 구분선 — 아이콘 타일 너비만큼 왼쪽 인셋(시안) */
-.mf-list > .mf-row + .mf-row::before {
+/* 라우팅 행 래퍼 — 가로 flex 는 내부 .mf-row 가 지고, 이 래퍼는 링크 동작·구분선 기준만 맡는다(ion-router-link
+   :host inline 회피). 색·밑줄 상속을 끊어 시안 행처럼 보이게 한다. */
+.mf-row-link {
+  position: relative;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+/* 같은 카드 안 행 사이 구분선 — 아이콘 타일 너비만큼 왼쪽 인셋(시안 §4-03·§4-05). div 행·링크 행 모두 동일. */
+.mf-list > .mf-row + .mf-row::before,
+.mf-list > .mf-row-link + .mf-row-link::before {
   content: '';
   position: absolute;
-  left: 65px;
+  left: 73px;
   right: 0;
   top: 0;
   height: 1px;
@@ -434,9 +445,6 @@ ion-item {
   width: 44px;
   height: 44px;
   border-radius: 13px;
-}
-.mf-list > .mf-row--list + .mf-row--list::before {
-  left: 73px;
 }
 .mf-row__tile {
   width: 36px;

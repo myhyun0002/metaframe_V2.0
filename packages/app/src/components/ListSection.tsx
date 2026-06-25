@@ -55,11 +55,12 @@ export function ListRow(props: ListRowProps) {
       </span>
     </>
   );
-  // 이동 경로면 라우터 링크, 아니면 버튼/정적 행.
+  // 이동 경로면 라우터 링크로 감싸되, 가로 flex 레이아웃은 내부 div(.mf-row)가 진다 — IonRouterLink 호스트
+  // (ion-router-link)는 :host 가 inline 이라 .mf-row flex 가 안 먹어 행이 세로로 깨지기 때문(화면 간 일관성).
   if (props.href) {
     return (
-      <IonRouterLink routerLink={props.href} routerDirection="forward" className="mf-row mf-row--list">
-        {inner}
+      <IonRouterLink routerLink={props.href} routerDirection="forward" className="mf-row-link">
+        <div className="mf-row mf-row--list">{inner}</div>
       </IonRouterLink>
     );
   }
