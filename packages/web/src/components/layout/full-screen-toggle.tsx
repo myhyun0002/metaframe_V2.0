@@ -32,7 +32,7 @@ export function FullScreenToggle() {
       onClick={toggle}
       title={label}
       aria-label={label}
-      className="flex h-9 w-9 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex h-[38px] w-[38px] items-center justify-center rounded-[11px] text-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {isFull ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
     </button>

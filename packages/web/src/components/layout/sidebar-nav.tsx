@@ -132,9 +132,9 @@ function NavLinkItem({
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         'hover:scale-[1.04]', // 항목 자체가 살짝 커진다(시안 §6.10)
         collapsed && 'justify-center px-0',
-        // 활성=옅은 포인트 틴트+포인트 글자(솔리드 진파랑 채움 금지·§7.3)·좌 3px 포인트 바(아래)
+        // 활성=옅은 포인트 틴트+포인트 글자(굵게 700)+좌 3px 포인트 바(아래)·솔리드 진파랑 채움 금지(§7.3)
         active
-          ? 'bg-accent-weak text-primary'
+          ? 'bg-accent-weak font-bold text-primary'
           : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
       )}
     >

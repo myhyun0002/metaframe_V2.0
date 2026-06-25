@@ -40,8 +40,6 @@ import { cn } from '@metaframe/web/lib/utils';
  * 운영: AppShell 이 TabsProvider 안에서 헤더 아래 한 번 마운트한다(full-content 모드 제외).
  */
 
-const GAP = 7; // vben --gap: 탭 좌우 여백·코너 반경의 기준(px).
-
 export function TabBar() {
   const tabs = useTabs();
   const { setLayout } = useLayout();
@@ -109,25 +107,22 @@ export function TabBar() {
   }, []);
 
   return (
-    <div
-      className="flex h-[38px] shrink-0 items-stretch border-b border-border bg-background"
-      style={{ '--gap': `${GAP}px` } as React.CSSProperties}
-    >
+    <div className="flex h-[46px] shrink-0 items-end gap-1 border-b border-border bg-tab-bar px-2">
       {/* 왼쪽 스크롤 버튼 — 넘칠 때만 */}
       {overflow && (
         <button
           type="button"
           onClick={() => scrollBy('left')}
-          className="flex w-8 shrink-0 items-center justify-center border-r border-border text-muted-foreground transition-colors hover:bg-muted"
+          className="mb-2 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-border/60"
           aria-label={messages.tabbar.scrollLeft}
         >
           <ChevronsLeft className="size-4" />
         </button>
       )}
 
-      {/* 탭 스크롤 영역 */}
-      <div ref={scrollRef} onWheel={onWheel} className="flex flex-1 items-stretch overflow-x-auto overflow-y-hidden pt-0.5 [scrollbar-width:none]">
-        <div ref={listRef} className="flex h-full w-max items-stretch pr-4">
+      {/* 탭 스크롤 영역 — 탭은 바 바닥에 정렬(active탭이 콘텐츠와 이어진 흰 카드처럼 떠 보이게) */}
+      <div ref={scrollRef} onWheel={onWheel} className="flex flex-1 items-end overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+        <div ref={listRef} className="flex w-max items-end gap-1">
           {ordered.map((tab, i) => (
             <TabItemView
               key={tab.key}
@@ -152,18 +147,18 @@ export function TabBar() {
         <button
           type="button"
           onClick={() => scrollBy('right')}
-          className="flex w-8 shrink-0 items-center justify-center border-l border-border text-muted-foreground transition-colors hover:bg-muted"
+          className="mb-2 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-border/60"
           aria-label={messages.tabbar.scrollRight}
         >
           <ChevronsRight className="size-4" />
         </button>
       )}
 
-      {/* 우측 툴바 — 전체 탭 드롭다운·새로고침·최대화 */}
-      <div className="flex shrink-0 items-stretch">
+      {/* 우측 툴바 — 전체 탭 드롭다운·새로고침·최대화(30px 둥근 타일·세로 가운데) */}
+      <div className="mb-2 flex shrink-0 items-center gap-1">
         <DropdownMenu>
           <DropdownMenuTrigger
-            className="flex w-9 items-center justify-center border-l border-border text-muted-foreground transition-colors hover:bg-muted"
+            className="flex h-[30px] w-[30px] items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-border/60"
             aria-label={messages.tabbar.more}
           >
             <ChevronDown className="size-4" />
@@ -180,7 +175,7 @@ export function TabBar() {
         <button
           type="button"
           onClick={() => tabs.refresh(tabs.activeKey)}
-          className="flex w-9 items-center justify-center border-l border-border text-muted-foreground transition-colors hover:bg-muted"
+          className="flex h-[30px] w-[30px] items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-border/60"
           aria-label={messages.tabbar.reload}
         >
           <RotateCw className="size-4" />
@@ -188,7 +183,7 @@ export function TabBar() {
         <button
           type="button"
           onClick={() => setLayout({ layout: 'full-content' })}
-          className="flex w-9 items-center justify-center border-l border-border text-muted-foreground transition-colors hover:bg-muted"
+          className="flex h-[30px] w-[30px] items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-border/60"
           aria-label={messages.tabbar.maximize}
         >
           <Maximize2 className="size-4" />
@@ -207,12 +202,10 @@ export function TabBar() {
   );
 }
 
-/** chrome 스타일 탭 한 개 — 곡선 코너 SVG·겹침·활성 강조(vben 동형). */
+/** 시안 pill 탭 한 개 — 회색 바 위에 떠 있는 카드. 활성=흰 배경·상단 둥근 모서리·테두리·포인트 700, 비활성=투명. */
 function TabItemView({
   tab,
-  index,
   active,
-  prevActive,
   onClick,
   onClose,
   onUnpin,
@@ -227,73 +220,46 @@ function TabItemView({
   onUnpin: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
 }) {
-  // 활성 탭 배경(연한 포인트 틴트)·코너 채움. 비활성은 hover 시 accent.
-  const fill = active ? 'fill-primary/15' : 'fill-transparent';
   return (
     <div
       className={cn(
         // tab-item/affix-tab = SortableJS 드래그 단위·고정 탭 식별 클래스(드래그 로직이 셀렉터로 쓴다).
-        'tab-item group relative -mr-3 flex h-full select-none items-center',
+        'tab-item group relative flex select-none items-end',
         // 새 탭이 열릴 때 왼쪽에서 페이드+슬라이드로 등장 — 부드러운 착지 곡선으로 미끄러져 들어온다.
         'ease-soft animate-in fade-in slide-in-from-left-2 duration-(--duration-base)',
         tab.affixTab && 'affix-tab',
-        active ? 'z-[2]' : 'z-[1]',
       )}
       onClick={onClick}
       onContextMenu={onContextMenu}
     >
-      <div className="relative size-full px-1">
-        {/* 비활성 탭 사이 구분선 — 첫 탭·활성·활성 직후엔 숨김 */}
-        {index !== 0 && !active && !prevActive && (
-          <div className="absolute left-[var(--gap)] top-1/2 z-0 h-4 w-px -translate-y-1/2 bg-border" />
+      <div
+        className={cn(
+          'relative flex h-9 items-center gap-2 rounded-t-[9px] pl-3.5 pr-2.5 transition-colors',
+          // 활성=흰 카드(상단 둥근·테두리·아래로 1px 내려 바 보더를 덮어 콘텐츠와 이어진 느낌)+포인트 700
+          active
+            ? 'z-[1] -mb-px border border-b-0 border-border bg-background text-primary font-bold'
+            : 'text-muted-foreground hover:bg-background/50',
         )}
-        {/* 배경 + 곡선 코너 2개 */}
-        <div className="absolute inset-0 z-[-1] px-[calc(var(--gap)-1px)] transition-opacity duration-(--duration-fast)">
-          <div
-            className={cn(
-              'h-full rounded-t-[var(--gap)] duration-(--duration-fast)',
-              active ? 'bg-primary/15' : 'group-hover:mx-0.5 group-hover:rounded-md group-hover:bg-accent',
-            )}
+      >
+        <DynamicIcon name={tab.icon} className="size-[15px] shrink-0" />
+        <span className="overflow-hidden whitespace-nowrap text-[13px]">{tab.title}</span>
+        {tab.affixTab ? (
+          <Pin
+            className="size-3.5 shrink-0 cursor-pointer text-foreground/60 hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation();
+              onUnpin();
+            }}
           />
-          <svg className={cn('absolute -left-px bottom-0 transition-all duration-(--duration-fast)', fill)} height="7" width="7">
-            <path d="M 0 7 A 7 7 0 0 0 7 0 L 7 7 Z" />
-          </svg>
-          <svg className={cn('absolute -right-px bottom-0 transition-all duration-(--duration-fast)', fill)} height="7" width="7">
-            <path d="M 0 0 A 7 7 0 0 0 7 7 L 0 7 Z" />
-          </svg>
-        </div>
-
-        {/* 닫기/고정 아이콘 — 우측 */}
-        <div className="absolute right-[var(--gap)] top-1/2 z-[3] size-4 -translate-y-1/2">
-          {tab.affixTab ? (
-            <Pin
-              className="mt-px size-3.5 cursor-pointer text-foreground/70 hover:text-foreground"
-              onClick={(e) => {
-                e.stopPropagation();
-                onUnpin();
-              }}
-            />
-          ) : (
-            <X
-              className="mt-0.5 size-3 cursor-pointer rounded-full text-foreground/70 hover:bg-accent hover:text-foreground"
-              onClick={(e) => {
-                e.stopPropagation();
-                onClose();
-              }}
-            />
-          )}
-        </div>
-
-        {/* 본문 — 아이콘 + 라벨 */}
-        <div
-          className={cn(
-            'z-[2] mx-[calc(var(--gap)*2)] flex h-full items-center overflow-hidden rounded-t-[5px] pl-2 pr-4 text-sm duration-(--duration-fast)',
-            active ? 'text-primary' : 'text-foreground/80',
-          )}
-        >
-          <DynamicIcon name={tab.icon} className="mr-1 size-4 shrink-0" />
-          <span className="flex-1 overflow-hidden whitespace-nowrap">{tab.title}</span>
-        </div>
+        ) : (
+          <X
+            className="size-[15px] shrink-0 cursor-pointer rounded-full p-px text-foreground/50 hover:bg-border hover:text-foreground"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+          />
+        )}
       </div>
     </div>
   );

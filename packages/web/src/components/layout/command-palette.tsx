@@ -98,7 +98,7 @@ export function CommandMenuButton() {
       onClick={() => setOpen(true)}
       aria-label={messages.command.openAria}
       title={`${messages.command.open} (⌘K)`}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-[11px] border border-input bg-background text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <Search className="h-4 w-4" />
     </button>
