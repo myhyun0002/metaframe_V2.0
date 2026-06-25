@@ -1,28 +1,14 @@
-import {
-  AppIcon,
-  FeedCard,
-  FilterChips,
-  StoryRow,
-  SummaryCard,
-  useShell,
-} from '@metaframe/app';
+import { AppIcon, FeedCard, StoryRow, SummaryCard, useShell } from '@metaframe/app';
 import type { ScreenProps } from '@metaframe/app';
-
-// 데모 표면 도구 — 도메인색 없는 중립 샘플 코드(실제 디바이스 코드는 L2 가 정한다·§8.1). 표면을 바꾸면 셸이
-// 그 표면 전용(+공용 '*') 메뉴만 다시 받아 탭바/더보기가 갈린다(표면 분리 v2 라이브 시연). '전체'는 두지 않는다
-// — 표면을 비우면 필터가 풀려 웹 메뉴가 새어든다(분리 상시 유지).
-const DEMO_SURFACES = [
-  { value: 'sample-a', label: '표면 A' },
-  { value: 'sample-b', label: '표면 B' },
-];
 
 /**
  * 데모 홈 화면(시안 02·중립 샘플) — 요약 대시보드 + 활동 피드. 모바일 셸의 대표 쇼케이스 화면.
  *
  * 이 파일은 소비 앱(L2)이 만드는 화면의 예시다 — `import.meta.glob` 으로 셸에 등록되고, 메뉴 메타의
- * template='home' 이 이 컴포넌트를 가리킨다(코드 0 화면 추가의 모바일판). L1 컴포넌트 세트(SummaryCard·
- * StoryRow·FeedCard)를 조립해 진짜 앱 콘텐츠를 그린다(전부 도메인 중립 데모 데이터). 표면 전환은 더 이상
- * 이 화면이 아니라 데모 표면 도구가 맡고, 여기선 셸의 표면을 읽어 인사만 곁들인다.
+ * template='home' 이 이 컴포넌트를 가리킨다(코드 0 화면 추가의 모바일판). 화면은 풀블리드(헤더 없음)라
+ * 인사 블록이 블러 스티키 헤더 역할을 하고, 그 아래 요약→퀵액션→스토리→피드 순으로 쌓인다(시안 02 순서).
+ * L1 컴포넌트 세트(SummaryCard·StoryRow·FeedCard)를 조립한다(전부 도메인 중립 데모 데이터). 표면 전환은
+ * 더 이상 이 화면이 아니라 더보기의 표면 도구가 맡는다.
  */
 
 // 중립 스파클라인(요약 카드 미니 바차트) — 0~100 높이 비율.
@@ -44,10 +30,10 @@ const STORIES = [
 ];
 
 export default function HomeScreen(_props: ScreenProps) {
-  const { principal, surface, setSurface } = useShell();
+  const { principal } = useShell();
   return (
     <div className="mf-home">
-      {/* 인사 블록(시안 02 헤더 결) */}
+      {/* 인사 블록(시안 02 블러 스티키 헤더) — 풀블리드라 이게 헤더 역할을 한다 */}
       <div className="mf-home__greet">
         <div>
           <div className="mf-home__hello">안녕하세요</div>
@@ -64,48 +50,45 @@ export default function HomeScreen(_props: ScreenProps) {
         </div>
       </div>
 
-      <SummaryCard
-        label="이번 주 활동"
-        value="1,284"
-        unit="건 처리"
-        delta={{ text: '▲ 12.4%', positive: true }}
-        bars={ACTIVITY_BARS}
-      />
+      {/* 본문(시안 02 순서: 요약→퀵액션→스토리→피드) */}
+      <div className="mf-home__body">
+        <SummaryCard
+          label="이번 주 활동"
+          value="1,284"
+          unit="건 처리"
+          delta={{ text: '▲ 12.4%', positive: true }}
+          bars={ACTIVITY_BARS}
+        />
 
-      {/* 퀵액션 4개 */}
-      <div className="mf-quick">
-        {QUICK_ACTIONS.map((q) => (
-          <button key={q.label} type="button" className="mf-quick__item">
-            <span className="mf-quick__tile">
-              <AppIcon name={q.icon} size={22} strokeWidth={2.2} />
-            </span>
-            <span className="mf-quick__label">{q.label}</span>
-          </button>
-        ))}
+        {/* 퀵액션 4개 */}
+        <div className="mf-quick">
+          {QUICK_ACTIONS.map((q) => (
+            <button key={q.label} type="button" className="mf-quick__item">
+              <span className="mf-quick__tile">
+                <AppIcon name={q.icon} size={22} strokeWidth={2.2} />
+              </span>
+              <span className="mf-quick__label">{q.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <StoryRow items={STORIES} onMore={() => undefined} />
+
+        {/* 피드 섹션 */}
+        <div className="mf-home__feed-head">
+          <span>최근 소식</span>
+          <span className="mf-home__more">전체보기</span>
+        </div>
+        <FeedCard
+          author="디자인팀"
+          meta="2시간 전 · 공지"
+          mediaLabel="IMAGE · 4:3"
+          mediaCaption="새 디자인 시스템 v2 배포"
+          likes="좋아요 128"
+          caption="토큰 구조가 깔끔해졌어요. 다들 확인 부탁드려요 🙌"
+          onMore={() => undefined}
+        />
       </div>
-
-      <StoryRow items={STORIES} onMore={() => undefined} />
-
-      {/* 피드 섹션 */}
-      <div className="mf-home__feed-head">
-        <span>최근 소식</span>
-        <span className="mf-home__more">전체보기</span>
-      </div>
-      <FeedCard
-        author="디자인팀"
-        meta="2시간 전 · 공지"
-        mediaLabel="IMAGE · 4:3"
-        mediaCaption="새 디자인 시스템 v2 배포"
-        likes="좋아요 128"
-        caption="토큰 구조가 깔끔해졌어요. 다들 확인 부탁드려요 🙌"
-        onMore={() => undefined}
-      />
-
-      {/* 데모 표면 도구 — 표면 분리 v2 라이브 시연(표면 바꾸면 탭바/더보기가 갈린다) */}
-      <div className="mf-home__feed-head">
-        <span>표면 전환 (데모)</span>
-      </div>
-      <FilterChips options={DEMO_SURFACES} value={surface ?? 'sample-a'} onChange={setSurface} />
     </div>
   );
 }

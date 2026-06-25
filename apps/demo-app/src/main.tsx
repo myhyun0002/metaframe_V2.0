@@ -37,6 +37,13 @@ function DemoRoot() {
           homePath: '/app/home',
           maxNavTabs: 3,
           primaryAction: { label: '새 항목', icon: 'plus', onPress: () => setSheetOpen(true) },
+          // 풀블리드 화면(시안) — 홈은 자기 블러 인사 헤더, 상세는 히어로+오버레이라 기본 헤더·탭바를 끈다.
+          screenChrome: { home: { header: false }, detail: { header: false, tabBar: false } },
+          // 표면 전환 도구를 더보기로 옮긴다(홈에서 제거) — 도메인색 없는 중립 샘플 표면 코드.
+          surfaces: [
+            { value: 'sample-a', label: '표면 A' },
+            { value: 'sample-b', label: '표면 B' },
+          ],
         }}
         screens={screens}
       />

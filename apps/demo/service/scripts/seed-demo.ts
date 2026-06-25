@@ -172,7 +172,8 @@ const APP_ACTIVITY_MENU: MenuSpec = {
   rank: 4,
   visible: true,
 };
-// 상세 — 탐색 리스트 행이 routerLink 로 여는 화면(전 표면). 더보기에도 노출된다(실제 라우팅·死메타0).
+// 상세 — 탐색 리스트 행이 routerLink 로 여는 화면(전 표면). 탐색의 자식이라 라우트만 살고 더보기 목록엔 안 뜬다
+// (시안 §4-04 상세는 리스트에서 진입·더보기 메뉴 아님·死메타0). 풀블리드(헤더·탭바 없음)는 앱 config.screenChrome.
 const APP_DETAIL_MENU: MenuSpec = {
   name: 'app-detail',
   label: '상세',
@@ -551,11 +552,12 @@ async function main(): Promise<void> {
     // 받고, 웹 어드민(null)은 모바일에서 전부 빠진다(표면 분리 v2·ADR 0115 死메타0).
     const appGroupId = await seedScreen(app, APP_GROUP_MENU, [], []);
     await seedScreen(app, { ...APP_HOME_MENU, parentId: appGroupId }, [], []);
-    await seedScreen(app, { ...APP_EXPLORE_MENU, parentId: appGroupId }, [], []);
+    // 탐색 id 를 받아 상세를 그 자식으로 둔다 — 상세는 라우팅만 살리고 더보기 목록엔 안 뜨게(탐색 행이 연다·D10).
+    const appExploreId = await seedScreen(app, { ...APP_EXPLORE_MENU, parentId: appGroupId }, [], []);
     await seedScreen(app, { ...APP_NOTIFICATIONS_MENU, parentId: appGroupId }, [], []);
     await seedScreen(app, { ...APP_ORDERS_MENU, parentId: appGroupId }, [], []);
     await seedScreen(app, { ...APP_ACTIVITY_MENU, parentId: appGroupId }, [], []);
-    await seedScreen(app, { ...APP_DETAIL_MENU, parentId: appGroupId }, [], []);
+    await seedScreen(app, { ...APP_DETAIL_MENU, parentId: appExploreId }, [], []);
     await seedScreen(app, { ...APP_FAVORITES_MENU, parentId: appGroupId }, [], []);
     // 사용자 관리 그룹 + 그 하위 세 화면(도메인/계정/역할) — 그룹 메뉴 id 를 parentId 로 자식에 주입한다("설정" 그룹 패턴).
     const userMgmtId = await seedScreen(app, USER_MGMT_GROUP_MENU, [], []);

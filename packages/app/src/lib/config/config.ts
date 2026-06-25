@@ -17,8 +17,22 @@ export interface PrimaryAction {
   label: string;
   // 아이콘 키(ionicon 이름 또는 'plus' 류) — 미지정이면 기본 '+'.
   icon?: string;
-  // 탭 시 핸들러 — 소비 앱이 바텀시트/신규 작성 등을 연다.
-  onPress(): void;
+  // 탭 시 여는 화면 경로(있으면 라우팅) — 셸이 그 화면으로 forward push 한다(주요 행동=화면 진입).
+  route?: string;
+  // 탭 시 핸들러(있으면 호출) — 소비 앱이 바텀시트/신규 작성 등을 연다. route 가 없을 때 쓴다.
+  onPress?(): void;
+}
+
+/** 한 화면의 셸 크롬 노출 — 기본 헤더바·하단 탭바를 켤지. 미지정 키는 둘 다 켜짐(기본). */
+export interface ScreenChrome {
+  header: boolean;
+  tabBar: boolean;
+}
+
+/** 표면 전환 옵션 한 건 — 더보기의 표면 시연 도구가 보여줄 선택지(소비 앱이 자기 표면 코드로 채운다). */
+export interface SurfaceOption {
+  value: string;
+  label: string;
 }
 
 export interface ShellConfig {
@@ -36,6 +50,10 @@ export interface ShellConfig {
   maxNavTabs: number;
   // 중앙 FAB 셸 액션 — 있으면 탭바 중앙에 렌더, 없으면 미렌더(死메타 회피).
   primaryAction?: PrimaryAction;
+  // 화면별 크롬 재정의(template→{header,tabBar}). 풀블리드 화면(상세 등)이 헤더·탭바를 끄는 지점. 미지정=둘 다 켜짐.
+  screenChrome?: Record<string, { header?: boolean; tabBar?: boolean }>;
+  // 표면 전환 도구가 보여줄 선택지(소비 앱이 채운다). 있으면 더보기에 표면 전환 섹션이 뜬다(없으면 미렌더).
+  surfaces?: SurfaceOption[];
 }
 
 /** 셸 설정 입력 — 필수는 apiBaseUrl 뿐, 나머지는 합리적 기본값으로 채운다(§8.4). */
@@ -47,6 +65,8 @@ export interface ShellConfigInput {
   homePath?: string;
   maxNavTabs?: number;
   primaryAction?: PrimaryAction;
+  screenChrome?: Record<string, { header?: boolean; tabBar?: boolean }>;
+  surfaces?: SurfaceOption[];
 }
 
 /** L1 합리적 기본값 — 도메인색 없는 중립값. 소비 앱이 brandName·표면 등을 재정의한다. */
@@ -61,5 +81,16 @@ export function resolveShellConfig(input: ShellConfigInput): ShellConfig {
     // 탭바 내비 슬롯 기본 3(중앙 FAB·더보기 제외 = 시안 5-슬롯). 1 미만은 1 로 클램프.
     maxNavTabs: Math.max(1, input.maxNavTabs ?? 3),
     primaryAction: input.primaryAction,
+    screenChrome: input.screenChrome,
+    surfaces: input.surfaces,
   };
+}
+
+/**
+ * 한 화면(template)의 셸 크롬을 푼다 — 설정에 재정의가 있으면 그 값, 없으면 헤더·탭바 둘 다 켜짐(기본).
+ * 분기 대신 룩업(설정 맵)으로 화면별 풀블리드 여부를 정한다(§3.2 — L1 은 도메인 화면명을 모른다).
+ */
+export function screenChromeFor(config: ShellConfig, template: string | null): ScreenChrome {
+  const override = template ? config.screenChrome?.[template] : undefined;
+  return { header: override?.header ?? true, tabBar: override?.tabBar ?? true };
 }

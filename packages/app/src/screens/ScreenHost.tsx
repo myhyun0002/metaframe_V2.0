@@ -2,6 +2,7 @@ import { Suspense, lazy, useMemo } from 'react';
 import { IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/react';
 import type { AppRoute } from '../nav/menu-nav';
 import { useShell } from '../shell/shell-context';
+import { screenChromeFor } from '../lib/config/config';
 import { LoadingView, NotFoundView } from '../shell/StateView';
 
 /**
@@ -16,8 +17,10 @@ import { LoadingView, NotFoundView } from '../shell/StateView';
  *       자기만의 헤더가 필요한 화면은 본문에서 직접 그린다(이 크롬은 기본 제목 헤더만 제공).
  */
 export function ScreenHost(props: { route: AppRoute }) {
-  const { registry } = useShell();
+  const { registry, config } = useShell();
   const { route } = props;
+  // 풀블리드 화면(상세 등)은 기본 헤더바를 끈다 — 화면이 자기 히어로·오버레이 내비를 직접 그린다(시안 §4-04).
+  const chrome = screenChromeFor(config, route.template);
 
   // template→로더 해석은 route(template) 단위로 메모이즈한다 — 매 렌더마다 lazy 를 새로 만들지 않게.
   const Lazy = useMemo(() => {
@@ -27,12 +30,14 @@ export function ScreenHost(props: { route: AppRoute }) {
 
   return (
     <IonPage>
-      <IonHeader className="ion-no-border" translucent>
-        <IonToolbar>
-          <IonTitle>{route.title}</IonTitle>
-        </IonToolbar>
-      </IonHeader>
-      <IonContent fullscreen className="mf-screen">
+      {chrome.header && (
+        <IonHeader className="ion-no-border" translucent>
+          <IonToolbar>
+            <IonTitle>{route.title}</IonTitle>
+          </IonToolbar>
+        </IonHeader>
+      )}
+      <IonContent fullscreen className={`mf-screen${chrome.header ? '' : ' mf-screen--bleed'}`}>
         {Lazy ? (
           <Suspense fallback={<LoadingView />}>
             <Lazy path={route.path} title={route.title} resourceUrl={route.resourceUrl} />

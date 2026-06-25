@@ -42,6 +42,13 @@ ion-content {
   --padding-top: 16px;
   --padding-bottom: 16px;
 }
+/* 풀블리드 화면(상세 등) — 헤더 없이 히어로가 화면 끝까지 닿게 패딩 0. 화면이 자기 안에서 여백을 준다. */
+.mf-screen--bleed {
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+}
 
 /* ── 카드 — 풀폭·넉넉한 radius·층진 그림자(토스식) ── */
 ion-card {
@@ -72,6 +79,7 @@ ion-item {
    하단 탭바(시안 §6) — 고정 5-슬롯 프레임 + 블러
    ============================================================ */
 .mf-tabbar {
+  position: relative;
   height: var(--mf-tabbar-h);
   padding-top: 8px;
   --background: hsl(var(--card) / 0.82);
@@ -106,10 +114,24 @@ ion-item {
 .mf-tabbar__tab.tab-selected svg {
   transform: scale(1.04);
 }
-/* 중앙 FAB — 포인트색 타일(42×30 radius11) 흰 + (시안). href 없어 라우팅 안 함(onPress 만). */
+/* 중앙 FAB 자리 — 균등 5-슬롯을 잡는 빈 칼럼(내용 없음). 실제 FAB 는 그 위에 겹친 오버레이 버튼. */
+.mf-tabbar__fab-slot {
+  flex: 1;
+}
+/* 중앙 FAB — 포인트색 타일(42×30 radius11) 흰 +(시안). 탭바 중앙에 절대 위치로 겹친다(IonTabs 라우팅 무관). */
 .mf-tabbar__fab {
-  --color: hsl(var(--primary-foreground));
-  max-width: 64px;
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+  z-index: 2;
 }
 .mf-tabbar__fab-tile {
   display: flex;
@@ -256,6 +278,37 @@ ion-item {
 }
 .mf-login__submit:disabled {
   opacity: 0.7;
+}
+/* 보조 CTA(시안 §4-01) — 글래스 테두리·반투명 채움·흰 글자(2번째 진입 버튼·뒤로). */
+.mf-login__ghost {
+  width: 100%;
+  height: 56px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform var(--duration-fast) var(--ease-ios);
+}
+.mf-login__ghost:active {
+  transform: scale(0.98);
+}
+/* 뒤로 — 폼에서 인트로로 복귀. 더 작고 옅게(보조 동작). */
+.mf-login__ghost--back {
+  height: 48px;
+  border: none;
+  background: none;
+  font-size: 14px;
+  opacity: 0.85;
 }
 .mf-login__error {
   background: rgba(255, 255, 255, 0.14);

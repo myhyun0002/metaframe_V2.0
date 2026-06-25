@@ -42,8 +42,8 @@ export { Toast } from './components/Toast';
 export type { ToastProps } from './components/Toast';
 
 // 설정 스키마·기본값
-export { resolveShellConfig } from './lib/config/config';
-export type { ShellConfig, ShellConfigInput, PrimaryAction } from './lib/config/config';
+export { resolveShellConfig, screenChromeFor } from './lib/config/config';
+export type { ShellConfig, ShellConfigInput, PrimaryAction, ScreenChrome, SurfaceOption } from './lib/config/config';
 
 // 포트 + 기본 어댑터(재정의 지점·§8.2)
 export { createApiMetaClient } from './lib/api/client';

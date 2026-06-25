@@ -11,6 +11,7 @@ export const appMessages = {
   more: {
     // 표면 분리 계약의 시각 확인 — 표면 필터가 실제로 웹 어드민 메뉴를 걸렀을 때만 뜬다.
     surfaceBadge: '모바일 전용 메뉴만 표시 · 웹 어드민은 숨김',
+    surfaceTool: '표면 전환',
     shortcuts: '바로가기',
   },
   states: {
@@ -37,6 +38,10 @@ export const appMessages = {
     terms: '계속하면 이용약관 및 개인정보처리방침에 동의합니다',
     loginIdLabel: '아이디',
     passwordLabel: '비밀번호',
+    // 시안 §4-01 진입 CTA 2개 — 폼을 즉시 노출하지 않고 탭하면 자격 입력으로 전환한다.
+    start: '시작하기',
+    haveAccount: '기존 계정으로 로그인',
+    back: '뒤로',
     submit: '로그인',
     submitting: '로그인 중…',
     // 사유별 안내(§7.6) — 무엇이 왜 틀렸고 어떻게.
