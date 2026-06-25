@@ -259,9 +259,9 @@ const dualMonthClassNames = {
   button_next:
     'inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-2 transition-colors hover:bg-line-soft disabled:opacity-40',
   month_grid: 'border-collapse',
-  weekdays: 'flex',
-  // 요일 셀 38px — 일/토 색은 RDP 가 첫/마지막 컬럼에 자동 부여하지 않으므로 nth 로 별도 지정(아래 wrapper).
-  weekday: 'h-[30px] w-[38px] type-meta text-muted-foreground',
+  // 요일 헤더 줄 — 첫 칸(일)=빨강·마지막 칸(토)=파랑(시안 주간 색). 나머지는 기본 회색(weekday 클래스).
+  weekdays: 'flex [&>:first-child]:text-[hsl(var(--weekend-sun))] [&>:last-child]:text-[hsl(var(--weekend-sat))]',
+  weekday: 'h-[30px] w-[38px] type-meta font-semibold text-muted-foreground',
   week: 'flex',
   day: 'h-[38px] w-[38px] p-0 text-center',
   day_button:

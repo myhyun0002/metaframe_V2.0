@@ -228,6 +228,8 @@
   --info-weak: 219 100% 95%; /* #E7F0FF — 통계카드 info 아이콘 타일 */
   --teal: 173 80% 40%; /* #14B8A6 — 차트 teal */
   --teal-weak: 158 56% 94%; /* #E7FAF5 — 통계카드 teal 아이콘 타일 */
+  --weekend-sun: 3 75% 68%; /* #EB6F6A — 기간 선택 달력 일요일 */
+  --weekend-sat: 219 79% 65%; /* #5B8DEF — 기간 선택 달력 토요일 */
   --cyan: 187 85% 53%; /* #22D3EE — 차트 cyan */
   --destructive-weak: 6 80% 96%; /* #FDECEA — 삭제 soft 배경 */
 
