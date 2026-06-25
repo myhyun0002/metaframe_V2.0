@@ -167,11 +167,10 @@ export function GridShell<Col extends ShellColumn, Row>({
         className="min-w-full caption-bottom border-separate border-spacing-0 text-sm"
         style={{ tableLayout: hasFixedWidth ? 'fixed' : 'auto' }}
       >
-        <thead className="sticky top-0 z-10 bg-muted">
+        <thead className="sticky top-0 z-10 bg-header-row">
           <tr>
             {columns.map((col, index) => {
               const w = col.width ?? undefined;
-              const isLast = index === columns.length - 1;
               return (
                 <th
                   key={col.key}
@@ -182,11 +181,11 @@ export function GridShell<Col extends ShellColumn, Row>({
                   style={{ ...(w ? { width: w, minWidth: w } : undefined), ...fixedStyle(index) }}
                   title={headerTitle?.(col)}
                   className={cn(
-                    'relative h-11 border-b align-middle font-medium text-muted-foreground',
-                    !isLast && 'border-r',
+                    // 세로 격자선 제거(시안) — 가로 구분선(line-soft)만. 헤더 라벨=type-header/ink-2.
+                    'relative h-[50px] border-b border-line-soft align-middle type-header text-ink-2',
                     w ? 'overflow-hidden' : 'px-4',
                     // 틀고정 헤더 — 가로 스크롤로 밀려드는 일반 헤더 위에 불투명하게 떠야 한다(자체 배경+z).
-                    index < fixedCount && 'z-[1] bg-muted',
+                    index < fixedCount && 'z-[1] bg-header-row',
                   )}
                 >
                   {renderHeader(col, index)}
@@ -202,11 +201,10 @@ export function GridShell<Col extends ShellColumn, Row>({
                 <tr
                   key={rowKey(row, rowIndex)}
                   // group: 틀고정 셀(자체 불투명 배경)이 행 hover 틴트를 group-hover 로 따라가게 한다.
-                  className={cn('group transition-colors hover:bg-muted/50', rowClassName?.(row, rowIndex))}
+                  className={cn('group transition-colors hover:bg-row-hover', rowClassName?.(row, rowIndex))}
                 >
                   {columns.map((col, colIndex) => {
                     const w = col.width ?? undefined;
-                    const isLast = colIndex === columns.length - 1;
                     return (
                       <td
                         key={col.key}
@@ -219,14 +217,14 @@ export function GridShell<Col extends ShellColumn, Row>({
                         style={{ ...(w ? { width: w, minWidth: w } : undefined), ...fixedStyle(colIndex) }}
                         title={cellTitle?.(col, row)}
                         className={cn(
-                          'h-12 border-b align-middle',
-                          !isLast && 'border-r',
+                          // 세로 격자선 제거(시안) — 가로 구분선(line-soft)만. 행 높이 60.
+                          'h-[60px] border-b border-line-soft align-middle',
                           col.align === 'left' && 'text-left',
                           col.align === 'right' && 'text-right',
                           col.align === 'center' && 'text-center',
                           w ? 'overflow-hidden' : 'px-4',
                           // 틀고정 셀 — 밀려드는 일반 셀 위에 불투명하게 뜨고, 행 hover 틴트는 group-hover 로 따른다.
-                          colIndex < fixedCount && 'z-[1] bg-background group-hover:bg-muted',
+                          colIndex < fixedCount && 'z-[1] bg-background group-hover:bg-row-hover',
                           cellClassName?.(col),
                           // 상태색(선택 틴트·dirty·에러·활성 링)은 호스트가 단일 출처로 계산해 준다
                           cellStateClass?.(rowIndex, colIndex),

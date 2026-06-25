@@ -949,8 +949,8 @@ export function DraftGrid({
   const leadWidth = (w: number) => (anyDataWidth ? w : null);
   const shellColumns = [
     ...(reorder ? [{ key: '__drag__', width: leadWidth(36), align: 'center' as const }] : []),
-    ...(selectable ? [{ key: '__sel__', width: leadWidth(44), align: 'center' as const }] : []),
-    ...(externalSelect ? [{ key: '__rowsel__', width: leadWidth(44), align: 'center' as const }] : []),
+    ...(selectable ? [{ key: '__sel__', width: leadWidth(56), align: 'center' as const }] : []),
+    ...(externalSelect ? [{ key: '__rowsel__', width: leadWidth(56), align: 'center' as const }] : []),
     ...columns.map((c) => ({
       key: c.key,
       width: c.width ?? (displayMode === 'read' ? null : 200),
@@ -1105,7 +1105,7 @@ export function DraftGrid({
                 <input
                   type="checkbox"
                   aria-label={t.selectAll}
-                  className="h-4 w-4 rounded border-input"
+                  className="h-5 w-5 rounded-md border-field-line accent-primary"
                   checked={allSelected}
                   onChange={(ev) =>
                     setSelected(ev.target.checked ? new Set(visibleRows.map((r) => r.clientId)) : new Set())
@@ -1121,7 +1121,7 @@ export function DraftGrid({
                 <input
                   type="checkbox"
                   aria-label={t.selectAll}
-                  className="h-4 w-4 rounded border-input"
+                  className="h-5 w-5 rounded-md border-field-line accent-primary"
                   checked={externalAllSelected}
                   onChange={(ev) => toggleExternalAll(ev.target.checked)}
                 />
@@ -1134,7 +1134,7 @@ export function DraftGrid({
           if (renderHeaderCell) return renderHeaderCell(def, index - selOffset);
           return (
             <div className="flex flex-col items-center justify-center px-2 leading-tight">
-              <span className="truncate font-medium text-foreground">{def.header}</span>
+              <span className="truncate type-header text-ink-2">{def.header}</span>
               {def.hint && <span className="truncate text-[10px] font-normal text-muted-foreground">{def.hint}</span>}
             </div>
           );
@@ -1159,7 +1159,7 @@ export function DraftGrid({
                 <input
                   type="checkbox"
                   aria-label={t.selectRow}
-                  className="h-4 w-4 rounded border-input"
+                  className="h-5 w-5 rounded-md border-field-line accent-primary"
                   checked={selected.has(row.clientId)}
                   onChange={(ev) =>
                     setSelected((prev) => {
@@ -1181,7 +1181,7 @@ export function DraftGrid({
                 <input
                   type="checkbox"
                   aria-label={t.selectRow}
-                  className="h-4 w-4 rounded border-input"
+                  className="h-5 w-5 rounded-md border-field-line accent-primary"
                   disabled={id == null}
                   checked={id != null && rowSelection!.selectedIds.has(id)}
                   onChange={(ev) => id != null && toggleExternalRow(id, ev.target.checked)}
@@ -1258,7 +1258,7 @@ export function DraftGrid({
             // 잠금 셀은 커서+title 로 readonly 임을 알린다.
             content = (
               <div
-                className={cn('h-9 truncate px-2 leading-9', locked && 'cursor-not-allowed')}
+                className={cn('h-9 truncate px-2 leading-9 type-cell-sub', locked && 'cursor-not-allowed')}
                 title={locked ? t.lockedCell : undefined}
               >
                 {ft.displayText(row.values[def.key], { mode: 'draft', options: cellOptions(def, row.values) })}

@@ -78,8 +78,8 @@ function SelectItem({
     <SelectPrimitive.Item
       className={cn(
         'relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none transition-colors',
-        // hover/포커스·선택은 연한 accent 배경(또렷하되 솔리드 채움 아님 §7.3)
-        'focus:bg-accent focus:text-accent-foreground data-[state=checked]:bg-accent',
+        // hover/포커스=연한 중립(line-soft)·선택=포인트 틴트(accent-weak)+포인트 글자(시안·솔리드 채움 아님 §7.3)
+        'focus:bg-line-soft focus:text-foreground data-[state=checked]:bg-accent-weak data-[state=checked]:text-primary',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}

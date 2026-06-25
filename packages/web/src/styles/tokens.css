@@ -63,6 +63,21 @@
   --color-primary-weak: hsl(var(--primary-weak));
   --color-primary-line: hsl(var(--primary-line));
 
+  /* 웹 어드민 v2 시안 팔레트(additive) — 시안 hex 를 토큰으로. accent 계열은 데모 기본 프리셋에서 시안과 일치. */
+  --color-accent-weak: hsl(var(--accent-weak)); /* 선택값 배경·범위 밴드·사이드바 활성 틴트(#EAF1FF) */
+  --color-accent-soft: hsl(var(--accent-soft)); /* 저장/적용 soft 버튼 배경(#DCE7FF) */
+  --color-accent-line: hsl(var(--accent-line)); /* 선택 바 보더(#D6E4FF) */
+  --color-header-row: hsl(var(--header-row)); /* 그리드 헤더 행 배경(#FAFBFC) */
+  --color-line-soft: hsl(var(--line-soft)); /* 가로 구분선·약한 호버(#F4F5F7) */
+  --color-row-hover: hsl(var(--row-hover)); /* 그리드 행 호버(#F7FAFF) */
+  --color-field-line: hsl(var(--field-line)); /* 입력칸 보더(#E4E6EA) */
+  --color-ink-2: hsl(var(--ink-2)); /* 데이터·헤더 라벨(#4B4D55) */
+  --color-ink-4: hsl(var(--ink-4)); /* 비활성·캐럿·플레이스홀더(#C7CAD1) */
+  --color-info: hsl(var(--info)); /* 차트 info(#4C8DFF) */
+  --color-teal: hsl(var(--teal)); /* 차트 teal(#14B8A6) */
+  --color-cyan: hsl(var(--cyan)); /* 차트 cyan(#22D3EE) */
+  --color-destructive-weak: hsl(var(--destructive-weak)); /* 삭제 soft 배경(#FDECEA) */
+
   /* 어드민 셸 사이드바 표면 — 본문보다 살짝 떼어내 위계를 만든다 */
   --color-sidebar: hsl(var(--sidebar));
   --color-sidebar-foreground: hsl(var(--sidebar-foreground));
@@ -108,6 +123,30 @@
   --shadow-xl: 0 4px 8px -4px hsl(var(--shadow-color) / var(--shadow-opacity)),
     0 12px 24px -6px hsl(var(--shadow-color) / var(--shadow-opacity)),
     0 24px 48px -12px hsl(var(--shadow-color) / var(--shadow-opacity)); /* 가장 떠 있는 표면(로그인 카드 등) — 3층 광막 */
+
+  /* 색별 호버 그림자(additive) — 버튼이 떠오를 때 그림자 색이 버튼색을 따른다. primary/destructive 파생이라 테마색 변경에 자동 정합. shadow-hover-* 유틸리티로 생성(hover:shadow-hover-blue 형태). */
+  --shadow-hover-blue: 0 8px 18px hsl(var(--primary) / 0.32); /* 파랑 1차 버튼 호버(행 추가·조회) */
+  --shadow-hover-soft: 0 8px 16px hsl(var(--primary) / 0.2); /* soft accent 버튼 호버(저장·적용) */
+  --shadow-hover-coral: 0 8px 16px hsl(var(--destructive) / 0.28); /* 삭제(코랄) 버튼 호버 */
+  --shadow-hover-neutral: 0 7px 16px hsl(var(--shadow-color) / 0.18); /* 보조 중립 버튼 호버 */
+
+  /*
+   * 타이포 스케일(additive·단일 출처) — 전 화면이 역할 토큰만 쓴다(화면별 폰트 하드코딩 제거).
+   * size 는 rem 기반이라 글자 크기 슬라이더(--font-size-base)에 비례 연동된다(死메타0). weight 는 별 토큰.
+   * 소비는 .type-* 유틸 클래스(아래 @layer)로 — size+weight+letter-spacing 을 한 번에 적용한다.
+   */
+  --type-title-size: 1.25rem; /* 20px@16 — 페이지/카드/KPI 제목 */
+  --type-title-weight: 800;
+  --type-header-size: 0.8125rem; /* 13px — 그리드 헤더 라벨·페이지네이션 */
+  --type-header-weight: 700;
+  --type-cell-key-size: 0.875rem; /* 14px — 그리드 셀 핵심값·코드 */
+  --type-cell-key-weight: 600;
+  --type-cell-sub-size: 0.875rem; /* 14px — 그리드 셀 보조값 */
+  --type-cell-sub-weight: 500;
+  --type-label-size: 0.8125rem; /* 13px — 검색바·폼 필드 라벨 */
+  --type-label-weight: 600;
+  --type-meta-size: 0.8125rem; /* 13px — 부가 텍스트·총건수·비활성 */
+  --type-meta-weight: 500;
 }
 
 :root {
@@ -166,6 +205,21 @@
   --primary-weak: 218 100% 96%; /* 포인트색 옅은 채움(퀵액션 타일·칩·스파클라인 배경) */
   --primary-line: 218 100% 92%; /* 포인트색 옅은 테두리·스파클라인 강조 바 */
 
+  /* 웹 어드민 v2 시안 팔레트(additive·HSL 채널) — 데모 기본 프리셋에서 시안 hex 와 일치. .dark 양쪽 정의. */
+  --accent-weak: 220 100% 96%; /* #EAF1FF — 선택값·범위 밴드·사이드바 활성 */
+  --accent-soft: 221 100% 93%; /* #DCE7FF — 저장/적용 soft 버튼 배경 */
+  --accent-line: 220 100% 92%; /* #D6E4FF — 선택 바 보더 */
+  --header-row: 210 20% 99%; /* #FAFBFC — 그리드 헤더 행 배경 */
+  --line-soft: 220 14% 96%; /* #F4F5F7 — 가로 구분선·약한 호버 */
+  --row-hover: 219 100% 98%; /* #F7FAFF — 그리드 행 호버 */
+  --field-line: 220 13% 91%; /* #E4E6EA — 입력칸 보더 */
+  --ink-2: 228 6% 31%; /* #4B4D55 — 데이터·헤더 라벨 */
+  --ink-4: 222 10% 80%; /* #C7CAD1 — 비활성·캐럿·플레이스홀더 */
+  --info: 218 100% 65%; /* #4C8DFF — 차트 info */
+  --teal: 173 80% 40%; /* #14B8A6 — 차트 teal */
+  --cyan: 187 85% 53%; /* #22D3EE — 차트 cyan */
+  --destructive-weak: 6 80% 96%; /* #FDECEA — 삭제 soft 배경 */
+
   /* 그라데이션(additive·시안 리터럴) — 로그인 브랜드·스토리 링·상세 히어로·아바타 채움 */
   --gradient-brand: linear-gradient(165deg, hsl(var(--primary)) 0%, hsl(243 84% 62%) 50%, hsl(var(--violet)) 100%);
   --gradient-story: linear-gradient(135deg, hsl(var(--alert)), hsl(327 100% 58%), hsl(var(--violet)));
@@ -223,6 +277,21 @@
   --violet-weak: 265 40% 18%; /* 다크에서 violet 틴트 배경 */
   --primary-weak: 218 50% 16%; /* 다크에서 포인트색 옅은 채움 */
   --primary-line: 218 45% 24%; /* 다크에서 포인트색 옅은 테두리 */
+
+  /* 웹 어드민 v2 팔레트(다크) — 틴트는 다크 표면에 맞게 가라앉히고, 의미색(info/teal/cyan) hue 는 유지. */
+  --accent-weak: 218 50% 16%; /* 선택값·범위 밴드(다크) */
+  --accent-soft: 218 50% 20%; /* soft 버튼 배경(다크) */
+  --accent-line: 218 45% 28%; /* 선택 바 보더(다크) */
+  --header-row: 240 6% 12%; /* 그리드 헤더 행 배경(다크) — 카드보다 살짝 위 */
+  --line-soft: 240 4% 18%; /* 가로 구분선·약한 호버(다크) */
+  --row-hover: 218 30% 13%; /* 그리드 행 호버(다크) */
+  --field-line: 240 4% 24%; /* 입력칸 보더(다크) */
+  --ink-2: 0 0% 85%; /* 데이터·헤더 라벨(다크) */
+  --ink-4: 240 5% 45%; /* 비활성·캐럿·플레이스홀더(다크) */
+  --info: 218 90% 68%; /* 차트 info(다크에서 살짝 밝게) */
+  --teal: 173 70% 45%; /* 차트 teal(다크) */
+  --cyan: 187 75% 58%; /* 차트 cyan(다크) */
+  --destructive-weak: 6 40% 16%; /* 삭제 soft 배경(다크) */
 }
 
 @layer base {
@@ -239,5 +308,205 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+/*
+ * 타이포 역할 유틸리티(단일 출처) — 전 화면이 text-sm/font-medium 하드코딩 대신 이 클래스만 쓴다.
+ * 각 클래스는 size+weight(+letter-spacing)를 토큰에서 한 번에 적용한다. size 가 rem 이라 글자 크기 설정에 비례 연동.
+ */
+@layer components {
+  .type-title {
+    font-size: var(--type-title-size);
+    font-weight: var(--type-title-weight);
+    letter-spacing: -0.02em;
+  }
+  .type-header {
+    font-size: var(--type-header-size);
+    font-weight: var(--type-header-weight);
+  }
+  .type-cell-key {
+    font-size: var(--type-cell-key-size);
+    font-weight: var(--type-cell-key-weight);
+  }
+  .type-cell-sub {
+    font-size: var(--type-cell-sub-size);
+    font-weight: var(--type-cell-sub-weight);
+  }
+  .type-label {
+    font-size: var(--type-label-size);
+    font-weight: var(--type-label-weight);
+  }
+  .type-meta {
+    font-size: var(--type-meta-size);
+    font-weight: var(--type-meta-weight);
+  }
+}
+
+/*
+ * 시안 모션 키프레임(단일 출처·전역 1곳) — 컴포넌트는 animate-[name_…] 으로 참조한다.
+ * 정의는 시각 SSOT(Web Redesign v2) 그대로. 차트(drawLine·ringGrow·countUp·barIn·growUp)는 ECharts JS
+ * 애니가 주도하고 이 키프레임은 CSS 보조 표면용이다. prefers-reduced-motion 에서 전부 무력화한다(아래).
+ */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+@keyframes sheen {
+  0% {
+    transform: translateX(-130%) skewX(-22deg);
+  }
+  60%,
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+@keyframes glowRing {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px hsl(var(--primary) / 0.12);
+  }
+  50% {
+    box-shadow: 0 0 0 6px hsl(var(--primary) / 0.22);
+  }
+}
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: scaleY(0.6);
+  }
+}
+@keyframes orbA {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(60px, -40px);
+  }
+}
+@keyframes orbB {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-50px, 50px);
+  }
+}
+@keyframes orbC {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(30px, 30px) scale(1.1);
+  }
+}
+@keyframes floatY {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes drawLine {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ringGrow {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes countUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes barIn {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes growUp {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* OS "동작 줄이기"를 존중 — 시안 키프레임·전환을 즉시 안착시킨다(접근성·§7.5). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

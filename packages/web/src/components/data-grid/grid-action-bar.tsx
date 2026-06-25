@@ -22,12 +22,13 @@ import type { ButtonPosition } from '@metaframe/web/lib/api';
  *  않는다(레이아웃 빈 줄 0). 저장 버튼 옆에는 미저장 변경 카운트를 함께 보인다(§7.5).
  */
 
-// 버튼 스타일 키(코드그룹 BUTTON_STYLE) → 버튼 variant. primary=포인트 채움·default=중립 채움·danger=위험 빨강.
-// 목록은 DB 가 권위지만 시각 매핑은 여기(코드)가 한다 — 매핑 없는 키는 중립으로 떨어진다.
+// 버튼 스타일 키(코드그룹 BUTTON_STYLE) → 버튼 variant. primary=포인트 솔리드(행 추가·조회)·
+// default=soft accent(저장·적용)·danger=soft coral(삭제). 목록은 DB 가 권위지만 시각 매핑은 여기(코드)가
+// 한다 — 매핑 없는 키는 중립으로 떨어진다(시안 툴바 4종 톤).
 const STYLE_VARIANT: Record<string, ButtonProps['variant']> = {
   primary: 'default',
-  default: 'secondary',
-  danger: 'destructive',
+  default: 'soft-accent',
+  danger: 'soft-destructive',
 };
 
 /** 같은 분면 안의 정렬 — rank asc, 동률이면 key asc(메타 조립 정렬과 동일 규칙). */
@@ -53,18 +54,20 @@ function ActionButton({ button, ctx, changeCount }: { button: GridButton; ctx: B
     <>
       {/* 미저장 변경 행 수 — 저장 버튼 바로 옆에 붙어 "저장할 게 있음"을 보인다(§7.5) */}
       {button.action === 'save' && changeCount > 0 && (
-        <span className="text-xs font-medium text-primary">{messages.builder.grid.changes(changeCount)}</span>
+        <span className="type-meta text-primary">{messages.builder.grid.changes(changeCount)}</span>
       )}
       <Button
         type="button"
         size="sm"
+        // 툴바 픽셀(시안 §4.3) — 38h·radius12·아이콘17. variant 가 색/호버 lift 를 가진다.
+        className="h-[38px] rounded-xl px-5"
         variant={STYLE_VARIANT[button.style] ?? 'secondary'}
         loading={pending || (ui?.busy?.(ctx) ?? false)}
         disabled={pending || (ui?.disabled?.(ctx) ?? false)}
         onClick={() => void run()}
       >
         {/* 아이콘 키는 동적 해석(미등록 키=아이콘 생략·텍스트만) — 새 ICON 코드값이 그대로 보인다 */}
-        {button.icon && <DynamicIcon name={button.icon} fallback="none" className="h-4 w-4" />}
+        {button.icon && <DynamicIcon name={button.icon} fallback="none" className="h-[17px] w-[17px]" />}
         {button.text}
       </Button>
     </>

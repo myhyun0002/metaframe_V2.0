@@ -1,7 +1,6 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Button } from '@metaframe/web/components/ui/button';
 import { messages } from '@metaframe/web/lib/messages';
 import { cn } from '@metaframe/web/lib/utils';
 
@@ -55,17 +54,18 @@ export function DataGridPagination({
 }: DataGridPaginationProps) {
   return (
     // 좌/우 분리 없이 우측 한 덩어리로: 총 N건 · 페이지당 · n/m 페이지 · 번호 페이저(한 곳만 보면 됨)
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-3">
-      <span className="text-sm tabular-nums text-muted-foreground">
+    <div className="flex shrink-0 flex-wrap items-center justify-end gap-4">
+      <span className="type-meta tabular-nums text-muted-foreground">
         {messages.grid.count(total)}
       </span>
       {!hidePageSize && (
-        <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <label className="flex items-center gap-2 type-meta text-muted-foreground">
           {messages.grid.pageSizeLabel}
+          {/* 페이지당 선택 — pill 보더 + 호버 시 포인트 라인(시안) */}
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-[34px] rounded-md border border-field-line bg-background px-3 type-header text-ink-2 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label={messages.grid.pageSizeLabel}
           >
             {pageSizeOptions.map((n) => (
@@ -76,56 +76,58 @@ export function DataGridPagination({
           </select>
         </label>
       )}
-      <span className="text-sm text-muted-foreground">
+      <span className="type-meta text-muted-foreground">
         {messages.grid.page(page, totalPages)}
       </span>
 
-      {/* 번호 페이저: 이전 · 1 2 3 … N · 다음 */}
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="sm"
-          className="px-2"
+      {/* 번호 페이저: 이전(32 보더) · [1](32 solid blue) … · 다음 — 시안 픽셀 32px 정사각 */}
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-ink-4 transition-colors hover:bg-line-soft disabled:pointer-events-none disabled:opacity-40"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
           aria-label={messages.grid.prev}
         >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
+          <ChevronLeft className="h-3.5 w-3.5" />
+        </button>
         {pageItems(page, totalPages).map((item, idx) =>
           item === ELLIPSIS ? (
             <span
               key={`ellipsis-${idx}`}
-              className="px-1.5 text-sm text-muted-foreground"
+              className="px-1 type-meta text-muted-foreground"
               aria-hidden
             >
               …
             </span>
           ) : (
-            <Button
+            <button
               key={item}
-              variant={item === page ? 'default' : 'outline'}
-              size="sm"
-              // 현재 페이지는 포인트 컬러로 강조, 나머지는 중립 외곽선
-              className={cn('min-w-9 px-2 tabular-nums', item === page && 'pointer-events-none')}
+              type="button"
+              // 현재 페이지는 포인트 솔리드, 나머지는 중립 보더(시안)
+              className={cn(
+                'flex h-8 w-8 items-center justify-center rounded-md type-header tabular-nums transition-colors',
+                item === page
+                  ? 'pointer-events-none bg-primary text-primary-foreground'
+                  : 'border border-border text-ink-2 hover:bg-line-soft',
+              )}
               onClick={() => onPageChange(item)}
               aria-label={messages.grid.gotoPage(item)}
               aria-current={item === page ? 'page' : undefined}
             >
               {item}
-            </Button>
+            </button>
           ),
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          className="px-2"
+        <button
+          type="button"
+          className="flex h-8 w-8 items-center justify-center rounded-md border border-border text-ink-4 transition-colors hover:bg-line-soft disabled:pointer-events-none disabled:opacity-40"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= totalPages}
           aria-label={messages.grid.next}
         >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
       </div>
     </div>
   );

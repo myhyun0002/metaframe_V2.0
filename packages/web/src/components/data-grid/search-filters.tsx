@@ -212,7 +212,7 @@ export function SearchFilters({
     // 검색 카드를 컨테이너(검색+그리드)의 최대 절반(max-h-50%)으로 캡한다 — 그리드는 항상 절반
     // 이상 확보된다. 카드가 캡에 닿으면 필드 영역만 내부 스크롤되고 더보기/리셋/조회 줄은 항상
     // 보인다(드롭다운/피커는 포털이라 이 스크롤 박스에 잘리지 않는다).
-    <div className="flex max-h-[50%] min-h-0 shrink-0 flex-col rounded-lg border bg-muted/30 p-4">
+    <div className="flex max-h-[50%] min-h-0 shrink-0 flex-col rounded-[18px] border bg-card p-[22px] shadow-sm">
       {/* overflow-y-auto 는 스크롤 컨테이너라 자식의 박스 밖(포커스 링 ring-offset+ring-2 ≈ 3px)을 잘라낸다.
           p-1(4px) 안쪽 여백으로 입력칸 포커스 링이 잘리지 않을 자리를 확보한다(가장자리 필드도 링이 온전히 보인다). */}
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -225,7 +225,7 @@ export function SearchFilters({
               htmlFor={filter.keys[0]}
               // pl-3 = 입력칸 가로 안쪽 패딩(px-3)과 같은 들여쓰기 — 라벨 글자가 입력칸 콘텐츠 시작선에
               // 맞춰 살짝 오른쪽에서 시작한다(박스 왼쪽 테두리에 딱 붙지 않게).
-              className="pl-3 text-xs font-medium text-muted-foreground"
+              className="pl-3 type-label text-muted-foreground"
               title={filter.hint}
             >
               {labelFor(filter)}
@@ -242,7 +242,7 @@ export function SearchFilters({
             )}
             {/* range/dateRange 입력 위반(min>max·NaN) — 무음 빈결과 대신 무엇이 왜·어떻게(§7.6) */}
             {issues[filter.name] && (
-              <p role="alert" className="text-xs font-medium text-destructive">
+              <p role="alert" className="pl-3 type-label text-destructive">
                 {issues[filter.name]}
               </p>
             )}
@@ -257,7 +257,7 @@ export function SearchFilters({
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-sm type-meta text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {expanded
                 ? messages.grid.search.less
@@ -270,9 +270,20 @@ export function SearchFilters({
           <Button type="button" variant="outline" size="sm" onClick={reset}>
             {messages.grid.search.reset}
           </Button>
-          <Button type="button" variant="default" size="sm" onClick={applyNow}>
+          {/* 조회 — solid 포인트 + 표면을 스치는 빛(sheen) 반복(시안). 호버 lift/그림자는 default variant 가 가짐. */}
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            className="relative overflow-hidden"
+            onClick={applyNow}
+          >
             <Search className="h-4 w-4" />
             {messages.grid.search.apply}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 left-0 w-2/5 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-[sheen_3.6s_ease-in-out_infinite]"
+            />
           </Button>
         </div>
       </div>

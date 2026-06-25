@@ -337,7 +337,7 @@ export function GridChrome({
           <GripVertical
             aria-hidden
             data-grip
-            className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70 opacity-0 transition-opacity group-hover:opacity-100"
+            className="h-3.5 w-3.5 shrink-0 text-ink-4 opacity-0 transition-opacity group-hover:opacity-100"
           />
           <button
             type="button"
@@ -345,7 +345,7 @@ export function GridChrome({
             // 활성 강조는 배경/색만 바꾼다(박스 크기 불변=정렬 토글해도 레이아웃 안 밀림).
             className={cn(
               'inline-flex min-w-0 items-center gap-1 rounded-md px-2 py-1 transition-colors',
-              active ? 'bg-primary/10 text-foreground' : 'hover:bg-muted-foreground/10',
+              active ? 'bg-accent-weak text-primary' : 'hover:bg-line-soft',
             )}
             aria-label={messages.grid.sortBy(col.header)}
           >
@@ -357,7 +357,7 @@ export function GridChrome({
                 <ChevronDown className="h-3.5 w-3.5 shrink-0" />
               )
             ) : (
-              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 opacity-50" />
+              <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-ink-4" />
             )}
           </button>
         </div>

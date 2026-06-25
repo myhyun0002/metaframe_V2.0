@@ -28,6 +28,10 @@ export function cellStateClass(fill: CellFill, sel: ShellCellState): string | un
   const classes: string[] = [];
   if (fill) classes.push(FILL_CLASS[fill]);
   else if (sel) classes.push('bg-cell-select'); // 범위선택 틴트 — 선택 전용 토큰(연블루=dirty 수정 전용이라 색으로 구분)
-  if (sel === 'active') classes.push('ring-2 ring-inset ring-primary'); // 활성(앵커) 링 — 또렷, 반투명 금지
+  // 활성(앵커·편집) 셀 — 또렷한 포인트 링(2px) + 바깥 옅은 헤일로(시안 인라인 편집 포커스링·rgba blue .12).
+  // ring 은 --tw-ring-shadow, 헤일로는 ring-offset(--tw-ring-offset-shadow) 채널이라 dirty/error 의
+  // box-shadow(--tw-shadow)와 충돌 없이 합성된다(겹쳐도 셋 다 보인다).
+  if (sel === 'active')
+    classes.push('ring-2 ring-inset ring-primary ring-offset-4 ring-offset-[hsl(var(--primary)/0.12)]');
   return classes.length > 0 ? classes.join(' ') : undefined;
 }
