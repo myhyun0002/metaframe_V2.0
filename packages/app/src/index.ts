@@ -48,6 +48,11 @@ export type { ShellConfig, ShellConfigInput, PrimaryAction, ScreenChrome, Surfac
 // 포트 + 기본 어댑터(재정의 지점·§8.2)
 export { createApiMetaClient } from './lib/api/client';
 export type { MetaClient, MetaClientOptions } from './lib/api/client';
+export type { VisionAnalyzeInput, VisionAnalyzeResult } from './lib/api/meta-types';
+
+// 이미지 다운스케일 순수 유틸(비전 분석 전처리·additive)
+export { downscaleImageFile, parseDataUrl, MAX_IMAGE_EDGE } from './lib/image/downscale';
+export type { DownscaledImage } from './lib/image/downscale';
 export { createSessionAuthClient, LoginError } from './lib/auth/auth';
 export type { AuthClient } from './lib/auth/auth';
 export { createLocalSurfaceResolver } from './lib/surface/surface';

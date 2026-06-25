@@ -65,6 +65,21 @@ export interface GridQuery {
   size?: number;
 }
 
+/** 비전 분석 요청 — 이미지(base64+media type)와 선택 프롬프트. 백엔드 VisionInput 의 소비측 와이어 뷰. */
+export interface VisionAnalyzeInput {
+  imageBase64: string;
+  mediaType: string;
+  prompt?: string;
+}
+
+/** 비전 분석 응답 — 분석 텍스트·모델·mock 여부. 백엔드 VisionResult 의 소비측 와이어 뷰. */
+export interface VisionAnalyzeResult {
+  text: string;
+  model: string;
+  // 키가 없어 mock 결과인지 — 화면이 "데모 결과·키 설정 안내" 배지를 띄울지 판단.
+  mock: boolean;
+}
+
 /** 현재 로그인 사용자(principal) — 셸 계정 표기·운영 영역 진입 판단. */
 export interface AuthPrincipal {
   userId: string;

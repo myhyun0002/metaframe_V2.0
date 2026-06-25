@@ -197,6 +197,18 @@ const APP_FAVORITES_MENU: MenuSpec = {
   rank: 6,
   visible: true,
 };
+// 사진→AI 분석 — 업로드/촬영 → 비전 분석 → 결과 3상태(전 표면·ADR 0117). 중앙 FAB(primaryAction.route)가 연다.
+const APP_VISION_MENU: MenuSpec = {
+  name: 'app-vision',
+  label: '사진 분석',
+  path: '/app/vision',
+  menuType: 'SCREEN',
+  icon: 'camera',
+  template: 'vision',
+  category: ALL_SURFACES,
+  rank: 7,
+  visible: true,
+};
 
 // 사용자 관리 — 상위 그룹 메뉴(menuType=MENU·렌더 없음). 도메인/계정/역할 관리 세 화면을 하위(parentId)로 거느려
 // 사이드바에서 "설정"처럼 접히는 그룹이 된다. authority=null 이라 admin 도 그룹을 보지만, 도메인 관리 자식만 @super 다.
@@ -559,6 +571,7 @@ async function main(): Promise<void> {
     await seedScreen(app, { ...APP_ACTIVITY_MENU, parentId: appGroupId }, [], []);
     await seedScreen(app, { ...APP_DETAIL_MENU, parentId: appExploreId }, [], []);
     await seedScreen(app, { ...APP_FAVORITES_MENU, parentId: appGroupId }, [], []);
+    await seedScreen(app, { ...APP_VISION_MENU, parentId: appGroupId }, [], []);
     // 사용자 관리 그룹 + 그 하위 세 화면(도메인/계정/역할) — 그룹 메뉴 id 를 parentId 로 자식에 주입한다("설정" 그룹 패턴).
     const userMgmtId = await seedScreen(app, USER_MGMT_GROUP_MENU, [], []);
     await seedScreen(app, { ...DOMAINS_MENU, parentId: userMgmtId }, DOMAINS_COLUMNS, DOMAINS_BUTTONS);

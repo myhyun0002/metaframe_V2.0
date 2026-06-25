@@ -167,6 +167,93 @@
   color: hsl(var(--foreground));
 }
 
+/* 사진→AI 분석(ADR 0117) — 3상태(촬영 전·분석 중·결과·에러) */
+.mf-vision {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mf-vision__loading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 8px;
+}
+.mf-vision__loading-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+.mf-vision__result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mf-vision__thumb {
+  width: 100%;
+  max-height: 280px;
+  object-fit: cover;
+  border-radius: var(--mf-radius-card);
+  box-shadow: var(--shadow-md);
+}
+.mf-vision__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  background: hsl(var(--primary-weak));
+  color: hsl(var(--primary));
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 999px;
+}
+.mf-vision__text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: hsl(var(--foreground) / 0.9);
+  background: hsl(var(--card));
+  border-radius: var(--mf-radius-card);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.mf-vision__error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: hsl(var(--alert-weak));
+  border-radius: var(--mf-radius-card);
+  padding: 20px;
+}
+.mf-vision__error-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: hsl(var(--alert));
+}
+.mf-vision__error-body {
+  font-size: 14px;
+  line-height: 1.5;
+  color: hsl(var(--foreground) / 0.8);
+}
+.mf-vision__again {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  align-self: flex-start;
+  margin-top: 4px;
+  height: 48px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 14px;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* 상세(시안 04) — 풀블리드 히어로 + 오버레이 내비 + 시트 + 하단 액션바(탭바 없음) */
 .mf-detail {
   position: relative;
