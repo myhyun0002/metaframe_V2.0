@@ -540,7 +540,11 @@ async function seedGridSetupSamples(app: INestApplicationContext): Promise<void>
        WHERE name = 'categoryLabel' AND menu_id = ${menuId}`,
   );
   await ds.query(`UPDATE menu_columns SET grid_editor = 'numberRangePair' WHERE name = 'score' AND menu_id = ${menuId}`);
-  await ds.query(`UPDATE menu_columns SET grid_editor = 'dateRangePair' WHERE name = 'period' AND menu_id = ${menuId}`);
+  // 기간=그리드 편집 날짜범위 2칸(보존) + 검색칸은 듀얼먼스 DateRangePicker(search_editor='dateRange'·between=period_gte/lte).
+  await ds.query(
+    `UPDATE menu_columns SET grid_editor = 'dateRangePair', search_editor = 'dateRange', search_rank = 3, search_oper = 'between'
+       WHERE name = 'period' AND menu_id = ${menuId}`,
+  );
   await ds.query(
     `UPDATE menu_columns SET grid_editor = 'readonly', ref_type = 'CommonCode', ref_name = 'sample_status'
        WHERE name = 'status' AND menu_id = ${menuId}`,

@@ -4,6 +4,7 @@ import { Badge } from '@metaframe/web/components/ui/badge';
 import { DynamicIcon, useLucideCatalog } from '@metaframe/web/components/ui/dynamic-icon';
 import { IconPicker } from '@metaframe/web/components/ui/icon-picker';
 import { Calendar } from '@metaframe/web/components/ui/calendar';
+import { DateRangePicker } from '@metaframe/web/components/ui/date-range-picker';
 import { Checkbox } from '@metaframe/web/components/ui/checkbox';
 import { Input } from '@metaframe/web/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@metaframe/web/components/ui/popover';
@@ -528,6 +529,22 @@ function SearchRangePair({ type, ...p }: SearchRenderProps & { type: 'number' | 
     single ? p.onChange(p.keys[0], joinPair(v, maxVal)) : p.onChange(p.keys[0], v);
   const setMax = (v: string) =>
     single ? p.onChange(p.keys[0], joinPair(minVal, v)) : p.onChange(p.keys[1], v);
+  // 날짜 범위(between·2키)는 듀얼먼스 피커로 — 첫클릭 시작·다음 끝·범위 밴드(시안). 값 계약(_gte/_lte) 불변.
+  // notBetween(단일 키)·숫자는 기존 2칸 경로를 그대로 쓴다(보존).
+  if (type === 'date' && !single) {
+    return (
+      <DateRangePicker
+        id={p.id}
+        ariaLabel={p.placeholder}
+        from={minVal}
+        to={maxVal}
+        onChange={(from, to) => {
+          setMin(from);
+          setMax(to);
+        }}
+      />
+    );
+  }
   const box = (which: 'min' | 'max', value: string, set: (v: string) => void, placeholder: string) => {
     const aria =
       which === 'min'

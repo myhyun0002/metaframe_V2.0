@@ -137,6 +137,25 @@ export const messages = {
       reset: '리셋', // 모든 검색 입력·URL 키 비움
       more: (n: number) => `더보기 (+${n})`, // 접힌 검색칸 펼치기
       less: '접기',
+      // 듀얼먼스 기간 선택기(DateRangePicker) — 트리거·프리셋·푸터 문구(시안 §4.5)
+      dateRange: {
+        trigger: '기간 선택', // 미선택 트리거 안내
+        from: '이상', // 시작일 미선택 시 트리거 좌측 placeholder
+        to: '이하', // 종료일 미선택 시 트리거 우측 placeholder
+        cancel: '취소', // 팝오버 푸터 — 선택 버리고 닫기
+        confirm: '적용', // 팝오버 푸터 — 선택 범위 확정
+        dayCount: (n: number) => `${n}일`, // 푸터 선택 일수 칩
+        presets: {
+          custom: '사용자 지정', // 직접 달력에서 고르는 기본 상태
+          today: '오늘',
+          yesterday: '어제',
+          last7: '최근 7일',
+          last30: '최근 30일',
+          thisMonth: '이번 달',
+          lastMonth: '지난 달',
+          thisYear: '올해',
+        },
+      },
     },
     // 서버 액션(custom 버튼 — logic 키 디스패치) 결과 안내(§7.6)
     serverAction: {
