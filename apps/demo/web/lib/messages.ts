@@ -11,6 +11,16 @@ export const messages = {
     name: 'metaframe demo',
     tagline: '화면 검증 하니스',
   },
+  // 로그인 좌측 브랜드 패널 — 데모 호스트가 주입하는 마케팅 헤드라인·태그라인·요약 스탯(§8.4 브랜딩 주입)
+  loginBrand: {
+    headline: ['화면 검증을', '한 곳에서', '정돈하세요'],
+    tagline: '메타 구동 동적 워크스페이스 · 화면 검증 하니스',
+    stats: [
+      { value: '2,000', label: '사용자' },
+      { value: '20,000', label: '방문' },
+      { value: '8,000', label: '다운로드' },
+    ],
+  },
   // B2B 멀티테넌트 운영 화면(통합 계정 관리) 문구 — 데모 검증 화면 본문 출처.
   b2b: {
     loading: '불러오는 중…',

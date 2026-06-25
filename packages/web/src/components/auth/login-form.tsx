@@ -64,12 +64,12 @@ export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.
     >
       {/* 브랜드 마크 슬롯 — 소비 앱이 로고/상호를 주입하면 제목 위에 띄운다. */}
       {brand && <div className="mb-7">{brand}</div>}
-      <h1 className="text-xl font-bold tracking-tight text-foreground">{messages.login.title}</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">{messages.login.subtitle}</p>
+      <h1 className="type-title text-[1.75rem] tracking-[-0.03em] text-foreground">{messages.login.title}</h1>
+      <p className="mt-2 text-[0.9375rem] text-muted-foreground">{messages.login.subtitle}</p>
 
-      <div className="mt-7 space-y-5">
-        <div className="space-y-1.5">
-          <label htmlFor="loginId" className="text-sm font-medium text-foreground">
+      <div className="mt-8 space-y-5">
+        <div className="space-y-2">
+          <label htmlFor="loginId" className="type-label block text-ink-2">
             {messages.login.loginId}
           </label>
           <Input
@@ -81,10 +81,11 @@ export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.
             onChange={(e) => setLoginId(e.target.value)}
             placeholder={messages.login.loginIdPlaceholder}
             disabled={submitting}
+            className="h-[52px] rounded-[14px] text-[0.9375rem]"
           />
         </div>
-        <div className="space-y-1.5">
-          <label htmlFor="password" className="text-sm font-medium text-foreground">
+        <div className="space-y-2">
+          <label htmlFor="password" className="type-label block text-ink-2">
             {messages.login.password}
           </label>
           <Input
@@ -96,6 +97,7 @@ export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.
             onChange={(e) => setPassword(e.target.value)}
             placeholder={messages.login.passwordPlaceholder}
             disabled={submitting}
+            className="h-[52px] rounded-[14px] text-[0.9375rem]"
           />
         </div>
       </div>
@@ -112,7 +114,7 @@ export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.
       )}
 
       {/* 로그인 버튼 — solid 포인트 + 표면을 스치는 빛(sheen)·호버 lift/그림자는 default variant 가 가짐(시안 §6.9). */}
-      <Button type="submit" disabled={submitting} className="relative mt-7 h-[54px] w-full overflow-hidden text-base">
+      <Button type="submit" disabled={submitting} className="relative mt-7 h-[54px] w-full overflow-hidden rounded-[14px] text-base font-bold">
         {submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
