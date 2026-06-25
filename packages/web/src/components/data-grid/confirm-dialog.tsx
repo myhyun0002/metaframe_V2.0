@@ -43,14 +43,14 @@ export function ConfirmDialogView({
           <span
             aria-hidden
             className={cn(
-              'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+              'flex h-12 w-12 shrink-0 items-center justify-center rounded-full',
               danger ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary',
             )}
           >
-            {danger ? <AlertTriangle className="h-5 w-5" /> : <Info className="h-5 w-5" />}
+            {danger ? <AlertTriangle className="h-6 w-6" /> : <Info className="h-6 w-6" />}
           </span>
           <div className="min-w-0 flex-1 space-y-1.5 pt-1">
-            <DialogTitle className="text-base font-semibold">{req?.title}</DialogTitle>
+            <DialogTitle className="text-lg font-extrabold tracking-[-0.02em]">{req?.title}</DialogTitle>
             <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
               {req?.body}
             </DialogDescription>
