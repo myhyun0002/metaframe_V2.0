@@ -18,23 +18,24 @@ const buttonVariants = cva(
   // 전환 타이밍은 토큰(fast·표준 가속)으로 — hover 색·active 눌린 티가 부드럽게 든다.
   // active: 눌린 티(살짝 축소+어둡게) — 모든 variant 공통 즉각 피드백
   // 전환에 box-shadow·transform 포함 — 호버 lift(살짝 떠오름)+버튼색 그림자가 부드럽게 든다(활성만·시안 §3).
-  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-[color,background-color,transform,box-shadow,filter] duration-(--duration-fast) ease-ios active:scale-[0.98] active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  // 기본 굵기는 600(보조·취소). 채워진 1차 액션(default·destructive·soft-*)은 variant 에서 700 으로 올린다(시안).
+  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-[color,background-color,transform,box-shadow,filter] duration-(--duration-fast) ease-ios active:scale-[0.98] active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
-        // 포인트 컬러(blue-600) → hover 시 blue-700 + 살짝 떠오름 + 파란 그림자(시안 1차 버튼)
+        // 포인트 컬러(blue-600) → hover 시 blue-700 + 살짝 떠오름 + 파란 그림자(시안 1차 버튼·weight 700)
         default:
-          'bg-primary text-primary-foreground hover:bg-primary-hover hover:-translate-y-0.5 hover:shadow-hover-blue',
+          'font-bold bg-primary text-primary-foreground hover:bg-primary-hover hover:-translate-y-0.5 hover:shadow-hover-blue',
         // 채워진 중립 버튼(흰 outline 아님) — 보조 액션용
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        // 위험 의미색(빨강) — 삭제 확인 등 되돌리기 어려운 1차 액션용
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+        // 위험 의미색(빨강) — 삭제 확인 등 되돌리기 어려운 1차 액션용(weight 700)
+        destructive: 'font-bold bg-destructive text-destructive-foreground hover:bg-destructive/90',
         // soft accent(연한 파랑 채움 + 파란 글자) — 저장/적용 같은 보조 1차 액션. 호버 시 떠오름+soft 그림자.
         'soft-accent':
-          'bg-accent-soft text-primary hover:bg-accent-line hover:-translate-y-0.5 hover:shadow-hover-soft',
+          'font-bold bg-accent-soft text-primary hover:bg-accent-line hover:-translate-y-0.5 hover:shadow-hover-soft',
         // soft coral(연한 코랄 채움 + 코랄 글자) — 삭제 보조 액션. 큰 솔리드 빨강 금지(§7.3) 톤.
         'soft-destructive':
-          'bg-destructive-weak text-destructive hover:bg-[hsl(var(--destructive)/0.16)] hover:-translate-y-0.5 hover:shadow-hover-coral',
+          'font-bold bg-destructive-weak text-destructive hover:bg-[hsl(var(--destructive)/0.16)] hover:-translate-y-0.5 hover:shadow-hover-coral',
         outline: 'border border-border bg-background hover:bg-muted',
         // 위험 의미를 테두리·글자로만 — 닫기/취소처럼 "되돌아간다"는 신호용(큰 솔리드 빨강 채움 금지·§7.3)
         'destructive-outline':

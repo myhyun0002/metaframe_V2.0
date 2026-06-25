@@ -53,7 +53,7 @@ function SelectContent({
         // 트리거에 앵커 고정 — 스크롤·재오픈에도 위치점프 없음
         position={position}
         className={cn(
-          'relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md',
+          'relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-[13px] border bg-popover text-popover-foreground shadow-lg',
           // fade+zoom95+방향별 slide — 부드러운 착지 곡선·빠른 전환으로 튕김 없이 떠오른다.
           'ease-soft duration-(--duration-fast) data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
           // popper 모드: 트리거 너비에 맞추고 방향에 따라 살짝 띄운다
@@ -77,9 +77,9 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        'relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none transition-colors',
-        // hover/포커스=연한 중립(line-soft)·선택=포인트 틴트(accent-weak)+포인트 글자(시안·솔리드 채움 아님 §7.3)
-        'focus:bg-line-soft focus:text-foreground data-[state=checked]:bg-accent-weak data-[state=checked]:text-primary',
+        'relative flex w-full cursor-pointer select-none items-center rounded-[9px] py-1.5 pl-2 pr-8 text-sm outline-none transition-[color,background-color,transform] ease-ios',
+        // hover/포커스=연한 중립(line-soft)+살짝 확대(시안 scale1.04)·선택=포인트 틴트(accent-weak)+포인트 글자(솔리드 채움 아님 §7.3)
+        'focus:bg-line-soft focus:text-foreground data-[highlighted]:scale-[1.04] data-[state=checked]:bg-accent-weak data-[state=checked]:font-bold data-[state=checked]:text-primary',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}

@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
 import { GridActionBar } from '@metaframe/web/components/data-grid/grid-action-bar';
 import { GridShell } from '@metaframe/web/components/data-grid/grid-shell';
+import { Checkbox } from '@metaframe/web/components/ui/checkbox';
 import {
   visibleButtons,
   type ButtonContext,
@@ -1088,8 +1089,10 @@ export function DraftGrid({
             : undefined
         }
         // 신규(미저장·시드 원본 없음) 행 = 좌측 포인트 컬러 세로 바(inset — 레이아웃 불변). 행 드래그 중엔 드롭 경계 행에 포인트 가로 바.
+        // 활성(앵커/편집) 셀이 놓인 행 = 옅은 블루 배경(시안 인라인 편집 행 #F7FAFF) — 어느 행을 편집 중인지 또렷이.
         rowClassName={(row, rowIndex) =>
           cn(
+            activeRowIndex === rowIndex && 'bg-row-hover',
             !row.origin && '[&>td:first-child]:shadow-[inset_3px_0_0_0_var(--primary)]',
             dropRow === rowIndex && '[&>td]:shadow-[inset_0_2px_0_0_var(--primary)]',
             dropRow === visibleRows.length &&
@@ -1102,13 +1105,11 @@ export function DraftGrid({
           if (col.key === '__sel__') {
             return (
               <div className="flex items-center justify-center">
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={t.selectAll}
-                  className="h-5 w-5 rounded-md border-field-line accent-primary"
                   checked={allSelected}
-                  onChange={(ev) =>
-                    setSelected(ev.target.checked ? new Set(visibleRows.map((r) => r.clientId)) : new Set())
+                  onCheckedChange={(c) =>
+                    setSelected(c === true ? new Set(visibleRows.map((r) => r.clientId)) : new Set())
                   }
                 />
               </div>
@@ -1118,12 +1119,10 @@ export function DraftGrid({
             // 외부 선택 전체선택 — 현재 페이지의 식별 가능한 행을 한 번에 켜고 끈다.
             return (
               <div className="flex items-center justify-center">
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={t.selectAll}
-                  className="h-5 w-5 rounded-md border-field-line accent-primary"
                   checked={externalAllSelected}
-                  onChange={(ev) => toggleExternalAll(ev.target.checked)}
+                  onCheckedChange={(c) => toggleExternalAll(c === true)}
                 />
               </div>
             );
@@ -1156,15 +1155,13 @@ export function DraftGrid({
           if (col.key === '__sel__') {
             return (
               <div className="flex items-center justify-center">
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={t.selectRow}
-                  className="h-5 w-5 rounded-md border-field-line accent-primary"
                   checked={selected.has(row.clientId)}
-                  onChange={(ev) =>
+                  onCheckedChange={(c) =>
                     setSelected((prev) => {
                       const next = new Set(prev);
-                      if (ev.target.checked) next.add(row.clientId);
+                      if (c === true) next.add(row.clientId);
                       else next.delete(row.clientId);
                       return next;
                     })
@@ -1178,13 +1175,11 @@ export function DraftGrid({
             const id = row.serverId;
             return (
               <div className="flex items-center justify-center">
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={t.selectRow}
-                  className="h-5 w-5 rounded-md border-field-line accent-primary"
                   disabled={id == null}
                   checked={id != null && rowSelection!.selectedIds.has(id)}
-                  onChange={(ev) => id != null && toggleExternalRow(id, ev.target.checked)}
+                  onCheckedChange={(c) => id != null && toggleExternalRow(id, c === true)}
                 />
               </div>
             );

@@ -79,6 +79,9 @@
   --color-teal-weak: hsl(var(--teal-weak)); /* 통계카드 teal 아이콘 타일 배경(#E7FAF5) */
   --color-cyan: hsl(var(--cyan)); /* 차트 cyan(#22D3EE) */
   --color-destructive-weak: hsl(var(--destructive-weak)); /* 삭제 soft 배경(#FDECEA) */
+  --color-check-line: hsl(var(--check-line)); /* 체크박스 미선택 테두리(#D6D8DE) */
+  --color-field-line-hover: hsl(var(--field-line-hover)); /* 입력칸 hover 테두리(#C7D4FF) */
+  --color-tab-bar: hsl(var(--tab-bar)); /* 탭바 바닥 배경(#EDEFF2) */
 
   /* 어드민 셸 사이드바 표면 — 본문보다 살짝 떼어내 위계를 만든다 */
   --color-sidebar: hsl(var(--sidebar));
@@ -232,6 +235,9 @@
   --weekend-sat: 219 79% 65%; /* #5B8DEF — 기간 선택 달력 토요일 */
   --cyan: 187 85% 53%; /* #22D3EE — 차트 cyan */
   --destructive-weak: 6 80% 96%; /* #FDECEA — 삭제 soft 배경 */
+  --check-line: 228 7% 85%; /* #D6D8DE — 체크박스 미선택 테두리(field-line 보다 살짝 진한 회색) */
+  --field-line-hover: 222 100% 89%; /* #C7D4FF — 입력칸 hover 시 옅은 블루 테두리 */
+  --tab-bar: 220 16% 94%; /* #EDEFF2 — 탭바 바닥 배경(활성 흰 탭이 떠 보이게) */
 
   /* 그라데이션(additive·시안 리터럴) — 로그인 브랜드·스토리 링·상세 히어로·아바타 채움 */
   --gradient-brand: linear-gradient(165deg, hsl(var(--primary)) 0%, hsl(243 84% 62%) 50%, hsl(var(--violet)) 100%);
@@ -309,6 +315,9 @@
   --teal-weak: 168 40% 14%; /* 통계카드 teal 아이콘 타일(다크) */
   --cyan: 187 75% 58%; /* 차트 cyan(다크) */
   --destructive-weak: 6 40% 16%; /* 삭제 soft 배경(다크) */
+  --check-line: 240 4% 32%; /* 체크박스 미선택 테두리(다크) */
+  --field-line-hover: 218 45% 32%; /* 입력칸 hover 테두리(다크) */
+  --tab-bar: 240 5% 12%; /* 탭바 바닥 배경(다크) — 본문보다 가라앉혀 활성 탭이 떠 보이게 */
 }
 
 @layer base {
@@ -438,6 +447,18 @@
   50% {
     opacity: 0.3;
     transform: scaleY(0.6);
+  }
+}
+/* 알림 벨 닷이 코랄 링을 퍼뜨리며 맥동 — 안 읽은 알림이 있음을 주변시로도 알린다(시안 헤더 알림). */
+@keyframes pulseRing {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--alert) / 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 9px hsl(var(--alert) / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--alert) / 0);
   }
 }
 @keyframes orbA {

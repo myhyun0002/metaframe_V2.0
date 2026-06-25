@@ -63,6 +63,12 @@ const cellControl =
   'h-full min-h-9 w-full flex-1 rounded-none border-0 bg-transparent px-2 py-0 text-sm text-foreground shadow-none ' +
   'outline-none focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60';
 
+// 검색폼 텍스트/숫자 입력칸 공통 룩(시안 검색바) — h48·radius12·옅은 회색 테두리(field-line)·hover 시 옅은
+// 블루 테두리·포커스는 굵은 파란 링 대신 보더 색만 포인트로 바뀌는 은은한 처리(§7.3 흐릿/과강조 둘 다 회피).
+const searchInputCls =
+  'h-12 w-full rounded-[12px] border-field-line transition-colors hover:border-field-line-hover ' +
+  'focus-visible:border-primary focus-visible:ring-0 focus-visible:ring-offset-0';
+
 // 검증 위반 셀의 편집 위젯 표시 — 테두리·포커스 링을 위험색으로.
 const invalidRing = 'border-destructive focus-visible:ring-destructive';
 
@@ -289,13 +295,12 @@ function BooleanToggle(p: EditRenderProps) {
       className={cn('flex h-9 items-center justify-center', p.disabled && 'cursor-not-allowed')}
       title={p.title}
     >
-      <input
-        type="checkbox"
+      <Checkbox
+        variant="boolean"
         disabled={p.disabled}
         checked={p.value === true}
         aria-label={p.ariaLabel}
-        className="h-4 w-4 rounded border-input"
-        onChange={(e) => p.onChange(e.target.checked)}
+        onCheckedChange={(c) => p.onChange(c === true)}
       />
     </label>
   );
@@ -385,29 +390,14 @@ function SearchText(p: SearchRenderProps) {
   // 일반 텍스트 검색칸 — 돋보기 아이콘 없이 순수 입력칸이다. 돋보기는 "누르면 팝업이 뜨는 칸"(lookup)의
   // 전용 신호로만 쓴다(SearchLookup·lookup 그리드 셀) — 타이핑만 하는 칸엔 두지 않아 혼동을 없앤다.
   return (
-    <Input
-      id={p.id}
-      type="text"
-      value={p.values[key] ?? ''}
-      placeholder={p.placeholder}
-      onChange={(e) => p.onChange(key, e.target.value)}
-      className="w-full"
-    />
+    <Input id={p.id} type="text" value={p.values[key] ?? ''} placeholder={p.placeholder} onChange={(e) => p.onChange(key, e.target.value)} className={searchInputCls} />
   );
 }
 
 function SearchNumber(p: SearchRenderProps) {
   const key = p.keys[0];
   return (
-    <Input
-      id={p.id}
-      type="number"
-      inputMode="numeric"
-      value={p.values[key] ?? ''}
-      placeholder={p.placeholder}
-      onChange={(e) => p.onChange(key, e.target.value)}
-      className="w-full"
-    />
+    <Input id={p.id} type="number" inputMode="numeric" value={p.values[key] ?? ''} placeholder={p.placeholder} onChange={(e) => p.onChange(key, e.target.value)} className={searchInputCls} />
   );
 }
 
