@@ -128,14 +128,20 @@ function NavLinkItem({
       aria-current={active ? 'page' : undefined}
       title={collapsed ? link.title : undefined}
       className={cn(
-        'group flex items-center gap-3 overflow-hidden rounded-md px-3 py-2 text-sm font-medium transition-colors',
+        'group relative flex items-center gap-3 overflow-hidden rounded-md px-3 py-2 type-cell-key transition-[color,background-color,transform] ease-ios',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'hover:scale-[1.04]', // 항목 자체가 살짝 커진다(시안 §6.10)
         collapsed && 'justify-center px-0',
+        // 활성=옅은 포인트 틴트+포인트 글자(솔리드 진파랑 채움 금지·§7.3)·좌 3px 포인트 바(아래)
         active
-          ? 'bg-primary text-primary-foreground'
+          ? 'bg-accent-weak text-primary'
           : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
       )}
     >
+      {/* 활성 표식 — 좌측 3px 포인트 바(시안). collapsed 에선 가운데 정렬이라 숨긴다. */}
+      {active && !collapsed && (
+        <span aria-hidden className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary" />
+      )}
       {/* hover 시 아이콘이 살짝 커진다(vben menu 동형·scale 1.2) — 메뉴 항목에 생기를 준다. */}
       <DynamicIcon name={link.icon} className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-[1.2]" />
       {/* 폭 전환 중 줄바꿈(세로 쌓임) 방지 — 한 줄 고정, 넘침은 부모 overflow-hidden 이 클리핑 */}
@@ -190,7 +196,7 @@ function NavGroupItem({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         className={cn(
-          'group flex w-full items-center gap-3 overflow-hidden rounded-md px-3 py-2 text-sm font-medium transition-colors',
+          'group flex w-full items-center gap-3 overflow-hidden rounded-md px-3 py-2 type-cell-key transition-colors',
           'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         )}

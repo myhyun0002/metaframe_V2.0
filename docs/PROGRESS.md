@@ -4,6 +4,13 @@
 
 ---
 
+## 2026-06-25 · 구현 — 웹 어드민 비주얼 고도화 v2 · s4 셸 비주얼 + 호버 모션 (ADR 0118)
+
+- **무엇을**: 셸의 시안 §6.10 모션·틴트를 정렬했다. **사이드바 활성**: 솔리드 진파랑(`bg-primary text-primary-foreground`) → **옅은 포인트 틴트(`bg-accent-weak text-primary`)+좌측 3px 포인트 바**(`absolute inset-y-1.5 left-0 w-[3px] bg-primary`·§7.3 "큰 솔리드 채움 금지" 정합). **항목 호버 scale**: 링크/그룹 헤더에 `hover:scale-[1.04]`+전환 이징 `ease-ios` 통일(아이콘 scale1.2 는 기존 유지). **헤더 블러**: `bg-header` → `bg-header/80 backdrop-blur-xl backdrop-saturate-150`(시안 saturate180%+blur20). **버튼 색별 lift**: s1 에서 default/soft-accent/soft-destructive 가 `hover:-translate-y-0.5`+색별 그림자(`shadow-hover-*`)·비활성 안뜸 적용 완료(재확인). **셸 내비 타이포**: 사이드바 링크/그룹 `text-sm font-medium` → `type-cell-key`(단일 스케일). 색·radius·폰트 값=테마 엔진 소유 불변.
+- **검증결과**: 완료 게이트 전부 green — ① `build`(dist 실재) ② `test` **313** ③ `test:it` **297** ④ `depcruise`(L2 0·309+120) ⑤ `dist` ⑥ `demo:check`(next build). **코드 게이트 통과 + 컴파일 확인 / 시안 픽셀·라이브 호버 모션·블러·활성 틴트=사용자 미확인(§5.2)**. 계약 비파괴(룩만·props/동작 불변). **전 화면 타이포 스윕(부분)**: 셸 내비(사이드바)는 토큰화 완료·로그인/대시보드/워크스페이스 타이포는 s5 에서·2차 패널(theme-drawer·notification-bell·header-actions·tenant-switcher·settings)의 잔여 `text-sm/font-medium` 하드코딩 스윕은 후속(저트래픽·preview 후 일괄·이번 슬라이스 스코프 밖 정직 표기).
+- **관련 커밋**: (이 슬라이스 커밋)
+- **다음 할 일**: s5 대시보드 차트 팔레트(ECharts info/violet/teal/cyan/primary)+KPI countUp+로그인(brand-grad·오브 orbA/B/C·glowRing·sheen)+워크스페이스(fadeUp/popIn)+화면 제목 타이포(type-title). preview 픽셀 대조(사용자·:4001).
+
 ## 2026-06-25 · 구현 — 웹 어드민 비주얼 고도화 v2 · s3 States+Feedback (ADR 0118)
 
 - **무엇을**: 시안 §4.7·§4.8 상태/피드백을 정렬했다. **토스트(sonner)**: 우측 상단 라이트 pill → **하단 중앙 다크 pill**(`foreground`↔`background` 반전·`borderRadius:9999px`·라이트=어두운 알약/다크=밝은 알약·또렷한 글자). 그린 체크·실행취소 액션은 호출측 per-toast. **로딩 시머(Skeleton 단일 출처)**: `animate-pulse` → 좌→우로 빛이 쓸고 가는 **시머**(`linear-gradient(90deg,line-soft,muted,line-soft)`·`bg-[length:200%]`·`animate-[shimmer_1.4s]`) — Skeleton 쓰는 전 화면에 자동 적용. **빈 상태(그리드 emptyRow)**: 단순 텍스트 → **104 원형(`bg-line-soft`)+아이콘 floatY(`animate-[floatY_3s]`·Inbox stroke1.5)+제목 `type-title`+설명 `type-meta`**(빈 결과 ≠ 에러를 시각으로). **삭제 확인(confirm-dialog)**: 이미 코랄 아이콘 원(`bg-destructive/10 text-destructive`)+destructive 솔리드 버튼+영향 배지("되돌릴 수 없음")+DialogContent zoom(scaleIn) 등장으로 시안 부합 확인(추가 변경 0). 카피·색·모션 전부 토큰/messages 단일출처.

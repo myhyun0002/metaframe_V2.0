@@ -407,7 +407,7 @@ function ShellHeader({
   return (
     <header
       data-header-hidden={hidden}
-      className="flex shrink-0 items-center gap-3 overflow-hidden border-b border-border bg-header px-3 transition-[margin-top] duration-200"
+      className="flex shrink-0 items-center gap-3 overflow-hidden border-b border-border bg-header/80 backdrop-blur-xl backdrop-saturate-150 px-3 transition-[margin-top] duration-200"
       style={{ height: HEADER_HEIGHT, marginTop: hidden ? -HEADER_HEIGHT : 0 }}
     >
       {showToggle && (
