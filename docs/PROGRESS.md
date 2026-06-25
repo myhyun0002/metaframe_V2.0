@@ -4,6 +4,13 @@
 
 ---
 
+## 2026-06-25 · 구현 — 웹 어드민 비주얼 고도화 v2 · s5 대시보드 팔레트 + 로그인 + 워크스페이스 (ADR 0118)
+
+- **무엇을**: 시안 §6.9 화면 비주얼·모션을 정렬했다. **ECharts 시안 팔레트(토큰 주입)**: canvas 가 CSS 변수를 못 읽는 한계를 EchartsUI 에서 런타임 `getComputedStyle` 로 `--info/--violet/--teal/--cyan/--primary` 토큰을 읽어 `hsl()` 문자열 색 사이클로 주입(다크/프리셋 전환 추종)·`CHART_PALETTE` 정적 폴백도 시안 색(info/violet/teal/cyan)으로 갱신. **로그인 브랜드 패널**: `bg-background-deep`+정적 블러 2개 → **`--brand-grad`(옅은 블루↔바이올렛·additive 토큰)+오브 3개(orbA/B/C·radial primary/violet/teal 틴트가 16/20/24s 로 떠다님)**·제목/태그라인 타이포 토큰화. **로그인 버튼**: solid 포인트 + sheen(3.4s)+h54(default variant 의 호버 lift/그림자 보유). **대시보드 KPI**: 카드 fadeUp stagger 진입(`animationDelay` index×0.06s)·제목 `type-title`·KPI 숫자 `type-title text-[2.125rem]`(34/800)·기존 CountTo(countUp)·Card `interactive`(hover lift·ADR 0111) 유지. **워크스페이스**: 워크벤치 카드 hover lift·셀 격자는 ADR 0078/0111 기존 적용분 유지. 색·radius·폰트 값=테마 엔진 소유 불변.
+- **검증결과**: 완료 게이트 전부 green — ① `build`(dist 실재) ② `test` **313** ③ `test:it` **297** ④ `depcruise`(L2 0·309+120) ⑤ `dist` ⑥ `demo:check`(next build). 死메타0: orbA/B/C·fadeUp keyframe·`--brand-grad`·`.type-title` 프로덕션 CSS 컴파일+JSX 실사용(로그인 오브/그라데·KPI fadeUp/제목) grep 증명·차트 팔레트는 토큰 주입 코드 경로(EchartsUI). **코드 게이트 통과 + 컴파일 확인 / 시안 픽셀·라이브 차트 색·오브 드리프트·sheen·countUp=사용자 미확인(§5.2 — preview :4001 로그인·/dashboard·/workspace)**. 계약 비파괴(룩만·차트 데이터/옵션 형상 불변·`--brand-grad` additive). **차트 drawLine/ringGrow** 는 ECharts 자체 진입 애니가 이미 주도(이식 원본 동형·CSS keyframe 은 보조 표면용 정의)라 별도 배선 0.
+- **관련 커밋**: (이 슬라이스 커밋)
+- **다음 할 일**: **전 슬라이스 preview 픽셀·인터랙션 시각 대조(사용자·§5.2 — `npm run demo:seed`[fresh] → `demo:service` → `demo:web` → http://localhost:4001 → admin 로그인 → 그리드/검색/툴바/페이저/기간선택/상태/피드백/셸/대시보드/로그인을 dc.html 1:1 대조)**. 잔여: 2차 패널(theme-drawer·notification-bell·header-actions·tenant-switcher·settings) 타이포 하드코딩 스윕·선택 바(§4.8) — 후속 슬라이스 또는 preview 후. L2 통보=룩 갱신(0111/0115/0118 묶음·사용자 지시 후).
+
 ## 2026-06-25 · 구현 — 웹 어드민 비주얼 고도화 v2 · s4 셸 비주얼 + 호버 모션 (ADR 0118)
 
 - **무엇을**: 셸의 시안 §6.10 모션·틴트를 정렬했다. **사이드바 활성**: 솔리드 진파랑(`bg-primary text-primary-foreground`) → **옅은 포인트 틴트(`bg-accent-weak text-primary`)+좌측 3px 포인트 바**(`absolute inset-y-1.5 left-0 w-[3px] bg-primary`·§7.3 "큰 솔리드 채움 금지" 정합). **항목 호버 scale**: 링크/그룹 헤더에 `hover:scale-[1.04]`+전환 이징 `ease-ios` 통일(아이콘 scale1.2 는 기존 유지). **헤더 블러**: `bg-header` → `bg-header/80 backdrop-blur-xl backdrop-saturate-150`(시안 saturate180%+blur20). **버튼 색별 lift**: s1 에서 default/soft-accent/soft-destructive 가 `hover:-translate-y-0.5`+색별 그림자(`shadow-hover-*`)·비활성 안뜸 적용 완료(재확인). **셸 내비 타이포**: 사이드바 링크/그룹 `text-sm font-medium` → `type-cell-key`(단일 스케일). 색·radius·폰트 값=테마 엔진 소유 불변.

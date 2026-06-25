@@ -31,16 +31,20 @@ export default async function LoginPage({
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      {/* 와이드 뷰포트 브랜드 패널 — 가라앉은 표면 위 은은한 포인트색 광막. 좁은 화면에선 숨는다. */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-background-deep p-12 lg:flex">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-12 h-80 w-80 rounded-full bg-primary/5 blur-3xl" />
-        {brandMark}
+      {/* 와이드 뷰포트 브랜드 패널 — 옅은 브랜드 그라데 위로 포인트색 오브 3개가 천천히 떠다닌다(시안 §6.9). 좁은 화면에선 숨는다. */}
+      <aside
+        className="relative hidden flex-col justify-between overflow-hidden p-12 lg:flex"
+        style={{ background: 'var(--brand-grad)' }}
+      >
+        <div className="pointer-events-none absolute -top-24 left-24 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,hsl(var(--primary)/0.22),transparent_64%)] blur-2xl animate-[orbA_16s_ease-in-out_infinite]" />
+        <div className="pointer-events-none absolute bottom-12 -right-24 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,hsl(var(--violet)/0.18),transparent_64%)] blur-2xl animate-[orbB_20s_ease-in-out_infinite]" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-[360px] w-[360px] rounded-full bg-[radial-gradient(circle,hsl(var(--teal)/0.14),transparent_64%)] blur-2xl animate-[orbC_24s_ease-in-out_infinite]" />
+        <div className="relative">{brandMark}</div>
         <div className="relative">
-          <h2 className="text-3xl font-bold tracking-tight">{messages.app.name}</h2>
-          <p className="mt-3 max-w-sm text-sm text-muted-foreground">{messages.app.tagline}</p>
+          <h2 className="type-title text-[2rem] tracking-tight text-foreground">{messages.app.name}</h2>
+          <p className="mt-3 max-w-sm type-cell-sub text-muted-foreground">{messages.app.tagline}</p>
         </div>
-        <p className="relative text-xs text-muted-foreground">{messages.app.tagline}</p>
+        <p className="relative type-meta text-muted-foreground">{messages.app.tagline}</p>
       </aside>
 
       {/* 폼 영역 — 은은한 표면 위 중앙 카드(브랜드 슬롯 + 입력 + 실패 3요소). */}

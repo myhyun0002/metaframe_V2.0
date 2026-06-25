@@ -222,6 +222,8 @@
 
   /* 그라데이션(additive·시안 리터럴) — 로그인 브랜드·스토리 링·상세 히어로·아바타 채움 */
   --gradient-brand: linear-gradient(165deg, hsl(var(--primary)) 0%, hsl(243 84% 62%) 50%, hsl(var(--violet)) 100%);
+  /* 웹 로그인 좌측 브랜드 패널 — 옅은 블루↔바이올렛 광막(시안 §6.9·정적 표면 위 오브가 떠다님) */
+  --brand-grad: linear-gradient(150deg, hsl(var(--accent-weak)), hsl(218 100% 95%), hsl(var(--violet-weak)));
   --gradient-story: linear-gradient(135deg, hsl(var(--alert)), hsl(327 100% 58%), hsl(var(--violet)));
   --gradient-hero: linear-gradient(160deg, hsl(var(--primary)), hsl(251 88% 60%), hsl(var(--violet)));
   --gradient-avatar: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--violet)));

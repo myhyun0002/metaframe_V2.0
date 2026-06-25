@@ -21,13 +21,20 @@ export interface OverviewItem {
 export function AnalysisOverview({ items }: { items: OverviewItem[] }) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {items.map((item) => (
-        <Card key={item.title} interactive>
+      {items.map((item, index) => (
+        // 진입 시 아래에서 부드럽게 떠오른다(시안 §6.9·카드별 stagger). reduced-motion 은 토큰이 무력화.
+        <Card
+          key={item.title}
+          interactive
+          className="animate-[fadeUp_0.5s_var(--ease-ios)_both]"
+          style={{ animationDelay: `${index * 0.06}s` }}
+        >
           <CardHeader>
-            <CardTitle className="text-xl">{item.title}</CardTitle>
+            <CardTitle className="type-title">{item.title}</CardTitle>
           </CardHeader>
           <CardContent className="flex items-center justify-between">
-            <CountTo endVal={item.value} className="text-xl" />
+            {/* KPI 숫자 — 큰 표제(시안 34/800·title 스케일 확장) */}
+            <CountTo endVal={item.value} className="type-title text-[2.125rem]" />
             <DynamicIcon name={item.icon} className="size-8 shrink-0 text-primary" />
           </CardContent>
           <CardFooter className="justify-between">

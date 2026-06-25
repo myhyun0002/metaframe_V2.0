@@ -111,7 +111,8 @@ export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.
         </p>
       )}
 
-      <Button type="submit" disabled={submitting} className="mt-7 w-full">
+      {/* 로그인 버튼 — solid 포인트 + 표면을 스치는 빛(sheen)·호버 lift/그림자는 default variant 가 가짐(시안 §6.9). */}
+      <Button type="submit" disabled={submitting} className="relative mt-7 h-[54px] w-full overflow-hidden text-base">
         {submitting ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -119,6 +120,12 @@ export function LoginForm({ next = '/', brand }: { next?: string; brand?: React.
           </>
         ) : (
           messages.login.submit
+        )}
+        {!submitting && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 left-0 w-2/5 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-[sheen_3.4s_ease-in-out_infinite]"
+          />
         )}
       </Button>
     </form>
