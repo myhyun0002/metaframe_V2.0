@@ -240,3 +240,11 @@
 - **s5 — 대시보드 차트 팔레트 + 로그인 + 워크스페이스**: 차트 팔레트 토큰·로그인 브랜드/오브/glowRing/sheen·워크스페이스 카드/모션.
 
 각 슬라이스마다 死메타0·게이트 통과·preview 시각 대조 확인. 구현은 `/next` s1 부터.
+
+### 구현 상태 (2026-06-25 · 코드 게이트 green · 데모 시각 픽셀 대조=사용자 §5.2)
+- **s1 ✅ 구현 완료** — 타이포 토큰6+`.type-*` 유틸·시안 색/호버 그림자 토큰·keyframe16 전역·그리드 세로선0/헤더50/행60/헤더bg/행호버/체크박스56·20·인라인편집 링·툴바4종·페이지네이션32px·검색바 radius18+sheen·Select 선택 accent-weak. 死메타0=프로덕션 CSS 컴파일 grep.
+- **s2 ✅ 구현 완료** — DateRangePicker 듀얼먼스 신규 공개 컴포넌트(프리셋·년월·범위밴드·첫클릭/다음끝·N일칩·새 의존성0)·검색 dateRange 연결(_gte/lte 보존)·데모 period 검색 실렌더·ValuePickerModal=GridChrome 상속.
+- **s3 ✅ 구현 완료** — 토스트 하단중앙 다크 pill·Skeleton 시머 sweep·빈상태 104원형+floatY+type-title·삭제확인 코랄(기존 부합). **보류**: 선택 바(별도 UI 부재·새 UX 배선 필요).
+- **s4 ✅ 구현 완료** — 사이드바 활성 accent-weak+좌3px바·항목 hover scale1.04+ease-ios·헤더 backdrop-blur·버튼 색별 lift(s1)·셸 내비 타이포 토큰. **부분**: 2차 패널 타이포 스윕은 후속.
+- **s5 ✅ 구현 완료** — ECharts 토큰 팔레트 런타임 주입·로그인 brand-grad+오브 orbA/B/C+버튼 sheen·KPI fadeUp+type-title34·차트 drawLine/ringGrow=ECharts 자체 애니.
+- **남은 것**: 사용자 preview 픽셀 1:1 대조(:4001)·2차 패널 타이포 스윕·선택 바·L2 통보(룩 갱신 묶음·사용자 지시 후).

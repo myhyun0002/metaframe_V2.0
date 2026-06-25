@@ -1,6 +1,6 @@
 # 0118 — 웹 어드민 비주얼 고도화 v2: 시안 정렬·타이포 스케일 통일·DateRangePicker 신규
 
-- 상태: 설계(코드 0) · 2026-06-25
+- 상태: 구현 완료(s1~s5·코드 게이트 green·데모 시각 픽셀 대조=사용자 §5.2) · 2026-06-25
 - 관련 스펙: [2026-06-25-web-redesign-v2](../specs/2026-06-25-web-redesign-v2.md)
 - 선행: [0017](0017-frontend-introduction-tokens-wiring.md)(토큰 도입) · [0076](0076-dynamic-theme-engine-and-dark-mode.md)(테마 엔진·다크) · [0111](0111-design-system-enhancement-tokens-and-micro-interactions.md)(motion·shadow 토큰·마이크로 인터랙션) · [0112](0112-soft-visual-tone-and-refined-motion.md)
 - 시각 SSOT: `design_handoff_web_redesign/`(README §0~§7 + `Web Redesign v2.dc.html` + `Sample Shared Grid (component source).dc.html`)
