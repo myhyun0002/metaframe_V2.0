@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
 import { GridActionBar } from '@metaframe/web/components/data-grid/grid-action-bar';
 import { GridShell } from '@metaframe/web/components/data-grid/grid-shell';
@@ -1288,9 +1288,19 @@ export function DraftGrid({
         }}
         emptyRow={
           <tr>
-            <td colSpan={shellColumns.length} className="py-12 text-center">
-              <p className="text-sm font-medium text-foreground">{emptyTitle}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{emptyBody}</p>
+            <td colSpan={shellColumns.length} className="py-14 text-center">
+              {/* 104 원형 + 위아래로 부드럽게 떠오르는 아이콘(시안 §4.7) — 빈 결과를 또렷이(빈 결과 ≠ 에러). */}
+              <div className="flex flex-col items-center gap-3">
+                <span className="flex h-[104px] w-[104px] items-center justify-center rounded-full bg-line-soft">
+                  <Inbox
+                    className="h-11 w-11 text-ink-4 animate-[floatY_3s_ease-in-out_infinite]"
+                    strokeWidth={1.5}
+                    aria-hidden
+                  />
+                </span>
+                <p className="type-title text-foreground">{emptyTitle}</p>
+                <p className="type-meta text-muted-foreground">{emptyBody}</p>
+              </div>
             </td>
           </tr>
         }

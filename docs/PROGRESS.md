@@ -4,6 +4,13 @@
 
 ---
 
+## 2026-06-25 · 구현 — 웹 어드민 비주얼 고도화 v2 · s3 States+Feedback (ADR 0118)
+
+- **무엇을**: 시안 §4.7·§4.8 상태/피드백을 정렬했다. **토스트(sonner)**: 우측 상단 라이트 pill → **하단 중앙 다크 pill**(`foreground`↔`background` 반전·`borderRadius:9999px`·라이트=어두운 알약/다크=밝은 알약·또렷한 글자). 그린 체크·실행취소 액션은 호출측 per-toast. **로딩 시머(Skeleton 단일 출처)**: `animate-pulse` → 좌→우로 빛이 쓸고 가는 **시머**(`linear-gradient(90deg,line-soft,muted,line-soft)`·`bg-[length:200%]`·`animate-[shimmer_1.4s]`) — Skeleton 쓰는 전 화면에 자동 적용. **빈 상태(그리드 emptyRow)**: 단순 텍스트 → **104 원형(`bg-line-soft`)+아이콘 floatY(`animate-[floatY_3s]`·Inbox stroke1.5)+제목 `type-title`+설명 `type-meta`**(빈 결과 ≠ 에러를 시각으로). **삭제 확인(confirm-dialog)**: 이미 코랄 아이콘 원(`bg-destructive/10 text-destructive`)+destructive 솔리드 버튼+영향 배지("되돌릴 수 없음")+DialogContent zoom(scaleIn) 등장으로 시안 부합 확인(추가 변경 0). 카피·색·모션 전부 토큰/messages 단일출처.
+- **검증결과**: 완료 게이트 전부 green — ① `build`(dist 실재) ② `test` **313** ③ `test:it` **297** ④ `depcruise`(L2 0·309+120) ⑤ `dist` ⑥ `demo:check`(next build). 死메타0: shimmer·floatY keyframe·`.type-title` 가 프로덕션 CSS 컴파일+JSX 실사용(Skeleton 시머·빈상태 아이콘/제목) grep 증명. **코드 게이트 통과 + 컴파일 확인 / 시안 픽셀·라이브 토스트/시머/빈상태 동작=사용자 미확인(§5.2)**. 계약 비파괴(룩만·props 불변). **보류(정직)**: 선택 바("N개 선택됨"+코랄 삭제·시안 §4.8)는 현재 별도 UI 없음(선택→액션바 bulk 경로)·새 UX 컴포넌트+선택상태 배선이 필요해 preview 없이 추가 시 스코프 크리프·리스크라 후속(s4/별도) 또는 사용자 합의 후. 그리드 행별 시머 스켈레톤(초기 로드 전용)도 현 busy 오버레이(기존 행 위 dim+스피너)가 합리적이라 Skeleton 시머로 대체 범위만 적용.
+- **관련 커밋**: (이 슬라이스 커밋)
+- **다음 할 일**: s4 셸 비주얼+호버 모션(사이드바 활성 accent-weak+좌3px바·항목 호버 scale·헤더 블러·버튼 색별 lift·전 화면 타이포 스윕)·s5 대시보드 팔레트+로그인+워크스페이스. preview 픽셀 대조(사용자·:4001).
+
 ## 2026-06-25 · 구현 — 웹 어드민 비주얼 고도화 v2 · s2 DateRangePicker(듀얼먼스) + ValuePickerModal (ADR 0118)
 
 - **무엇을**: **DateRangePicker 신규 공개 컴포넌트(additive·`components/ui/date-range-picker.tsx`)** — 기존 react-day-picker v9 `mode="range" numberOfMonths={2}` 위에 프리셋 컬럼132(사용자 지정·오늘·어제·최근7/30일·이번달·지난달·올해=`PRESETS` 테이블·분기0)·년월 드롭다운(토큰 native select)·요일·6×7 38px·**범위 밴드(`range_middle`=accent-weak·시작/끝=포인트 원+그림자)**·첫클릭 시작/다음 끝(RDP range 모드 네이티브)·푸터(선택 범위 텍스트+N일 칩+취소/적용)를 래핑한 단일 트리거 듀얼먼스 피커. **새 의존성 0.** 값 계약=ISO YYYY-MM-DD 2개(from·to)·Popover 앵커 고정·임시 선택은 [적용]에서만 onChange 커밋(취소=버림)·색/radius/모션 전부 토큰. 카피=messages 단일출처(`grid.search.dateRange.*` 프리셋/취소/적용/N일 키 신설). **검색바 연결**: `SearchRangePair` 가 `type='date' && between(2키)` 일 때 DateRangePicker 로 렌더(동일 `_gte/_lte` 키 계약 불변)·notBetween(단일키)·숫자는 기존 2칸 경로 보존. **그리드 편집 `dateRangePair`(2칸)도 불변**(보존). 데모 시드 `period` 컬럼에 `search_editor='dateRange'`(between) 부여 → 검색바에 듀얼먼스 피커 실렌더(死메타0·preview 가능). **ValuePickerModal**: lookup-modal 이 이미 `GridChrome`(s1 정렬 공유 그리드+검색+페이지네이션)을 조립하므로 시안 의도("단일 공유 세트=미니검색+그리드+페이지네이션")가 s1 상속으로 충족(추가 코드 0).
