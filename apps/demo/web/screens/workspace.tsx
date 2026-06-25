@@ -5,9 +5,6 @@ import { WorkbenchProject } from '@metaframe/web/components/dashboard/workbench/
 import { WorkbenchQuickNav } from '@metaframe/web/components/dashboard/workbench/workbench-quick-nav';
 import { WorkbenchTodo } from '@metaframe/web/components/dashboard/workbench/workbench-todo';
 import { WorkbenchTrends } from '@metaframe/web/components/dashboard/workbench/workbench-trends';
-import { AnalysisChartCard } from '@metaframe/web/components/dashboard/analysis-chart-card';
-import { EchartsUI } from '@metaframe/web/components/charts/echarts';
-import { donutChartOption } from '@metaframe/web/lib/charts/options';
 
 /**
  * 데모 워크스페이스 커스텀 화면 — 메뉴 메타의 template='workspace' 가 pageMap 으로 찾아 렌더하는 화면(클라).
@@ -58,28 +55,18 @@ const TRENDS = [
   { icon: 'star', title: 'An item was starred', content: 'Project Gamma marked as favorite.', date: 'Yesterday' },
 ];
 
-const SOURCE_OPTION = donutChartOption([
-  { name: 'Search', value: 1048 },
-  { name: 'Direct', value: 735 },
-  { name: 'Email', value: 580 },
-  { name: 'Referral', value: 484 },
-]);
-
 export default function WorkspaceScreen() {
   return (
-    <div className="flex flex-col gap-4 overflow-auto">
+    <div className="flex flex-col gap-5 overflow-auto">
       <WorkbenchHeader title="Welcome back" description="Here is what is happening in your workspace today." stats={STATS} />
-      <div className="flex flex-col gap-4 lg:flex-row">
-        <div className="flex w-full flex-col gap-4 lg:w-3/5">
+      <div className="flex flex-col gap-5 lg:flex-row">
+        <div className="flex w-full flex-col gap-5 lg:w-3/5">
           <WorkbenchProject title="Projects" items={PROJECTS} />
           <WorkbenchTrends title="Activity" items={TRENDS} />
         </div>
-        <div className="flex w-full flex-col gap-4 lg:w-2/5">
+        <div className="flex w-full flex-col gap-5 lg:w-2/5">
           <WorkbenchQuickNav title="Quick Nav" items={QUICKNAV} />
           <WorkbenchTodo title="To-Do" items={TODOS} />
-          <AnalysisChartCard title="Visit Source">
-            <EchartsUI option={SOURCE_OPTION} />
-          </AnalysisChartCard>
         </div>
       </div>
     </div>
