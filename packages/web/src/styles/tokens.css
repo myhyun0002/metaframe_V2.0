@@ -74,7 +74,9 @@
   --color-ink-2: hsl(var(--ink-2)); /* 데이터·헤더 라벨(#4B4D55) */
   --color-ink-4: hsl(var(--ink-4)); /* 비활성·캐럿·플레이스홀더(#C7CAD1) */
   --color-info: hsl(var(--info)); /* 차트 info(#4C8DFF) */
+  --color-info-weak: hsl(var(--info-weak)); /* 통계카드 info 아이콘 타일 배경(#E7F0FF) */
   --color-teal: hsl(var(--teal)); /* 차트 teal(#14B8A6) */
+  --color-teal-weak: hsl(var(--teal-weak)); /* 통계카드 teal 아이콘 타일 배경(#E7FAF5) */
   --color-cyan: hsl(var(--cyan)); /* 차트 cyan(#22D3EE) */
   --color-destructive-weak: hsl(var(--destructive-weak)); /* 삭제 soft 배경(#FDECEA) */
 
@@ -92,6 +94,11 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* 시안 v2 컴포넌트 radius(additive) — 기본 radius 슬라이더에 비례 연동되도록 파생값으로 둔다.
+     card=18(패널·카드·검색바)·control=12(버튼·입력·탭 트리거)·tile=11(아이콘 타일·헤더 위젯). */
+  --radius-card: calc(var(--radius) + 10px);
+  --radius-control: calc(var(--radius) + 4px);
+  --radius-tile: calc(var(--radius) + 3px);
 }
 
 /*
@@ -135,8 +142,10 @@
    * size 는 rem 기반이라 글자 크기 슬라이더(--font-size-base)에 비례 연동된다(死메타0). weight 는 별 토큰.
    * 소비는 .type-* 유틸 클래스(아래 @layer)로 — size+weight+letter-spacing 을 한 번에 적용한다.
    */
-  --type-title-size: 1.25rem; /* 20px@16 — 페이지/카드/KPI 제목 */
+  --type-title-size: 1.25rem; /* 20px@16 — 페이지 제목·KPI 숫자·다이얼로그/토스트 제목 표제 */
   --type-title-weight: 800;
+  --type-section-size: 1.0625rem; /* 17px — 카드/섹션 제목(통계카드·차트 카드 제목) */
+  --type-section-weight: 700;
   --type-header-size: 0.8125rem; /* 13px — 그리드 헤더 라벨·페이지네이션 */
   --type-header-weight: 700;
   --type-cell-key-size: 0.875rem; /* 14px — 그리드 셀 핵심값·코드 */
@@ -216,7 +225,9 @@
   --ink-2: 228 6% 31%; /* #4B4D55 — 데이터·헤더 라벨 */
   --ink-4: 222 10% 80%; /* #C7CAD1 — 비활성·캐럿·플레이스홀더 */
   --info: 218 100% 65%; /* #4C8DFF — 차트 info */
+  --info-weak: 219 100% 95%; /* #E7F0FF — 통계카드 info 아이콘 타일 */
   --teal: 173 80% 40%; /* #14B8A6 — 차트 teal */
+  --teal-weak: 158 56% 94%; /* #E7FAF5 — 통계카드 teal 아이콘 타일 */
   --cyan: 187 85% 53%; /* #22D3EE — 차트 cyan */
   --destructive-weak: 6 80% 96%; /* #FDECEA — 삭제 soft 배경 */
 
@@ -291,7 +302,9 @@
   --ink-2: 0 0% 85%; /* 데이터·헤더 라벨(다크) */
   --ink-4: 240 5% 45%; /* 비활성·캐럿·플레이스홀더(다크) */
   --info: 218 90% 68%; /* 차트 info(다크에서 살짝 밝게) */
+  --info-weak: 218 50% 16%; /* 통계카드 info 아이콘 타일(다크) */
   --teal: 173 70% 45%; /* 차트 teal(다크) */
+  --teal-weak: 168 40% 14%; /* 통계카드 teal 아이콘 타일(다크) */
   --cyan: 187 75% 58%; /* 차트 cyan(다크) */
   --destructive-weak: 6 40% 16%; /* 삭제 soft 배경(다크) */
 }
@@ -322,6 +335,11 @@
     font-size: var(--type-title-size);
     font-weight: var(--type-title-weight);
     letter-spacing: -0.02em;
+  }
+  .type-section {
+    font-size: var(--type-section-size);
+    font-weight: var(--type-section-weight);
+    letter-spacing: -0.01em;
   }
   .type-header {
     font-size: var(--type-header-size);

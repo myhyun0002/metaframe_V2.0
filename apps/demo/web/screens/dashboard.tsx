@@ -9,8 +9,8 @@ import {
   areaChartOption,
   barChartOption,
   donutChartOption,
+  pieChartOption,
   radarChartOption,
-  roseChartOption,
 } from '@metaframe/web/lib/charts/options';
 
 /**
@@ -45,41 +45,42 @@ const VISITS_OPTION = barChartOption(
   [3000, 2000, 3300, 5000, 3200, 4200, 3200, 4800, 4100, 5200, 3900, 4600],
 );
 
-// 레이더 차트(채널 비교) — 6축 두 계열.
+// 레이더 차트(채널 비교) — 6축 두 계열. 색은 시안 팔레트(blue·violet).
 const RADAR_OPTION = radarChartOption(
   [
     { name: 'Web' },
-    { name: 'Mobile' },
-    { name: 'Tablet' },
-    { name: 'Desktop' },
-    { name: 'API' },
     { name: 'Other' },
+    { name: 'API' },
+    { name: 'Email' },
+    { name: 'Tablet' },
+    { name: 'Mobile' },
   ],
   [
-    { name: 'Visits', color: '#b6a2de', value: [90, 50, 86, 40, 50, 20] },
-    { name: 'Trend', color: '#5ab1ef', value: [70, 75, 70, 76, 20, 85] },
+    { name: 'Visits', color: '#4C8DFF', value: [90, 50, 40, 60, 86, 50] },
+    { name: 'Trend', color: '#7B2DF5', value: [70, 75, 20, 40, 70, 76] },
   ],
 );
 
-// 도넛 차트(유입 채널 구성).
+// 도넛 차트(유입 채널 구성) — 시안 범례(Direct/Search/Social/Referral/Other).
 const SOURCE_OPTION = donutChartOption([
-  { name: 'Search', value: 1048 },
-  { name: 'Direct', value: 735 },
-  { name: 'Email', value: 580 },
-  { name: 'Referral', value: 484 },
+  { name: 'Direct', value: 30 },
+  { name: 'Search', value: 22 },
+  { name: 'Social', value: 20 },
+  { name: 'Referral', value: 16 },
+  { name: 'Other', value: 12 },
 ]);
 
-// 로즈 차트(카테고리 비중).
-const CATEGORY_OPTION = roseChartOption([
-  { name: 'Category A', value: 500 },
-  { name: 'Category B', value: 310 },
-  { name: 'Category C', value: 274 },
-  { name: 'Category D', value: 400 },
+// 꽉 찬 파이(카테고리 비중) — 시안 Category Share 의 conic 대응.
+const CATEGORY_OPTION = pieChartOption([
+  { name: 'Category A', value: 42 },
+  { name: 'Category B', value: 20 },
+  { name: 'Category C', value: 18 },
+  { name: 'Category D', value: 20 },
 ]);
 
 export default function DashboardScreen() {
   return (
-    <div className="flex flex-col gap-4 overflow-auto">
+    <div className="flex flex-col gap-[18px] overflow-auto">
       <AnalysisOverview items={OVERVIEW} />
 
       <AnalysisChartsTabs
@@ -97,7 +98,7 @@ export default function DashboardScreen() {
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-3">
         <AnalysisChartCard title="Channels">
           <EchartsUI option={RADAR_OPTION} />
         </AnalysisChartCard>

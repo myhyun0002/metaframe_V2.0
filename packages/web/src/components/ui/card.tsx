@@ -23,7 +23,7 @@ function Card({
   return (
     <div
       className={cn(
-        'rounded-lg border border-border bg-card text-card-foreground shadow-sm',
+        'rounded-card border border-border bg-card text-card-foreground shadow-sm',
         interactive &&
           'transition-[transform,box-shadow] duration-(--duration-base) ease-soft hover:-translate-y-0.5 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0',
         className,

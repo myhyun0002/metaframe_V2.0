@@ -22,8 +22,8 @@ export function AnalysisChartsTabs({ tabs }: { tabs: ChartTab[] }) {
   const current = tabs.find((t) => t.value === active) ?? tabs[0];
 
   return (
-    <Card className="w-full px-4 pb-5 pt-3">
-      <div className="flex items-center gap-1 border-b border-border">
+    <Card className="w-full px-6 pb-5 pt-5">
+      <div className="flex items-center gap-6 border-b border-line-soft">
         {tabs.map((tab) => {
           const on = tab.value === active;
           return (
@@ -32,10 +32,10 @@ export function AnalysisChartsTabs({ tabs }: { tabs: ChartTab[] }) {
               type="button"
               onClick={() => setActive(tab.value)}
               className={cn(
-                '-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+                '-mb-px border-b-2 pb-3 text-sm transition-colors',
                 on
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
+                  ? 'border-primary font-bold text-primary'
+                  : 'border-transparent font-semibold text-muted-foreground hover:text-foreground',
               )}
             >
               {tab.label}

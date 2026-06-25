@@ -16,10 +16,10 @@ export function AnalysisChartCard({
 }) {
   return (
     <Card className={className}>
-      <CardHeader>
-        <CardTitle className="text-xl">{title}</CardTitle>
+      <CardHeader className="px-6 pb-2 pt-5">
+        <CardTitle className="type-section">{title}</CardTitle>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="px-6 pb-5">{children}</CardContent>
     </Card>
   );
 }

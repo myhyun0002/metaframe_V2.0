@@ -11,9 +11,9 @@ import { echarts } from '@metaframe/web/components/charts/echarts-core';
  * 운영: 마운트 시 init, 옵션이 바뀌면 setOption(notMerge), 언마운트 시 dispose. 데이터는 호출측이 props 로 넣는다.
  */
 
-// 시안 차트 팔레트 토큰 — 이 순서로 차트 계열 색이 돈다(info·violet·teal·cyan·primary). canvas 는 CSS 변수를
-// 못 읽어, 런타임에 getComputedStyle 로 HSL 채널 토큰을 읽어 hsl() 문자열로 만들어 옵션에 주입한다(테마/다크 추종).
-const PALETTE_TOKENS = ['--info', '--violet', '--teal', '--cyan', '--primary'];
+// 시안 차트 팔레트 토큰 — 이 순서로 차트 계열 색이 돈다(primary·teal·violet·cyan·info·시안 도넛 순서). canvas 는
+// CSS 변수를 못 읽어, 런타임에 getComputedStyle 로 HSL 채널 토큰을 읽어 hsl() 문자열로 만들어 옵션에 주입한다(테마/다크 추종).
+const PALETTE_TOKENS = ['--primary', '--teal', '--violet', '--cyan', '--info'];
 
 /** 현재 테마의 차트 팔레트(hsl 문자열 배열)를 토큰에서 읽어 만든다 — 다크/프리셋 전환마다 다시 읽힌다. */
 function readChartPalette(): string[] {

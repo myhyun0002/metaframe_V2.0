@@ -9,9 +9,9 @@ import type { EChartsOption } from 'echarts';
  * 운영: 순수 함수 — 같은 입력이면 같은 옵션. donut/rose 는 진입 애니에 난수 지연을 써 클라에서만 호출한다(함수 옵션).
  */
 
-/** 차트 공통 색 팔레트 — 파이/도넛/로즈 조각과 레이더 계열 색. 시안 팔레트(info·violet·teal·cyan) 고정값과 일치.
+/** 차트 공통 색 팔레트 — 파이/도넛/로즈 조각과 레이더 계열 색. 시안 도넛 팔레트(primary·teal·violet·cyan) 순서와 일치.
  *  canvas 가 CSS 변수를 못 읽는 명시 색 사용처용 정적 폴백이고, 계열이 색을 안 주면 EchartsUI 가 토큰을 읽어 주입한다(테마 추종). */
-export const CHART_PALETTE = ['#4C8DFF', '#7B2DF5', '#14B8A6', '#22D3EE'];
+export const CHART_PALETTE = ['#2F6BFF', '#14B8A6', '#7B2DF5', '#22D3EE'];
 
 /** 면적(라인+면) 차트의 한 계열 — 이름·색·시계열 값. */
 export interface AreaSeries {
@@ -112,6 +112,29 @@ export function donutChartOption(items: PieItem[]): EChartsOption {
         label: { show: false, position: 'center' },
         labelLine: { show: false },
         avoidLabelOverlap: false,
+        emphasis: { label: { show: true, fontSize: 12, fontWeight: 'bold' } },
+        animationType: 'scale',
+        animationEasing: 'exponentialInOut',
+        animationDelay: () => Math.random() * 100,
+        data: items,
+      },
+    ],
+  };
+}
+
+/** 꽉 찬 파이 차트 — 가운데 구멍 없는 원형 비중(시안 Category Share 의 conic 대응). 하단 범례 동반. */
+export function pieChartOption(items: PieItem[]): EChartsOption {
+  return {
+    legend: { bottom: '2%', left: 'center' },
+    tooltip: { trigger: 'item' },
+    color: CHART_PALETTE,
+    series: [
+      {
+        type: 'pie',
+        radius: '68%',
+        center: ['50%', '46%'],
+        label: { show: false },
+        labelLine: { show: false },
         emphasis: { label: { show: true, fontSize: 12, fontWeight: 'bold' } },
         animationType: 'scale',
         animationEasing: 'exponentialInOut',
