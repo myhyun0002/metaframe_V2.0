@@ -1,6 +1,6 @@
 # 0117 — 사진→AI 분석 화면 (범용 비전 분석 메커니즘 · raw fetch · 파일 업로드)
 
-상태: **설계(코드 0)** · 관련 스펙 [2026-06-25-mobile-detail-polish-and-photo-ai](../specs/2026-06-25-mobile-detail-polish-and-photo-ai.md) ·
+상태: **구현 완료(2026-06-25·p1 VisionModule·p2 화면)** · 관련 스펙 [2026-06-25-mobile-detail-polish-and-photo-ai](../specs/2026-06-25-mobile-detail-polish-and-photo-ai.md) ·
 선행 [ADR 0113](0113-mobile-app-framework-ionic-react.md)(모바일 셸)·[ADR 0116](0116-mobile-app-visual-redesign-and-tab-nav.md)(모바일 비주얼)
 공개 계약(§8.3): `@metaframe/backend` exports(`VisionModule`)·새 HTTP `POST /vision/analyze`·`api_credential` provider `anthropic`·`@metaframe/app` 클라이언트 helper — **전부 additive(신규 표면)**
 

@@ -1,5 +1,8 @@
 # 모바일 앱 디테일 마감(시안 픽셀) + 사진→AI 분석 화면 (신규)
 
+> **상태: 구현 완료(2026-06-25)** — s1·s2(디테일 마감 D1~D12)·p1(VisionModule 백엔드)·p2(사진→AI 화면) 완주.
+> 게이트 green·preview(:4002·CDP) 런타임 확인. 시안 01~07 픽셀 미감 대조는 사용자 몫(§5.2). 커밋 e3ed404·98fcb60·aa7674c·784a471.
+
 > **설계(코드 0)** · 시각 SSOT = `design_handoff_mobile_shell/`(README + `App Redesign.dc.html` 7화면 픽셀 마크업).
 > 시안이 항상 우선 — 재해석·변형·"개선" 금지(fidelity 최우선·시안 README §0).
 > 관련: [ADR 0116](../decisions/0116-mobile-app-visual-redesign-and-tab-nav.md)(모바일 비주얼·이 스펙이 더 충실히 실행) ·
