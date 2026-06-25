@@ -18,3 +18,8 @@ import { TypeOrmCredentialStore } from './out/persistence/typeorm-credential-sto
   exports: [CREDENTIAL_STORE],
 })
 export class CredentialModule {}
+
+// 다른 모듈이 CredentialStore 를 주입받을 때 쓰는 공개 토큰·타입 — .module.ts 가 모듈 간 공개 조립 지점이라
+// 여기서 re-export 한다(내부 도메인 경로 직접 import 대신·모듈 경계 규칙 준수). 키 값은 런타임에만 읽는다.
+export { CREDENTIAL_STORE } from '../domain/port/out/credential-store';
+export type { CredentialStore } from '../domain/port/out/credential-store';

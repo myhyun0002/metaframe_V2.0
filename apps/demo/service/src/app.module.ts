@@ -8,6 +8,7 @@ import {
   JobModule,
   PlatformModule,
   QueryExposureModule,
+  VisionModule,
 } from '@metaframe/backend';
 import { DemoActionRegistrar } from './demo-actions';
 import { DemoHeartbeatJob } from './demo-jobs';
@@ -40,6 +41,8 @@ import { buildDemoDataSourceOptions } from './demo-db';
     JobModule,
     // 쿼리 화면 노출(opt-in) — 등록된 (조인) 쿼리를 GET /query/:name 표준 그리드로. 데모 표본(sample_orders)이 등록된다.
     QueryExposureModule,
+    // 비전 분석(opt-in) — POST /vision/analyze. anthropic 키가 있으면 실연동, 없으면 mock+키 안내(사진→AI 데모 화면).
+    VisionModule,
     // 노출 쿼리 표본 엔티티(sample_order·sample_customer) — forFeature 로 메인 DataSource 합류(synchronize 가 테이블 생성).
     TypeOrmModule.forFeature(DEMO_QUERY_ENTITIES),
   ],

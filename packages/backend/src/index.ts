@@ -112,6 +112,15 @@ export type {
   ExposedQueryPage,
 } from './platform/query-exposure/domain/model/exposed-query';
 
+// 비전 분석 — 이미지 한 장을 AI 비전 모델에 보내 분석 텍스트를 받는 범용 메커니즘(opt-in·additive). 소비측이
+// 모듈을 import 하면 POST /vision/analyze 가 켜진다. 키가 있으면 실연동, 없으면 mock+키 안내(死메타 회피).
+export { VisionModule } from './platform/vision/adapter/vision.module';
+export { VISION_ANALYZER } from './platform/vision/domain/port/out/vision-analyzer';
+export type { VisionAnalyzer } from './platform/vision/domain/port/out/vision-analyzer';
+export { ANALYZE_IMAGE_USE_CASE } from './platform/vision/application/port/in/analyze-image.use-case';
+export type { AnalyzeImageUseCase } from './platform/vision/application/port/in/analyze-image.use-case';
+export type { VisionInput, VisionResult } from './platform/vision/domain/model/vision';
+
 // 시드 헬퍼 — 멱등 화면/공통코드/동적 엔티티/인증 시드. 서비스 시드 스크립트가 조립해 호출한다.
 export {
   GRID_BUTTONS,
