@@ -64,6 +64,13 @@ export function TabBar() {
     return () => ro.disconnect();
   }, [ordered.length]);
 
+  // 활성 탭이 바뀌거나 탭이 늘어 넘치면 그 탭이 보이도록 스크롤한다 — 오른쪽 끝에 있는 활성 탭도
+  // 왼쪽 탭들을 밀어 항상 화면에 들어온다(넘쳐서 잘려 안 보이던 문제 해소).
+  React.useEffect(() => {
+    const el = scrollRef.current?.querySelector<HTMLElement>('[data-active-tab="true"]');
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [tabs.activeKey, ordered.length]);
+
   // 휠 세로 → 가로 스크롤(vben: deltaY*3).
   function onWheel(e: React.WheelEvent) {
     if (scrollRef.current) scrollRef.current.scrollBy({ left: e.deltaY * 3 });
@@ -107,7 +114,7 @@ export function TabBar() {
   }, []);
 
   return (
-    <div className="flex h-[46px] shrink-0 items-end gap-1 border-b border-border bg-tab-bar px-2">
+    <div className="flex h-[46px] shrink-0 items-end gap-1 bg-tab-bar px-2">
       {/* 왼쪽 스크롤 버튼 — 넘칠 때만 */}
       {overflow && (
         <button
@@ -122,7 +129,7 @@ export function TabBar() {
 
       {/* 탭 스크롤 영역 — 탭은 바 바닥에 정렬(active탭이 콘텐츠와 이어진 흰 카드처럼 떠 보이게) */}
       <div ref={scrollRef} onWheel={onWheel} className="flex flex-1 items-end overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
-        <div ref={listRef} className="flex w-max items-end gap-1">
+        <div ref={listRef} className="flex w-max items-end">
           {ordered.map((tab, i) => (
             <TabItemView
               key={tab.key}
@@ -202,7 +209,7 @@ export function TabBar() {
   );
 }
 
-/** 시안 pill 탭 한 개 — 회색 바 위에 떠 있는 카드. 활성=흰 배경·상단 둥근 모서리·테두리·포인트 700, 비활성=투명. */
+/** 크롬 스타일 탭 한 개 — 회색 바 위에 떠 있는 카드. 활성=흰 배경·상단 둥근 모서리·양쪽 하단 곡선으로 바닥과 연결·포인트 700, 비활성=투명. */
 function TabItemView({
   tab,
   active,
@@ -222,6 +229,7 @@ function TabItemView({
 }) {
   return (
     <div
+      data-active-tab={active ? 'true' : undefined}
       className={cn(
         // tab-item/affix-tab = SortableJS 드래그 단위·고정 탭 식별 클래스(드래그 로직이 셀렉터로 쓴다).
         'tab-item group relative flex select-none items-end',
@@ -234,10 +242,11 @@ function TabItemView({
     >
       <div
         className={cn(
-          'relative flex h-9 items-center gap-2 rounded-t-[9px] pl-3.5 pr-2.5 transition-colors',
-          // 활성=흰 카드(상단 둥근·테두리·아래로 1px 내려 바 보더를 덮어 콘텐츠와 이어진 느낌)+포인트 700
+          'relative flex h-9 items-center gap-2 rounded-t-[10px] pl-3.5 pr-2.5 transition-colors',
+          // 활성=흰 카드가 위로 떠오르고 양쪽 하단 곡선(chrome-tab-active)으로 탭바 바닥과 이어진다(크롬 탭 동형).
+          // 아래로 1px 내려(-mb-px) 탭바 하단 보더를 덮어 콘텐츠와 끊김 없이 연결하고, 포인트색 700 으로 강조한다.
           active
-            ? 'z-[1] -mb-px border border-b-0 border-border bg-background text-primary font-bold'
+            ? 'chrome-tab-active z-[1] -mb-px bg-background text-primary font-bold'
             : 'text-muted-foreground hover:bg-background/50',
         )}
       >
