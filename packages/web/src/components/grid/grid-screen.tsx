@@ -115,9 +115,13 @@ export async function GridScreen({ meta, searchParams }: TemplateProps) {
   const { menu } = meta;
 
   // 본문 상단에 페이지 제목(메뉴명)을 두지 않는다 — 현재 위치는 탭바·브레드크럼이 알린다(vben main 동형).
-  // 그리드가 콘텐츠 영역 높이를 통째로 채우고 내부에서만 스크롤한다(외부 스크롤 0·sticky 헤더는 Grid 안에서).
+  // 그리드가 콘텐츠 영역을 가장자리까지 통째로 채우고 내부에서만 스크롤한다(외부 스크롤 0·sticky 헤더는 Grid 안에서).
+  // 셸 콘텐츠 래퍼의 공통 패딩(p-6·24px)을 그리드 화면에서만 상쇄한다(대시보드·워크스페이스는 p-6 유지):
+  //  -m-6 으로 사방 24px 를 당기고, h-[calc(100%+3rem)] 로 높이를 상하 패딩(48px)만큼 키워 콘텐츠 영역을
+  //  빈틈없이 채운다 — h-full(패딩 제외 높이)만 쓰면 위·아래 패딩 폭만큼 빈 여백이 남기 때문이다.
+  //  master-detail 도 이 안에 있어 한 번에 적용된다.
   return (
-    <div className="h-full min-h-0">
+    <div className="-m-6 h-[calc(100%_+_3rem)] min-h-0">
       {meta.details.length > 0 ? (
         <MasterDetail
           layout={menu.detailLayout}

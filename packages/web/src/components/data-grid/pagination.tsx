@@ -53,8 +53,8 @@ export function DataGridPagination({
   hidePageSize = false,
 }: DataGridPaginationProps) {
   return (
-    // 좌/우 분리 없이 우측 한 덩어리로: 총 N건 · 페이지당 · n/m 페이지 · 번호 페이저(한 곳만 보면 됨)
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-4">
+    // 좌/우 분리 없이 그리드 폭 중앙 한 덩어리로: 총 N건 · 페이지당 · n/m 페이지 · 번호 페이저(한 곳만 보면 됨)
+    <div className="flex shrink-0 flex-wrap items-center justify-center gap-4">
       <span className="type-meta tabular-nums text-muted-foreground">
         {messages.grid.count(total)}
       </span>
@@ -65,7 +65,7 @@ export function DataGridPagination({
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-[34px] rounded-md border border-field-line bg-background px-3 type-header text-ink-2 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-[34px] rounded-md border border-field-line bg-background px-3 type-header text-ink-2 transition-colors hover:border-primary/40 focus-ring"
             aria-label={messages.grid.pageSizeLabel}
           >
             {pageSizeOptions.map((n) => (

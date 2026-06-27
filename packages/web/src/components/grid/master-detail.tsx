@@ -74,8 +74,10 @@ export function MasterDetail({
   const detailFlex = detailGrow(splitRatio, details.length);
 
   return (
+    // master 와 detail 을 하나의 흰 표면(bg-card) 위에 나란히 그린다 — 패널 사이 간격·구분선 없이 일반 단일
+    // 그리드 화면과 같은 연속된 배경으로 보인다(좌/우 또는 상/하 배치는 LAYOUT_FLEX 로 정한다).
     <div
-      className={cn('flex h-full min-h-0 gap-4', LAYOUT_FLEX[layout ?? ''] ?? 'flex-col')}
+      className={cn('flex h-full min-h-0 bg-card', LAYOUT_FLEX[layout ?? ''] ?? 'flex-col')}
       data-detail-layout={layout ?? 'top-bottom'}
     >
       <div className="min-h-0 min-w-0 flex-1" style={{ flexGrow: masterFlex }}>

@@ -356,7 +356,8 @@ export function MenuBuilder({
   // 페이지 제목·설명은 두지 않는다(현재 위치는 탭바·브레드크럼이 알린다 — 표준 화면 동형). 로딩/에러는 같은
   // 카드 골격으로 안내한다(§7.5·§7.6).
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    // 셸 콘텐츠 패딩(p-6)을 상쇄해 메뉴 목록도 표준 그리드 화면처럼 가장자리까지 꽉 채운다(grid-screen 동형).
+    <div className="-m-6 flex h-[calc(100%_+_3rem)] min-h-0 flex-col">
       {confirmDialog}
       {error ? (
         <ListStateCard>
@@ -379,7 +380,7 @@ export function MenuBuilder({
 /** 목록 로딩/에러 자리 — 표준 그리드 카드와 같은 크롬으로 중앙 안내를 띄운다(빈 화면 금지·§7.5). */
 function ListStateCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-3 rounded-md border border-border bg-card p-3 text-center shadow-sm">
+    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-3 bg-card p-3 text-center">
       {children}
     </div>
   );
