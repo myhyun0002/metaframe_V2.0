@@ -46,18 +46,18 @@ const DEFAULT_CUSTOM_HEX = '#006be6';
 /** 선택된 토글에 §7.3 또렷 스타일(연블루 틴트+테두리+읽히는 글자), 아닌 건 중립. */
 function toggleClass(active: boolean): string {
   return cn(
-    'inline-flex items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors',
+    'inline-flex h-[42px] items-center justify-center gap-1.5 rounded-[12px] border px-3 text-sm transition-colors',
     active
-      ? 'border-primary bg-primary/10 font-medium text-foreground'
-      : 'border-input bg-background text-muted-foreground hover:bg-muted',
+      ? 'border-transparent bg-accent-weak font-bold text-primary'
+      : 'border-input bg-background font-semibold text-ink-2 hover:bg-muted',
   );
 }
 
-/** 섹션 한 덩이 — 라벨 + 컨트롤. */
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
+/** 섹션 한 덩이 — 라벨(시안: 13/700 ink-2) + 컨트롤. 라벨은 ReactNode 라 우측 값(글자 크기 등)도 실을 수 있다. */
+function Section({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="space-y-2">
-      <div className="text-sm font-medium text-foreground">{label}</div>
+    <div className="space-y-2.5">
+      <div className="type-header text-ink-2">{label}</div>
       {children}
     </div>
   );
@@ -75,14 +75,14 @@ export function ThemeDrawer() {
   return (
     <Dialog>
       <DialogTrigger
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground transition-colors hover:bg-muted focus-ring"
         aria-label={messages.theme.open}
       >
         <Palette className="h-4 w-4" />
       </DialogTrigger>
       <DialogContent side="right" className="flex flex-col gap-0 p-0">
         <div className="border-b px-5 py-4">
-          <DialogTitle className="text-base font-semibold">{messages.theme.title}</DialogTitle>
+          <DialogTitle className="type-title">{messages.theme.title}</DialogTitle>
           <DialogDescription className="mt-1 text-sm text-muted-foreground">
             {messages.theme.description}
           </DialogDescription>
@@ -121,7 +121,7 @@ export function ThemeDrawer() {
                     aria-pressed={active}
                     onClick={() => setTheme({ builtinType: preset.type as BuiltinThemeType })}
                     className={cn(
-                      'flex h-8 w-8 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition-shadow',
+                      'flex size-[34px] items-center justify-center rounded-full ring-offset-2 ring-offset-background transition-transform hover:scale-110',
                       active && 'ring-2 ring-primary',
                     )}
                     style={{ backgroundColor: `hsl(${preset.color})` }}
@@ -156,8 +156,15 @@ export function ThemeDrawer() {
             />
           </Section>
 
-          {/* 글자 크기 */}
-          <Section label={`${messages.theme.fontSize} · ${preferences.fontSize}px`}>
+          {/* 글자 크기 — 라벨 좌측, 현재 값은 우측에 포인트색으로 강조(시안). */}
+          <Section
+            label={
+              <span className="flex items-center justify-between">
+                {messages.theme.fontSize}
+                <span className="text-primary">{preferences.fontSize}px</span>
+              </span>
+            }
+          >
             <input
               type="range"
               min={FONT_SIZE_MIN}

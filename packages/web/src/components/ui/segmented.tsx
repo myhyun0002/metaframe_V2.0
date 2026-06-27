@@ -43,13 +43,13 @@ export function Segmented<T extends string | number>({
 
   return (
     <div
-      className={cn('relative grid w-full rounded-md bg-accent p-1', className)}
+      className={cn('relative grid w-full rounded-[13px] bg-accent p-1', className)}
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
     >
       {/* 슬라이딩 인디케이터 — 활성 칸 위로 미끄러진다(칸 너비 = (트랙폭 - 좌우 패딩) / 칸 수) */}
       <span
         aria-hidden
-        className="absolute inset-y-1 left-1 z-0 rounded-md bg-background shadow-sm transition-transform duration-(--duration-base)"
+        className="absolute inset-y-1 left-1 z-0 rounded-[10px] bg-background shadow-sm transition-transform duration-(--duration-base)"
         style={{
           width: `calc((100% - 0.5rem) / ${count})`,
           transform: `translateX(calc(${activeIndex} * 100%))`,
@@ -64,8 +64,8 @@ export function Segmented<T extends string | number>({
             onClick={() => onValueChange(option.value)}
             aria-pressed={active}
             className={cn(
-              'relative z-10 inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1 text-sm font-medium whitespace-nowrap transition-colors',
-              active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+              'relative z-10 inline-flex h-[38px] items-center justify-center gap-1.5 rounded-[10px] px-3 text-sm whitespace-nowrap transition-colors',
+              active ? 'font-bold text-foreground' : 'font-semibold text-muted-foreground hover:text-foreground',
             )}
           >
             {option.label}
