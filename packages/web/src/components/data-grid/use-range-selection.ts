@@ -74,6 +74,26 @@ export function useRangeSelection({
     setSel(null);
   }, [resetKey]);
 
+  // 그리드 바깥을 누르면(pointerdown) 선택을 해제한다 — 셀을 고른 뒤 다른 곳을 클릭하면 활성/범위가
+  // 자연스럽게 풀린다(엑셀에서 시트 밖을 클릭하면 선택이 풀리는 것과 동형). 컨테이너 안(셀·헤더·페이저)과
+  // 포털로 떠 있는 편집 위젯(드롭다운·룩업/값선택 모달·달력 팝오버)은 유지해, 편집 중 드롭다운을 고를 때
+  // 활성 셀이 풀려 편집이 끊기지 않게 한다(포털은 그리드 밖 DOM 이지만 편집 맥락이다).
+  React.useEffect(() => {
+    function onDocPointerDown(e: PointerEvent) {
+      const el = containerRef.current;
+      const target = e.target as HTMLElement | null;
+      if (!el || !target) return;
+      // 포털로 떠 있는 편집 위젯(드롭다운·룩업/값선택 모달·달력 팝오버)은 편집 맥락이라 유지.
+      if (target.closest('[data-radix-popper-content-wrapper],[role="dialog"],[role="menu"],[role="listbox"]')) return;
+      // 셀(td)·헤더(th)·인터랙티브(버튼·입력·페이저) 클릭만 선택을 유지한다 — 그리드 안이라도 그 사이
+      // 빈 영역(행 아래 여백 등)을 누르면 그리드 밖을 누른 것과 똑같이 선택을 해제한다(더 자연스럽게).
+      if (target.closest('td[data-row],th,button,a,input,select,textarea,label,[role="button"]')) return;
+      setSel(null);
+    }
+    document.addEventListener('pointerdown', onDocPointerDown);
+    return () => document.removeEventListener('pointerdown', onDocPointerDown);
+  }, []);
+
   const clampPos = React.useCallback((pos: CellPos): CellPos => {
     const { rowCount: rc, colCount: cc, colOffset: off } = cfg.current;
     return {

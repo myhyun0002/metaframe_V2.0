@@ -27,7 +27,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       className={cn(
         'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm',
-        'placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+        'placeholder:text-muted-foreground focus-ring',
         'disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
         className,
       )}
@@ -77,9 +77,10 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       className={cn(
-        'relative flex w-full cursor-pointer select-none items-center rounded-[9px] py-1.5 pl-2 pr-8 text-sm outline-none transition-[color,background-color,transform] ease-ios',
-        // hover/포커스=연한 중립(line-soft)+살짝 확대(시안 scale1.04)·선택=포인트 틴트(accent-weak)+포인트 글자(솔리드 채움 아님 §7.3)
-        'focus:bg-line-soft focus:text-foreground data-[highlighted]:scale-[1.04] data-[state=checked]:bg-accent-weak data-[state=checked]:font-bold data-[state=checked]:text-primary',
+        'relative flex w-full cursor-pointer select-none items-center rounded-[9px] py-1.5 pl-2 pr-8 text-sm outline-none transition-colors',
+        // hover/포커스=연한 중립(line-soft) 배경. 확대(scale)는 쓰지 않는다 — 드롭다운(overflow-hidden) 안에서
+        // 항목이 커지면 양옆이 잘리기 때문. 선택=포인트 틴트(accent-weak)+포인트 글자(솔리드 채움 아님 §7.3).
+        'focus:bg-line-soft focus:text-foreground data-[highlighted]:bg-line-soft data-[highlighted]:text-foreground data-[state=checked]:bg-accent-weak data-[state=checked]:font-bold data-[state=checked]:text-primary',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}

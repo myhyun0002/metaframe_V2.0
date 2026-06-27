@@ -145,10 +145,10 @@ export function DateRangePicker({ from, to, onChange, id, ariaLabel }: DateRange
           aria-label={ariaLabel ?? messages.grid.search.dateRange.trigger}
           // 닫힘=중립 보더, 열림=포인트 1.5px 보더 + 옅은 포커스 헤일로(시안 트리거)
           className={cn(
-            'flex h-12 w-full items-center gap-2.5 rounded-xl border bg-background px-3.5 text-left transition-colors',
+            'flex h-11 w-full items-center gap-2 rounded-[12px] border bg-background px-3 text-left transition-[color,box-shadow,border-color]',
             open
-              ? 'border-primary shadow-[0_0_0_4px_hsl(var(--primary)/0.12)]'
-              : 'border-field-line hover:border-primary/40',
+              ? 'border-primary shadow-[inset_0_0_0_1.5px_hsl(var(--primary)),inset_0_0_0_4px_hsl(var(--primary)/0.10)]'
+              : 'border-field-line hover:border-field-line-hover',
           )}
         >
           <CalendarRange className="h-[17px] w-[17px] shrink-0 text-muted-foreground" />
@@ -265,7 +265,7 @@ const dualMonthClassNames = {
   week: 'flex',
   day: 'h-[38px] w-[38px] p-0 text-center',
   day_button:
-    'inline-flex h-[38px] w-[38px] items-center justify-center rounded-full text-[13.5px] transition-colors hover:bg-line-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'inline-flex h-[38px] w-[38px] items-center justify-center rounded-full text-[13.5px] transition-colors hover:bg-line-soft focus-ring',
   // 범위 사이 밴드 — 셀 전체에 옅은 포인트 틴트(연속 밴드), 글자는 진하게.
   range_middle: 'bg-accent-weak [&>button]:bg-transparent [&>button]:text-foreground [&>button]:hover:bg-transparent',
   // 시작/끝 — 포인트 원 + 흰 글자.
@@ -286,7 +286,7 @@ function CaptionDropdown({ options, value, onChange, 'aria-label': ariaLabel }: 
         value={value}
         onChange={onChange}
         aria-label={ariaLabel}
-        className="cursor-pointer appearance-none rounded-md border border-border bg-background py-1 pl-2.5 pr-6 type-cell-key transition-colors hover:bg-line-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="cursor-pointer appearance-none rounded-md border border-border bg-background py-1 pl-2.5 pr-6 type-cell-key transition-colors hover:bg-line-soft focus-ring"
       >
         {options?.map((option) => (
           <option key={option.value} value={option.value} disabled={option.disabled}>

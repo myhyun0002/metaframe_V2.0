@@ -63,14 +63,18 @@ const cellControl =
   'h-full min-h-9 w-full flex-1 rounded-none border-0 bg-transparent px-2 py-0 text-sm text-foreground shadow-none ' +
   'outline-none focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60';
 
-// 검색폼 텍스트/숫자 입력칸 공통 룩(시안 검색바) — h48·radius12·옅은 회색 테두리(field-line)·hover 시 옅은
-// 블루 테두리·포커스는 굵은 파란 링 대신 보더 색만 포인트로 바뀌는 은은한 처리(§7.3 흐릿/과강조 둘 다 회피).
-const searchInputCls =
-  'h-12 w-full rounded-[12px] border-field-line transition-colors hover:border-field-line-hover ' +
-  'focus-visible:border-primary focus-visible:ring-0 focus-visible:ring-offset-0';
+// 조회 검색칸 공통 룩(SSOT) — 텍스트·숫자 input 과 날짜·룩업·select "누르면 팝업" 트리거가 모두 같은
+// 높이(44)·radius(12)·옅은 테두리(field-line)·안쪽 포커스 호흡(focus-ring-inset)을 공유한다. 포커스는
+// 그리드 셀(cell-active)과 똑같이 안쪽 헤일로로 숨쉬어 셀·검색칸이 한 디자인으로 통일된다(모든 조회칸 동일).
+const searchFieldCls =
+  'h-11 w-full rounded-[12px] border-field-line hover:border-field-line-hover focus-ring-inset';
+// 텍스트/숫자 input — Input 프리미티브에 공통 룩(Input 의 바깥 focus-ring 를 안쪽 inset 호흡이 덮어쓴다).
+const searchInputCls = searchFieldCls;
+// 클릭형 트리거(날짜·룩업 등) — 공통 룩 + flex 레이아웃·테두리 두께·좌측 정렬.
+const searchTriggerCls = cn('flex items-center gap-2 border bg-background px-3 text-left text-sm', searchFieldCls);
 
 // 검증 위반 셀의 편집 위젯 표시 — 테두리·포커스 링을 위험색으로.
-const invalidRing = 'border-destructive focus-visible:ring-destructive';
+const invalidRing = 'border-destructive focus-ring-danger';
 
 // Radix Select 가 빈 문자열 value 를 금지하므로, "전체"(검색 안 함=빈값/필터 없음)를 표현하는 센티널.
 // 화면(트리거 value)↔실제 값(URL/onChange) 경계에서 ''(빈값)와 이 값을 양방향 매핑한다.
@@ -351,8 +355,7 @@ function DatePopover({
           type="button"
           aria-label={ariaLabel}
           className={cn(
-            'flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            searchTriggerCls,
             invalid && invalidRing,
             className,
           )}
@@ -422,7 +425,7 @@ function SearchBoolean(p: SearchRenderProps) {
       value={p.values[key] ? p.values[key] : ALL_VALUE}
       onValueChange={(v) => p.onChange(key, v === ALL_VALUE ? '' : v)}
     >
-      <SelectTrigger id={p.id}>
+      <SelectTrigger id={p.id} className={searchFieldCls}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -443,7 +446,7 @@ function SearchSelect(p: SearchRenderProps) {
       value={p.values[key] ? p.values[key] : ALL_VALUE}
       onValueChange={(v) => p.onChange(key, v === ALL_VALUE ? '' : v)}
     >
-      <SelectTrigger id={p.id}>
+      <SelectTrigger id={p.id} className={searchFieldCls}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -884,7 +887,7 @@ function SearchLookup(p: SearchRenderProps) {
   if (!src) {
     return (
       <div
-        className="flex h-10 items-center rounded-md border border-dashed border-input px-3 text-sm text-muted-foreground"
+        className="flex h-11 items-center rounded-[12px] border border-dashed border-input px-3 text-sm text-muted-foreground"
         title={messages.grid.lookup.notConfigured}
       >
         {messages.grid.lookup.notConfigured}
@@ -899,7 +902,7 @@ function SearchLookup(p: SearchRenderProps) {
         onClick={() => setOpen(true)}
         // lookup 검색칸 — 클릭하면 팝업이 뜨는 picker 다. 돋보기 아이콘을 오른쪽에 둬, 텍스트만 입력하는
         // 일반 검색칸과 구분되게 "여기를 누르면 팝업이 열린다"는 신호를 준다(텍스트는 왼쪽 정렬).
-        className="flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(searchTriggerCls, 'justify-between')}
       >
         <span className={cn('truncate', !value && 'text-muted-foreground')}>{value || p.placeholder}</span>
         <Search className="h-4 w-4 shrink-0 text-muted-foreground" />

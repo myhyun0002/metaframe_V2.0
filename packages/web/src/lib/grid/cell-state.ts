@@ -28,11 +28,10 @@ export function cellStateClass(fill: CellFill, sel: ShellCellState): string | un
   const classes: string[] = [];
   if (fill) classes.push(FILL_CLASS[fill]);
   else if (sel) classes.push('bg-cell-select'); // 범위선택 틴트 — 선택 전용 토큰(연블루=dirty 수정 전용이라 색으로 구분)
-  // 활성(앵커·편집) 셀 — 가는 포인트 보더(1.5px) + 살짝 둥근 모서리 + 바깥 옅은 헤일로(시안 인라인 편집
-  // 포커스링·1.5px #2F6BFF + 0 0 0 4px rgba blue .12·radius 10). 굵은 2px 링 대신 가늘게 떠 또렷하되 부담 없게.
-  // ring 은 --tw-ring-shadow, 헤일로는 ring-offset(--tw-ring-offset-shadow) 채널이라 dirty/error 의
-  // box-shadow(--tw-shadow)와 충돌 없이 합성된다(겹쳐도 셋 다 보인다).
-  if (sel === 'active')
-    classes.push('rounded-[10px] ring-[1.5px] ring-inset ring-primary ring-offset-4 ring-offset-[hsl(var(--primary)/0.12)]');
+  // 활성(편집) 셀 — 조회 input(.focus-ring)과 똑같은 "가는 실선 + 주위 헤일로"를 셀 안쪽(inset)에 그리고
+  // 부드럽게 번지게 한다(transition-shadow). inset 이라 셀 경계를 넘지 않아 인접 셀·그리드 overflow 에 잘리지
+  // 않는다(바깥 ring-offset 헤일로가 셀을 넘어가 잘리던 문제 해소). 편집 중엔 이 활성 보더가 fill 보더보다
+  // 우선 표시된다(같은 box-shadow 채널). 색은 토큰(--ring)만.
+  if (sel === 'active') classes.push('cell-active');
   return classes.length > 0 ? classes.join(' ') : undefined;
 }
