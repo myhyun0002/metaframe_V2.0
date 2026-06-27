@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "demo:web"],
+      "port": 4001,
+      "autoPort": false
+    },
+    {
+      "name": "demo-app",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "app:dev"],
+      "port": 4002,
+      "autoPort": false
+    }
+  ]
+}
