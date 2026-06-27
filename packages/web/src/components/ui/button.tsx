@@ -19,7 +19,7 @@ const buttonVariants = cva(
   // active: 눌린 티(살짝 축소+어둡게) — 모든 variant 공통 즉각 피드백
   // 전환에 box-shadow·transform 포함 — 호버 lift(살짝 떠오름)+버튼색 그림자가 부드럽게 든다(활성만·시안 §3).
   // 기본 굵기는 600(보조·취소). 채워진 1차 액션(default·destructive·soft-*)은 variant 에서 700 으로 올린다(시안).
-  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-[color,background-color,transform,box-shadow,filter] duration-(--duration-fast) ease-ios active:scale-[0.98] active:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-[color,background-color,transform,box-shadow,filter] duration-(--duration-fast) ease-ios active:scale-[0.98] active:brightness-95 focus-ring disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {

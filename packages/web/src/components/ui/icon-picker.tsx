@@ -78,7 +78,7 @@ export function IconPicker({
           aria-label={ariaLabel}
           className={cn(
             'flex h-10 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'focus-ring',
             className,
           )}
         >
@@ -123,7 +123,7 @@ export function IconPicker({
                     onClick={() => pick(key)}
                     className={cn(
                       'flex h-8 w-8 items-center justify-center rounded-md hover:bg-accent',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      'focus-ring',
                       // 현재 값 = 연한 틴트 + 또렷한 포인트 테두리(§7.3)
                       key === value && 'bg-primary/10 ring-2 ring-primary',
                     )}

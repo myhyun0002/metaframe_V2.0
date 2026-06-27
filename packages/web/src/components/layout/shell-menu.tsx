@@ -101,7 +101,7 @@ export function HeaderMenu({
 }
 
 const headerItemClass =
-  'inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus-ring';
 const headerItemActive = 'bg-accent text-foreground';
 
 function HeaderLinkItem({ link, active }: { link: NavLink; active: boolean }) {

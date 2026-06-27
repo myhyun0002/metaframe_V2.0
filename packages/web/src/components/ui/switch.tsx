@@ -35,7 +35,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex h-[1.15rem] w-8 shrink-0 items-center rounded-full border border-transparent shadow-sm transition-colors outline-none focus-ring disabled:cursor-not-allowed disabled:opacity-50',
         // 켜짐 = 포인트 컬러 트랙, 꺼짐 = 중립 입력 트랙
         checked ? 'bg-primary' : 'bg-input',
         className,

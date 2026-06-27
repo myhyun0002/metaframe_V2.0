@@ -148,17 +148,17 @@
   --type-title-size: 1.25rem; /* 20px@16 — 페이지 제목·KPI 숫자·다이얼로그/토스트 제목 표제 */
   --type-title-weight: 800;
   --type-section-size: 1.0625rem; /* 17px — 카드/섹션 제목(통계카드·차트 카드 제목) */
-  --type-section-weight: 700;
+  --type-section-weight: 800;
   --type-header-size: 0.8125rem; /* 13px — 그리드 헤더 라벨·페이지네이션 */
-  --type-header-weight: 700;
+  --type-header-weight: 800;
   --type-cell-key-size: 0.875rem; /* 14px — 그리드 셀 핵심값·코드 */
-  --type-cell-key-weight: 600;
+  --type-cell-key-weight: 700;
   --type-cell-sub-size: 0.875rem; /* 14px — 그리드 셀 보조값 */
-  --type-cell-sub-weight: 500;
+  --type-cell-sub-weight: 600;
   --type-label-size: 0.8125rem; /* 13px — 검색바·폼 필드 라벨 */
-  --type-label-weight: 600;
+  --type-label-weight: 700;
   --type-meta-size: 0.8125rem; /* 13px — 부가 텍스트·총건수·비활성 */
-  --type-meta-weight: 500;
+  --type-meta-weight: 600;
 }
 
 :root {
@@ -551,5 +551,110 @@
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/*
+ * 포커스 표현 단일 출처(SSOT) — 모든 input·버튼·체크박스·라디오·셀렉트·셀·메뉴·로그인 컨트롤의 포커스 룩을
+ * 여기 한 곳에서만 정의한다(§3.5 중복 정의 금지·§7.1 단일 출처). 가는 보더(포인트색)가 들어오고, 그 바깥
+ * 헤일로가 늘었다 줄었다 호흡한다(pulse). 색은 전부 var(--ring)/var(--destructive) — --ring 은 테마 엔진이
+ * 포인트 컬러로 런타임 주입하므로(apply-theme.ts) 테마색을 바꾸면 헤일로도 같이 바뀐다(하드코딩 0).
+ * prefers-reduced-motion 에선 파일 끝 전역 규칙이 애니를 즉시 안착시킨다(접근성).
+ */
+@layer components {
+  .focus-ring {
+    outline: 2px solid transparent; /* 강제 고대비 모드 폴백(시각 표현은 box-shadow) */
+    outline-offset: 2px;
+    transition: border-color var(--duration-fast) var(--ease-standard);
+  }
+  .focus-ring:focus-visible {
+    outline: none;
+    border-color: hsl(var(--ring)); /* 가는 보더가 포인트색으로(고정) */
+    animation: focus-halo 1.6s var(--ease-standard) infinite; /* 바깥 헤일로 pulse */
+  }
+  /* 검증 오류 변형 — 같은 pulse 를 위험색으로(입력 오류 셀·필드). */
+  .focus-ring-danger:focus-visible {
+    outline: none;
+    border-color: hsl(var(--destructive));
+    animation: focus-halo-danger 1.6s var(--ease-standard) infinite;
+  }
+  /* 그리드 활성(편집) 셀 — focus-ring 과 똑같은 pulse 헤일로를 셀 안쪽(inset)에 그린다. focus-visible 이 아닌
+     상태 클래스라 별도 유틸로 두되, keyframe(focus-halo-inset)·색(--ring)은 공유한다(통일·SSOT). */
+  .cell-active {
+    border-radius: var(--radius-sm);
+    animation: focus-halo-inset 1.6s var(--ease-standard) infinite;
+  }
+  /* 조회 검색칸 포커스 — 그리드 셀(cell-active)과 똑같이 안쪽(inset) 헤일로로 호흡한다(셀·검색칸 통일).
+     focus-ring(바깥 헤일로)과 달리 입력칸 경계 안쪽에 실선+헤일로를 그려, 옆 칸을 밀거나 넘지 않는다. */
+  .focus-ring-inset {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: border-color var(--duration-fast) var(--ease-standard);
+  }
+  .focus-ring-inset:focus-visible {
+    outline: none;
+    border-color: hsl(var(--ring));
+    animation: focus-halo-inset 1.6s var(--ease-standard) infinite;
+  }
+}
+/* 헤일로 pulse(outset) — 가는 솔리드 실선(1.5px 고정) + 그 바깥 헤일로가 늘었다 줄었다(input·버튼·로그인·검색).
+   셀(inset)과 같은 "실선 + 호흡 헤일로" 구조 — box-shadow 로 실선을 그려 input 의 border 유무와 무관하게 또렷하다. */
+@keyframes focus-halo {
+  0%, 100% { box-shadow: 0 0 0 1.5px hsl(var(--ring)), 0 0 0 4px hsl(var(--ring) / 0.20); }
+  50% { box-shadow: 0 0 0 1.5px hsl(var(--ring)), 0 0 0 7px hsl(var(--ring) / 0.07); }
+}
+@keyframes focus-halo-danger {
+  0%, 100% { box-shadow: 0 0 0 1.5px hsl(var(--destructive)), 0 0 0 4px hsl(var(--destructive) / 0.20); }
+  50% { box-shadow: 0 0 0 1.5px hsl(var(--destructive)), 0 0 0 7px hsl(var(--destructive) / 0.07); }
+}
+/* 헤일로 pulse(inset) — 그리드 셀은 안쪽에 가는 실선(1.5px 고정) + 헤일로 pulse(셀 경계 안 넘어 안 잘림). */
+@keyframes focus-halo-inset {
+  0%, 100% { box-shadow: inset 0 0 0 1.5px hsl(var(--ring)), inset 0 0 0 3px hsl(var(--ring) / 0.22); }
+  50% { box-shadow: inset 0 0 0 1.5px hsl(var(--ring)), inset 0 0 0 6px hsl(var(--ring) / 0.08); }
+}
+
+/*
+ * 클릭 커서 단일 출처(SSOT) — 모든 버튼·클릭 가능한 컨트롤은 hover 시 손가락 커서(pointer)를 쓴다.
+ * 컴포넌트마다 cursor-pointer 를 박지 않고 여기 한 곳에서 button·[role=button] 에 일괄 적용한다(§3.5·§7.1).
+ * 비활성(disabled/aria-disabled)은 금지 커서. div 로 만든 클릭 요소도 role="button" 이면 함께 잡힌다.
+ */
+@layer base {
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+}
+
+/*
+ * 크롬(브라우저) 스타일 탭 곡선 단일 출처(SSOT) — 활성 탭이 양쪽 하단에서 바깥으로 휘어 탭바 바닥과 한 몸으로
+ * 이어진다(웹 브라우저 탭 동형). 곡선은 탭 좌·우 바깥에 붙는 가상요소 두 개에 radial-gradient 로 모서리를
+ * 깎아 만든다 — 탭 배경색(--background)이 곡선을 따라 바닥으로 흘러내려 탭과 콘텐츠가 끊김 없이 연결돼 보인다.
+ * 활성 탭에만 적용하고 색은 토큰(--background)만 참조한다(하드코딩 0). 곡선 반경은 탭 상단 모서리
+ * (rounded-t-[10px])와 맞춘 고정값. 비활성 탭은 평평하게 붙어 활성 탭만 떠오른다.
+ */
+@layer components {
+  .chrome-tab-active::before,
+  .chrome-tab-active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+  }
+  /* 왼쪽 바깥 곡선 — 좌상단을 원호로 깎고 나머지를 배경색으로 채워 탭이 왼쪽 바닥으로 흘러내린다. */
+  .chrome-tab-active::before {
+    left: -10px;
+    background: radial-gradient(circle at top left, transparent 0 10px, hsl(var(--background)) 10.5px);
+  }
+  /* 오른쪽 바깥 곡선 — 우상단을 원호로 깎아 대칭으로 흘러내린다. */
+  .chrome-tab-active::after {
+    right: -10px;
+    background: radial-gradient(circle at top right, transparent 0 10px, hsl(var(--background)) 10.5px);
   }
 }

@@ -56,7 +56,7 @@ export function SidebarNav({
           <Link
             href="/dashboard"
             onClick={onNavigate}
-            className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex min-w-0 items-center gap-2 rounded-md focus-ring"
           >
             <Boxes className="h-5 w-5 shrink-0 text-primary" />
             <span className="truncate text-sm font-semibold">{brandName}</span>
@@ -73,7 +73,7 @@ export function SidebarNav({
             className={cn(
               'flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground transition-colors',
               'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'focus-ring',
             )}
           >
             {collapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
@@ -129,7 +129,7 @@ function NavLinkItem({
       title={collapsed ? link.title : undefined}
       className={cn(
         'group relative flex items-center gap-3 overflow-hidden rounded-md px-3 py-2 type-cell-key transition-[color,background-color,transform] ease-ios',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'focus-ring',
         'hover:scale-[1.04]', // 항목 자체가 살짝 커진다(시안 §6.10)
         collapsed && 'justify-center px-0',
         // 활성=옅은 포인트 틴트+포인트 글자(굵게 700)+좌 3px 포인트 바(아래)·솔리드 진파랑 채움 금지(§7.3)
@@ -198,7 +198,7 @@ function NavGroupItem({
         className={cn(
           'group flex w-full items-center gap-3 overflow-hidden rounded-md px-3 py-2 type-cell-key transition-colors',
           'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'focus-ring',
         )}
       >
         {/* hover 시 아이콘이 살짝 커진다(vben menu 동형·scale 1.2). */}

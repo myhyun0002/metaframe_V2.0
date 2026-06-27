@@ -82,7 +82,7 @@ export function HeaderActions({
       <DropdownMenu>
         {/* 계정 이름 + 역할 배지를 상시 보인다(클릭 전에도) — 클릭하면 로그아웃 메뉴가 열린다. */}
         <DropdownMenuTrigger
-          className="inline-flex h-9 max-w-[14rem] items-center gap-2 rounded-md border border-input bg-background py-1 pl-2 pr-2.5 text-sm text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-9 max-w-[14rem] items-center gap-2 rounded-md border border-input bg-background py-1 pl-2 pr-2.5 text-sm text-foreground transition-colors hover:bg-muted focus-ring"
           aria-label={messages.account.menu}
         >
           <User className="h-4 w-4 shrink-0 text-muted-foreground" />

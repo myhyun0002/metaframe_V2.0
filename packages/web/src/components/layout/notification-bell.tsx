@@ -36,7 +36,7 @@ export function NotificationBell({ items: initial }: { items: NotificationItem[]
       <PopoverTrigger
         title={messages.widget.notifications}
         aria-label={messages.widget.notifications}
-        className="relative flex h-[38px] w-[38px] items-center justify-center rounded-[11px] text-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="relative flex h-[38px] w-[38px] items-center justify-center rounded-[11px] text-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-ring"
       >
         <Bell className="h-[19px] w-[19px]" strokeWidth={2} />
         {/* 안 읽은 알림 — 코랄 닷(7px)에 흰 1.5px 테두리, 코랄 링을 퍼뜨리며 맥동(시안 헤더 알림) */}

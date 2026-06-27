@@ -104,7 +104,7 @@ function RemoteOptionsField({
         <button
           type="button"
           onClick={load}
-          className="shrink-0 rounded-sm font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="shrink-0 rounded-sm font-medium underline-offset-2 hover:underline focus-ring"
         >
           {messages.grid.search.optionsRetry}
         </button>
@@ -257,7 +257,7 @@ export function SearchFilters({
             <button
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
-              className="rounded-sm type-meta text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-sm type-meta text-muted-foreground transition-colors hover:text-foreground focus-ring"
             >
               {expanded
                 ? messages.grid.search.less

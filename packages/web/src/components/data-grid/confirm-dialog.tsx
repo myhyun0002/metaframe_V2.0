@@ -93,7 +93,7 @@ export function ConfirmDialogView({
               type="button"
               onClick={() => setShowDetail((v) => !v)}
               aria-expanded={showDetail}
-              className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-ring"
             >
               {showDetail ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               {showDetail ? messages.confirm.detailHide : messages.confirm.detailShow}

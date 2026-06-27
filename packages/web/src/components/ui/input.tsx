@@ -21,7 +21,9 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
         'h-10 w-full rounded-md border border-input bg-background px-3 text-sm leading-normal',
         // focus 링·테두리가 부드럽게 들어오게 토큰 타이밍으로 전환한다(딱 켜지지 않고 스며든다).
         'transition-[color,box-shadow,border-color] duration-(--duration-fast) ease-standard',
-        'placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+        // 포커스 표현은 .focus-ring SSOT(tokens.css)가 정의한다 — 가는 보더 + 바깥 옅은 헤일로(전 컨트롤 공통).
+        'focus-ring',
+        'placeholder:text-muted-foreground',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}

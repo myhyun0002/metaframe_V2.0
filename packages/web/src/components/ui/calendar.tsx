@@ -48,7 +48,7 @@ function Calendar({
         day: 'h-9 w-9 p-0 text-center text-sm',
         // 날짜 버튼: hover=연한 muted, 선택=포인트 컬러 채움+흰글자(작은 셀이라 또렷한 점 강조)
         day_button:
-          'inline-flex h-9 w-9 items-center justify-center rounded-md font-normal transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'inline-flex h-9 w-9 items-center justify-center rounded-md font-normal transition-colors hover:bg-muted focus-ring',
         selected:
           '[&>button]:bg-primary [&>button]:text-primary-foreground [&>button]:hover:bg-primary-hover',
         // 오늘 = 포인트 컬러 글자로 표시(채움 없이)
@@ -87,7 +87,7 @@ function CaptionDropdown({ options, value, onChange, 'aria-label': ariaLabel }: 
         value={value}
         onChange={onChange}
         aria-label={ariaLabel}
-        className="cursor-pointer appearance-none rounded-md border border-input bg-background py-1 pl-2 pr-6 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="cursor-pointer appearance-none rounded-md border border-input bg-background py-1 pl-2 pr-6 text-sm font-medium transition-colors hover:bg-muted focus-ring"
       >
         {options?.map((option) => (
           <option key={option.value} value={option.value} disabled={option.disabled}>

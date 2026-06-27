@@ -11,7 +11,7 @@ import * as React from 'react';
 /** select·일반 입력칸 공통 클래스 — 높이·테두리·포커스 링·비활성 처리를 토큰으로 통일한다. */
 export const controlClass =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 ' +
+  'focus-ring ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
 
 /**

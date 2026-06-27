@@ -31,6 +31,13 @@ export default function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
+        {/* Pretendard 웹폰트 — <head> 에서 직접 로드한다. tokens.css 의 @import 는 Tailwind 번들에서 다른
+            규칙 뒤로 밀려(CSS @import 는 모든 규칙보다 앞에 와야 유효) 브라우저가 무시하므로, 폰트 파일
+            로드는 호스트가 책임진다(폰트 패밀리 변수 --font-sans 는 tokens.css 가 단일 출처로 소유). */}
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.min.css"
+        />
         <ThemeScript />
       </head>
       <body className="min-h-screen bg-background text-foreground">

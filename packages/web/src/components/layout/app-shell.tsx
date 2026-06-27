@@ -415,7 +415,7 @@ function ShellHeader({
           type="button"
           onClick={() => setLayout({ sidebarCollapsed: !preferences.sidebarCollapsed })}
           aria-label={messages.nav.toggle}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-accent hover:text-foreground focus-ring"
         >
           <Menu className="h-5 w-5" />
         </button>
