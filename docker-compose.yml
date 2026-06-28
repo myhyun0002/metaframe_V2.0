@@ -1,0 +1,86 @@
+# metaframe 데모 풀스택 — postgres·redis·백엔드(service:4000)·프론트(web:4001)를 한 번에 띄우고 내린다.
+#
+#   기동:        docker compose up -d --build
+#   중지:        docker compose down
+#   데이터까지:  docker compose down -v   (postgres 볼륨 삭제 → 다음 기동 시 새 시드)
+#   로그:        docker compose logs -f service
+#
+# 접속: http://localhost:4001 (web) → 같은 오리진 /api 는 Next 가 service:4000 으로 프록시한다.
+# 기본 관리자 계정은 .env(AUTH_ADMIN_*) 또는 아래 기본값(admin / admin1234).
+name: metaframe
+
+services:
+  # 메타·동적 엔티티 데이터 DB. 한 DB(metaframe_demo)에 메타와 동적 데이터가 함께 산다(demo-env).
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${DB_USER:-metaframe}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-metaframe}
+      POSTGRES_DB: ${DB_NAME:-metaframe_demo}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-metaframe} -d ${DB_NAME:-metaframe_demo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # platform 메타 레지스트리의 플랫폼 캐시.
+  redis:
+    image: redis:7
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # 백엔드(NestJS) — 시작 시 멱등 시드 후 HTTP(:4000) 수신. DB·Redis 가 healthy 가 된 뒤에 뜬다.
+  service:
+    build:
+      context: .
+      dockerfile: apps/demo/service/Dockerfile
+    environment:
+      # 데모는 마이그레이션 없이 synchronize 로 스키마를 만든다(§3.19) — production 이면 synchronize 가 꺼져 시드가 실패한다.
+      NODE_ENV: development
+      PORT: "4000"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-metaframe_demo}
+      DB_USER: ${DB_USER:-metaframe}
+      DB_PASSWORD: ${DB_PASSWORD:-metaframe}
+      REDIS_URL: redis://redis:6379
+      APP_ORIGIN: http://localhost:${WEB_PORT:-4001}
+      AUTH_ADMIN_LOGIN_ID: ${AUTH_ADMIN_LOGIN_ID:-admin}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-admin1234}
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-in-production}
+      AUTH_COOKIE_SECURE: "false"
+    ports:
+      - "${SERVICE_PORT:-4000}:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # 프론트(Next.js) — API_BASE_URL 로 컨테이너 네트워크의 service 를 가리킨다(브라우저 /api 는 Next rewrites 프록시).
+  web:
+    build:
+      context: .
+      dockerfile: apps/demo/web/Dockerfile
+      args:
+        API_BASE_URL: http://service:4000
+    environment:
+      NODE_ENV: production
+      PORT: "4001"
+      API_BASE_URL: http://service:4000
+    ports:
+      - "${WEB_PORT:-4001}:4001"
+    depends_on:
+      - service
+
+volumes:
+  pgdata:

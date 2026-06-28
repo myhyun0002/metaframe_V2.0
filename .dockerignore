@@ -1,0 +1,16 @@
+# Docker 빌드 컨텍스트 제외 — 설치·산출물은 이미지 안에서 새로 만든다(호스트 것을 가져가지 않아 재현 가능).
+**/node_modules
+**/dist
+**/.next
+**/.next-build
+**/.turbo
+**/tsconfig.tsbuildinfo
+apps/demo/service/var
+.git
+.github
+**/*.log
+
+# 비밀 값은 컨텍스트에 넣지 않는다(compose 가 환경변수로 주입). 예시 파일만 포함.
+.env
+.env.*
+!.env.example
