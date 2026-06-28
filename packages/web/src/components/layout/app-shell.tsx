@@ -105,10 +105,15 @@ function AppShellBody({
   // 새로고침 시 화면 컴포넌트를 재마운트(재요청)하려고 본문을 refreshKey 로 감싼다(keep-alive=상태 외부화·ADR 0077).
   const keyedChildren = <React.Fragment key={refreshKey}>{children}</React.Fragment>;
 
+  // 콘텐츠 본문 — 일반 모드와 full-content(최대화) 모드가 같은 래퍼(ShellContent·p-6·내부 스크롤)를 공유한다.
+  // 그래야 grid 화면의 -m-6(셸 패딩 상쇄)이 두 모드에서 똑같이 동작한다. full-content 가 이 래퍼를 안 쓰면
+  // 패딩이 없어 grid 의 음수 마진만 적용돼 콘텐츠가 위·왼쪽으로 잘린다(최대화 시 잘림 버그).
+  const content = <ShellContent scrollRef={scrollRef} contentCompact={preferences.contentCompact}>{keyedChildren}</ShellContent>;
+
   if (isFullContent) {
     return (
-      <main ref={scrollRef} className="relative h-dvh overflow-auto bg-background-deep">
-        {keyedChildren}
+      <div className="relative flex h-dvh w-full overflow-hidden bg-background-deep">
+        {content}
         {/* 최대화 해제 — 셸이 숨었으니 떠 있는 버튼으로 직전 모드로 돌아간다. */}
         <button
           type="button"
@@ -118,11 +123,9 @@ function AppShellBody({
         >
           <Minimize2 className="h-4 w-4" />
         </button>
-      </main>
+      </div>
     );
   }
-
-  const content = <ShellContent scrollRef={scrollRef} contentCompact={preferences.contentCompact}>{keyedChildren}</ShellContent>;
 
   return (
     <div className="relative flex h-dvh w-full overflow-hidden">
