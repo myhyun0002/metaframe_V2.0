@@ -1,8 +1,12 @@
-# metaframe
+# metaframe V2.0
 
 **범용 메타 어드민 프레임워크** — 메뉴·화면·그리드·검색·버튼·공통코드·용어(라벨)·동적 엔티티까지를
 **DB 메타데이터**로 구동하는 사이트 기반(L1). 화면 하나를 추가하는 일이 "코드 작성"이 아니라
 "메타 행 insert"가 되도록 설계됐다. 특정 비즈니스 도메인 개념을 포함하지 않는다.
+
+> **2.0 라인.** 이 저장소는 원본 [metaframe](https://github.com/myhyun0002/metaframe.git)에서 갈라져 나온
+> 독립 진화 라인이다. 원본의 코드 기반을 출발점으로 삼되, 이후 작업은 원본과 별개로 이 repo
+> (`metaframe_V2.0`)에 쌓인다 — 원본을 자동으로 따라가지 않는다.
 
 ## 무엇이 들어 있나
 
@@ -17,7 +21,7 @@
 
 ```bash
 # 1) submodule 로 포함 (또는 폴더 복붙 — file: 은 경로만 본다)
-git submodule add https://github.com/myhyun0002/metaframe.git metaframe
+git submodule add https://github.com/myhyun0002/metaframe_V2.0.git metaframe
 
 # 2) 소비 앱 package.json 에 file: 의존
 #    "@metaframe/backend": "file:./metaframe/packages/backend"
